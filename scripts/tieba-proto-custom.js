@@ -255,7 +255,7 @@ function removeGameFeedCards(dataObj) {
                     if (fieldNo === 1 && wireType === WireType.LengthDelimited) {
                         const bytes = reader.bytes();
                         const text = decoder.decode(bytes);
-                        if (text.includes('game_card') || text.includes('game_dsp') || text.includes('gamedelivery')) {
+                        if (text.includes('game_card') || text.includes('game_dsp') || text.includes('gamedelivery') || text.includes('banner_card')) {
                             localRemoved++;
                             removed++;
                             continue;
