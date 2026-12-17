@@ -63,6 +63,17 @@ if (url.includes("c/f/ad/getSplashAd")) {
     }
     if ('vip_banner' in body) body.vip_banner = null;
     if ('bubble_info' in body) body.bubble_info = null;
+} else if (url.includes('c/f/search/discover')) {
+    console.log('贴吧-清除搜索框热搜词');
+    if (body.data && Array.isArray(body.data.discover_list)) {
+        body.data.discover_list = [];
+    }
+} else if (url.includes('c/f/sidebar/home')) {
+    console.log('贴吧-侧边栏精简');
+    if ('vip_banner' in body) body.vip_banner = null;
+    if ('game_center' in body) body.game_center = null;
+    if (Array.isArray(body.aiapps)) body.aiapps = [];
+    if (Array.isArray(body.task_list)) body.task_list = [];
 } else if (url.includes('c/f/pb/picpage')) {
     console.log(`picpage`);
     const liveLength = body.recom_live_list?.length;
