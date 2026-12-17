@@ -1,5 +1,5 @@
 /**
- * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团）
+ * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
  * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
@@ -151,6 +151,57 @@ try {
                 if (body.data.module_list.length !== before) {
                     modified = true;
                     console.log(`[美团外卖] 已过滤信息流广告:${before - body.data.module_list.length}`);
+                }
+            }
+        }
+
+
+        // 6. Reddit：去首页/版块/推荐信息流推广贴（Promoted）+ 关闭帖子与评论区广告投放资格
+        else if (url.includes('gql-fed.reddit.com/')) {
+            if (body.data && typeof body.data === 'object') {
+                let removedAds = 0;
+                const isRedditAdNode = node => {
+                    if (!node || typeof node !== 'object') return false;
+                    if (node.adPayload) return true;
+                    if (node.__typename === 'AdPost' || node.__typename === 'PromotedPost') return true;
+                    if (Array.isArray(node.cells) && node.cells.some(c => c && c.__typename === 'AdMetadataCell')) return true;
+                    return false;
+                };
+                const stripFeedEdges = obj => {
+                    if (!obj || typeof obj !== 'object') return;
+                    if (Array.isArray(obj.edges)) {
+                        const before = obj.edges.length;
+                        obj.edges = obj.edges.filter(e => !e || !isRedditAdNode(e.node));
+                        if (obj.edges.length !== before) {
+                            removedAds += (before - obj.edges.length);
+                        }
+                    }
+                    for (const k of Object.keys(obj)) {
+                        const v = obj[k];
+                        if (v && typeof v === 'object' && !Array.isArray(v)) {
+                            stripFeedEdges(v);
+                        }
+                    }
+                };
+                stripFeedEdges(body.data);
+                if (removedAds > 0) {
+                    modified = true;
+                    console.log(`[Reddit] 已过滤信息流推广广告:${removedAds}`);
+                }
+                if (body.data.adEligibility && body.data.adEligibility.userAdEligibility === 'ELIGIBLE') {
+                    body.data.adEligibility.userAdEligibility = 'INELIGIBLE';
+                    modified = true;
+                    console.log('[Reddit] 已关闭全局广告投放资格');
+                }
+                if (body.data.postInfoById && body.data.postInfoById.commentForest && body.data.postInfoById.commentForest.adEligibility && body.data.postInfoById.commentForest.adEligibility.adEligibility === 'ELIGIBLE') {
+                    body.data.postInfoById.commentForest.adEligibility.adEligibility = 'INELIGIBLE';
+                    modified = true;
+                    console.log('[Reddit] 已关闭评论区广告投放资格');
+                }
+                if (Array.isArray(body.data.commentsPageAds) && body.data.commentsPageAds.length > 0) {
+                    body.data.commentsPageAds = [];
+                    modified = true;
+                    console.log('[Reddit] 已清空评论页广告');
                 }
             }
         }
