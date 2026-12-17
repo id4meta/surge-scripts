@@ -35,6 +35,34 @@ if (url.includes("c/f/ad/getSplashAd")) {
             console.log('error_code不为0:' + body.error_code);
         }
     }
+} else if (url.includes('c/u/user/profile')) {
+    console.log('贴吧-我的页精简');
+    if (Array.isArray(body.zone_info)) {
+        const dropTypes = ['commerce', 'banner', 'game'];
+        body.zone_info = body.zone_info.filter(z => !dropTypes.includes(z.type));
+        for (const z of body.zone_info) {
+            if (z.type === 'common_func' && z.common_func) {
+                if (Array.isArray(z.common_func.common_func_noraml)) {
+                    z.common_func.common_func_noraml = z.common_func.common_func_noraml.filter(
+                        x => !['装扮中心', '小应用'].includes(x.title)
+                    );
+                }
+                if (Array.isArray(z.common_func.common_func_other_new)) {
+                    z.common_func.common_func_other_new = [];
+                }
+                if (Array.isArray(z.common_func.common_func_other)) {
+                    z.common_func.common_func_other = [];
+                }
+            }
+            if (z.type === 'auxiliary_func' && z.auxiliary_func && Array.isArray(z.auxiliary_func.outside_tools)) {
+                z.auxiliary_func.outside_tools = z.auxiliary_func.outside_tools.filter(
+                    x => !['会员中心', '我的订单'].includes(x.title)
+                );
+            }
+        }
+    }
+    if ('vip_banner' in body) body.vip_banner = null;
+    if ('bubble_info' in body) body.bubble_info = null;
 } else if (url.includes('c/f/pb/picpage')) {
     console.log(`picpage`);
     const liveLength = body.recom_live_list?.length;
