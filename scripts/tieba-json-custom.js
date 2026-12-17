@@ -56,7 +56,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
             }
             if (z.type === 'auxiliary_func' && z.auxiliary_func && Array.isArray(z.auxiliary_func.outside_tools)) {
                 z.auxiliary_func.outside_tools = z.auxiliary_func.outside_tools.filter(
-                    x => !['会员中心', '我的订单', '查看全部'].includes(x.name)
+                    x => !['会员中心', '我的订单', '查看全部', '创建吧', '社区公约'].includes(x.name)
                 );
                 if (!z.auxiliary_func.outside_tools.some(x => x.name === '账号检测')) {
                     z.auxiliary_func.outside_tools.push({
@@ -77,7 +77,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
 } else if (url.includes('mo/q/usercenter/alltools')) {
     console.log('贴吧-全部工具精简');
     if (body.data && Array.isArray(body.data.list)) {
-        const dropToolTitles = ['度小满钱包', '语音频道', '装扮中心'];
+        const dropToolTitles = ['度小满钱包', '语音频道', '装扮中心', '创建吧', '社区公约'];
         body.data.list = body.data.list
             .filter(g => g.class_name === '社区工具')
             .map(g => {
