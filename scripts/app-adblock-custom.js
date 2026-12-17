@@ -1,5 +1,5 @@
 /**
- * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit）
+ * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
  * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
@@ -204,6 +204,15 @@ try {
                     console.log('[Reddit] 已清空评论页广告');
                 }
             }
+        }
+
+
+        // 7. NGA：清空首页活动弹窗（返回合法 code:0 空数组，避免 reject 触发「服务器数据异常！」）
+        else if (url.includes('__lib=nga_index&__act=get_event_app')) {
+            body.code = 0;
+            body.result = [];
+            modified = true;
+            console.log('[NGA] 已清空首页活动弹窗');
         }
 
         $done(modified ? { body: JSON.stringify(body) } : {});
