@@ -224,6 +224,20 @@ function removeGoodsInfo(app) {
     }
 }
 
+function isBlockedForumName(name) {
+    const BLOCKED_FORUM_KEYWORDS = [
+        '大学', '学院',
+        '米哈游', 'mihoyo', 'hoyoverse', '米游社',
+        '原神', 'genshin', '提瓦特',
+        '崩坏', 'honkai', '崩铁', '星铁', '星穹铁道', '崩三',
+        '绝区零', 'zenless',
+        '未定事件簿', '星布谷地', 'varsapura'
+    ];
+    if (!name) return false;
+    const lower = String(name).toLowerCase();
+    return BLOCKED_FORUM_KEYWORDS.some(kw => lower.includes(kw));
+}
+
 function removeThread(threadList, filterVideo, filterOfficial = false) {
     let newThreadList = threadList;
     let liveCount = 0;
@@ -231,6 +245,7 @@ function removeThread(threadList, filterVideo, filterOfficial = false) {
     if(threadList?.length){
         let gameAdCount = 0;
         let officialCount = 0;
+        let blockedForumCount = 0;
         const threadDecoder = filterOfficial ? new TextDecoder('utf-8') : null;
         newThreadList = threadList.filter(item => {
             if(item.alaInfo){
@@ -249,11 +264,24 @@ function removeThread(threadList, filterVideo, filterOfficial = false) {
                     officialCount++;
                     return false;
                 }
+                if(filterOfficial){
+                    const fnameField = ufs.find(f => f.no === 28 && f.wireType === WireType.LengthDelimited && f.data);
+                    if(fnameField){
+                        try {
+                            const fname = new BinaryReader(fnameField.data).string();
+                            if(isBlockedForumName(fname)){
+                                blockedForumCount++;
+                                return false;
+                            }
+                        } catch (e) {}
+                    }
+                }
             }
             return true;
         });
         if(gameAdCount) console.log(`去除推荐流游戏推广贴:${gameAdCount}`);
         if(officialCount) console.log(`去除推荐流官方社区贴:${officialCount}`);
+        if(blockedForumCount) console.log(`去除推荐流屏蔽吧帖子:${blockedForumCount}`);
         console.log(`去除帖子:直播${liveCount} / 视频${videoCount}`)
     } else {
         console.log('无需处理threadList');

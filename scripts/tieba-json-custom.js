@@ -287,7 +287,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
 } else if (url.includes("c/f/excellent/personalized")) {
     console.log('贴吧-personalized');
     removeGoodsInfo(body.banner_list?.app);
-    body.thread_list = removeLive(body.thread_list);
+    body.thread_list = removeBlockedForums(removeLive(body.thread_list));
     if (body.live_answer) {
         console.log('去除推荐页上方的banner广告');
         body.live_answer = null;
@@ -352,5 +352,28 @@ function removeLive(threadList) {
     } else {
         console.log('无需处理threadList');
     }
+    return newThreadList;
+}
+
+function removeBlockedForums(threadList) {
+    const BLOCKED_FORUM_KEYWORDS = [
+        '大学', '学院',
+        '米哈游', 'mihoyo', 'hoyoverse', '米游社',
+        '原神', 'genshin', '提瓦特',
+        '崩坏', 'honkai', '崩铁', '星铁', '星穹铁道', '崩三',
+        '绝区零', 'zenless',
+        '未定事件簿', '星布谷地', 'varsapura'
+    ];
+    if (!threadList?.length) return threadList;
+    let blockedCount = 0;
+    const newThreadList = threadList.filter(item => {
+        const fname = item?.fname || item?.forum_name;
+        if (fname && BLOCKED_FORUM_KEYWORDS.some(kw => String(fname).toLowerCase().includes(kw))) {
+            blockedCount++;
+            return false;
+        }
+        return true;
+    });
+    if (blockedCount) console.log(`去除推荐流屏蔽吧帖子:${blockedCount}`);
     return newThreadList;
 }
