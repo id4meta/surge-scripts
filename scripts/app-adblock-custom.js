@@ -215,6 +215,73 @@ try {
             console.log('[NGA] 已清空首页活动弹窗');
         }
 
+        // 8. 高德地图：全部工具页去金融/充值/借钱/医美/游戏/营销推广入口
+        else if (url.includes('/ws/opc/tools/list')) {
+            if (body.data) {
+                const blockedNames = new Set([
+                    '超划算', '高德代泊', '我的店铺', '号卡充值', '新车底价', '秒送',
+                    '高德车市', '买房租房', '洗牙', '高德快报', '电影', '丽人',
+                    '家电维修', '医美', '二手车', '超市', '附近工作', 'ETC办理',
+                    '高德问店', '借钱', '回收', '地图管门店', '地图找客户',
+                    '领水果', '送药上门', '达人中心', '车险报价', '拍图赚赏金',
+                    '合成烟花', '养车必囤', '游戏中心', '天天领福利', '长征星火',
+                    '懂鸟', '真探中心'
+                ]);
+                const blockedRe = /借钱|借款|贷款|金融|白条|花呗|话费|号卡|充值|领水果|赚赏金|领福利|游戏中心|合成烟花|医美|洗牙|买房|租房|二手车|新车底价|车险|养车必囤|超划算|秒送|回收|附近工作|ETC办理|高德车市|高德快报|高德代泊|高德问店|我的店铺|管门店|找客户/;
+                const isJunkTool = t => {
+                    if (!t || typeof t !== 'object') return false;
+                    const n = String(t.name || '').trim();
+                    return blockedNames.has(n) || blockedRe.test(n);
+                };
+                let removed = 0;
+                if (Array.isArray(body.data.category)) {
+                    body.data.category.forEach(cat => {
+                        if (cat && Array.isArray(cat.tools)) {
+                            const before = cat.tools.length;
+                            cat.tools = cat.tools.filter(t => !isJunkTool(t));
+                            removed += (before - cat.tools.length);
+                        }
+                    });
+                }
+                if (Array.isArray(body.data.recommend)) {
+                    const before = body.data.recommend.length;
+                    body.data.recommend = body.data.recommend.filter(t => !isJunkTool(t));
+                    removed += (before - body.data.recommend.length);
+                }
+                if (removed > 0) {
+                    modified = true;
+                    console.log(`[高德] 工具页已过滤推广/金融入口:${removed}`);
+                }
+            }
+        }
+
+        // 9. 高德地图：「我的」页面安全黑名单去推广（修复旧脚本白名单清空 nodefaasv3 cardList 导致白屏）
+        else if (url.includes('/ws/shield/dsp/profile/index/nodefaas')) {
+            if (body.data) {
+                if (body.data.tipData) {
+                    delete body.data.tipData;
+                    modified = true;
+                }
+                if (Array.isArray(body.data.cardList)) {
+                    const blockedCardRe = /banner|ad|promo|activity|loan|finance|credit|game|gold|coin|fruit|sign|checkin|vip|member|mall|shop|insurance|welfare|recommend|feed|square|circle|daren|expert|tip|float|popup|commercial|marketing|借钱|贷款|金融|话费|充值|领水果|赚赏金|领福利|游戏|医美|车险/i;
+                    const safeCardRe = /order|fav|collect|footprint|car|vehicle|tool|setting|history|commute|home|company|address|family|offline|navi|drive|trip|track|asset|wallet|coupon/i;
+                    const before = body.data.cardList.length;
+                    body.data.cardList = body.data.cardList.filter(card => {
+                        if (!card || typeof card !== 'object') return false;
+                        const dt = String(card.dataType || card.type || card.cardId || '');
+                        const title = String(card.title || card.name || (card.data && (card.data.title || card.data.name)) || '');
+                        if (safeCardRe.test(dt)) return true;
+                        if (blockedCardRe.test(dt) || blockedCardRe.test(title)) return false;
+                        return true;
+                    });
+                    if (body.data.cardList.length !== before) {
+                        modified = true;
+                        console.log(`[高德] 我的页已过滤推广卡片:${before - body.data.cardList.length}`);
+                    }
+                }
+            }
+        }
+
         $done(modified ? { body: JSON.stringify(body) } : {});
     }
 } catch (e) {
