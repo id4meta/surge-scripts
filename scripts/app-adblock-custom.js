@@ -348,6 +348,26 @@ try {
             }
         }
 
+
+        // 11. 粉笔：清空开屏与弹窗列表（返回合法 code:1 空数组主动覆盖本地开屏缓存，不留首页横幅白框）
+        else if (url.includes('/app/iphone/position_resource/get_banners')) {
+            if (body && body.data && body.data.payload) {
+                let cleared = 0;
+                if (Array.isArray(body.data.payload.items) && body.data.payload.items.length > 0) {
+                    cleared += body.data.payload.items.length;
+                    body.data.payload.items = [];
+                }
+                if (body.data.payload.popupInfo) {
+                    cleared++;
+                    body.data.payload.popupInfo = null;
+                }
+                if (cleared > 0) {
+                    modified = true;
+                    console.log(`[粉笔] 已清空开屏/弹窗素材:${cleared}`);
+                }
+            }
+        }
+
         $done(modified ? { body: JSON.stringify(body) } : {});
     }
 } catch (e) {
