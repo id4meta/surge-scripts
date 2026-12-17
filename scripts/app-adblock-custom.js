@@ -215,7 +215,7 @@ try {
             console.log('[NGA] 已清空首页活动弹窗');
         }
 
-        // 8. 高德地图：全部工具页去金融/充值/借钱/医美/游戏/营销推广入口
+        // 8. 高德地图：全部工具页移除「服务」整栏、献血/加油/油耗（电车）与金融/推广入口
         else if (url.includes('/ws/opc/tools/list')) {
             if (body.data) {
                 const blockedNames = new Set([
@@ -225,9 +225,9 @@ try {
                     '高德问店', '借钱', '回收', '地图管门店', '地图找客户',
                     '领水果', '送药上门', '达人中心', '车险报价', '拍图赚赏金',
                     '合成烟花', '养车必囤', '游戏中心', '天天领福利', '长征星火',
-                    '懂鸟', '真探中心'
+                    '懂鸟', '真探中心', '献血', '油耗记录', '优惠加油', '加油站'
                 ]);
-                const blockedRe = /借钱|借款|贷款|金融|白条|花呗|话费|号卡|充值|领水果|赚赏金|领福利|游戏中心|合成烟花|医美|洗牙|买房|租房|二手车|新车底价|车险|养车必囤|超划算|秒送|回收|附近工作|ETC办理|高德车市|高德快报|高德代泊|高德问店|我的店铺|管门店|找客户/;
+                const blockedRe = /借钱|借款|贷款|金融|白条|花呗|话费|号卡|充值|领水果|赚赏金|领福利|游戏中心|合成烟花|医美|洗牙|买房|租房|二手车|新车底价|车险|养车必囤|超划算|秒送|回收|附近工作|ETC办理|高德车市|高德快报|高德代泊|高德问店|我的店铺|管门店|找客户|献血|油耗|加油/;
                 const isJunkTool = t => {
                     if (!t || typeof t !== 'object') return false;
                     const n = String(t.name || '').trim();
@@ -235,13 +235,21 @@ try {
                 };
                 let removed = 0;
                 if (Array.isArray(body.data.category)) {
-                    body.data.category.forEach(cat => {
-                        if (cat && Array.isArray(cat.tools)) {
+                    const beforeCats = body.data.category.length;
+                    body.data.category = body.data.category.filter(cat => {
+                        if (!cat || typeof cat !== 'object') return false;
+                        if (String(cat.name || '').trim() === '服务') {
+                            removed += Array.isArray(cat.tools) ? cat.tools.length : 1;
+                            return false;
+                        }
+                        if (Array.isArray(cat.tools)) {
                             const before = cat.tools.length;
                             cat.tools = cat.tools.filter(t => !isJunkTool(t));
                             removed += (before - cat.tools.length);
                         }
+                        return true;
                     });
+                    if (body.data.category.length !== beforeCats) modified = true;
                 }
                 if (Array.isArray(body.data.recommend)) {
                     const before = body.data.recommend.length;
@@ -250,12 +258,12 @@ try {
                 }
                 if (removed > 0) {
                     modified = true;
-                    console.log(`[高德] 工具页已过滤推广/金融入口:${removed}`);
+                    console.log(`[高德] 工具页已精简「服务」整栏及推广/加油/献血入口:${removed}`);
                 }
             }
         }
 
-        // 9. 高德地图：「我的」页面安全黑名单去推广（修复旧脚本白名单清空 nodefaasv3 cardList 导致白屏）
+        // 9. 高德地图：「我的」页面去借钱按钮、达人任务、热门活动与猜你喜欢（安全保留足迹/我的车/语音包/订单收藏）
         else if (url.includes('/ws/shield/dsp/profile/index/nodefaas')) {
             if (body.data) {
                 if (body.data.tipData) {
@@ -263,20 +271,38 @@ try {
                     modified = true;
                 }
                 if (Array.isArray(body.data.cardList)) {
-                    const blockedCardRe = /banner|ad|promo|activity|loan|finance|credit|game|gold|coin|fruit|sign|checkin|vip|member|mall|shop|insurance|welfare|recommend|feed|square|circle|daren|expert|tip|float|popup|commercial|marketing|借钱|贷款|金融|话费|充值|领水果|赚赏金|领福利|游戏|医美|车险/i;
-                    const safeCardRe = /order|fav|collect|footprint|car|vehicle|tool|setting|history|commute|home|company|address|family|offline|navi|drive|trip|track|asset|wallet|coupon/i;
+                    const blockedCardRe = /PopularActivities|ContentCenterFeed|RecommendTask|banner|ad|promo|activity|activities|loan|finance|credit|game|gold|coin|fruit|sign|checkin|vip|member|mall|shop|insurance|welfare|recommend|feed|square|daren|expert|tip|float|popup|commercial|marketing|借钱|贷款|金融|话费|充值|领水果|赚赏金|领福利|领现金|游戏|医美|车险/i;
+                    const safeCardRe = /MinePageConf|Footprint|CarOwner|NewBEntrance|RowSlide|order|fav|collect|vehicle|tool|setting|history|commute|home|company|address|family|offline|navi|drive|trip|track|asset|wallet|coupon/i;
+                    const blockedBtnRe = /借钱|借款|贷款|loan|金融|信用贷|分期|理财|花呗|白条|车险|号卡|充值|油耗|加油|店铺入驻/i;
                     const before = body.data.cardList.length;
+                    let removedBtns = 0;
                     body.data.cardList = body.data.cardList.filter(card => {
                         if (!card || typeof card !== 'object') return false;
                         const dt = String(card.dataType || card.type || card.cardId || '');
                         const title = String(card.title || card.name || (card.data && (card.data.title || card.data.name)) || '');
+                        // 过滤「我的」快捷入口栏内的「借钱」等金融按钮
+                        if (dt.includes('Entrance') && card.content && typeof card.content === 'object') {
+                            for (const k of Object.keys(card.content)) {
+                                if (Array.isArray(card.content[k])) {
+                                    const bLen = card.content[k].length;
+                                    card.content[k] = card.content[k].filter(item => {
+                                        if (!item || typeof item !== 'object') return true;
+                                        const text = `${item.title || ''} ${item.name || ''} ${item.schema || ''}`;
+                                        return !blockedBtnRe.test(text);
+                                    });
+                                    removedBtns += (bLen - card.content[k].length);
+                                }
+                            }
+                            return true;
+                        }
                         if (safeCardRe.test(dt)) return true;
                         if (blockedCardRe.test(dt) || blockedCardRe.test(title)) return false;
                         return true;
                     });
-                    if (body.data.cardList.length !== before) {
+                    const removedCards = before - body.data.cardList.length;
+                    if (removedCards > 0 || removedBtns > 0) {
                         modified = true;
-                        console.log(`[高德] 我的页已过滤推广卡片:${before - body.data.cardList.length}`);
+                        console.log(`[高德] 我的页已过滤推广卡片:${removedCards}，借钱/金融按钮:${removedBtns}`);
                     }
                 }
             }
