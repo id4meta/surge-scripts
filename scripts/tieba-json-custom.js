@@ -145,17 +145,18 @@ if (url.includes("c/f/ad/getSplashAd")) {
         $notification.post(notifyTitle, "贴吧-sync", "无ad_stlog_switch字段");
     }
 
-    // 自定义精简：隐藏首页顶部「有料 / 周年庆 / 直播」等非推荐主 Tab，并屏蔽活动弹窗
+    // 自定义精简：仅清除「周年庆」等临时活动主 Tab，保留客户端写死兜底的「有料 / 推荐 / 直播」避免滑过去空白
+    const keepMainTabs = ['recommend', 'material', 'live'];
     if (Array.isArray(body.new_index_tab_info)) {
-        const kept = body.new_index_tab_info.filter(t => t.tab_code === 'recommend');
+        const kept = body.new_index_tab_info.filter(t => keepMainTabs.includes(t.tab_code));
         if (kept.length > 0) {
             body.new_index_tab_info = kept;
-            console.log('精简new_index_tab_info，仅保留推荐Tab');
+            console.log('精简new_index_tab_info，清除临时活动Tab');
         }
     }
     if (Array.isArray(body.index_tab_info)) {
-        body.index_tab_info = body.index_tab_info.filter(t => !(t.is_main_tab === '1' && t.tab_code !== 'recommend'));
-        console.log('精简index_tab_info主Tab');
+        body.index_tab_info = body.index_tab_info.filter(t => !(t.is_main_tab === '1' && !keepMainTabs.includes(t.tab_code)));
+        console.log('精简index_tab_info，清除临时活动主Tab');
     }
     if (Array.isArray(body.h5_pop_ups) && body.h5_pop_ups.length > 0) {
         body.h5_pop_ups = [];
