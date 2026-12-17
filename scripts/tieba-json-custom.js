@@ -56,8 +56,20 @@ if (url.includes("c/f/ad/getSplashAd")) {
             }
             if (z.type === 'auxiliary_func' && z.auxiliary_func && Array.isArray(z.auxiliary_func.outside_tools)) {
                 z.auxiliary_func.outside_tools = z.auxiliary_func.outside_tools.filter(
-                    x => !['会员中心', '我的订单'].includes(x.name)
+                    x => !['会员中心', '我的订单', '查看全部'].includes(x.name)
                 );
+                if (!z.auxiliary_func.outside_tools.some(x => x.name === '账号检测')) {
+                    z.auxiliary_func.outside_tools.push({
+                        name: '账号检测',
+                        icon: 'https://tieba-ares.cdn.bcebos.com/mis/2024-6/1718955394339/7c99adc6a9b9.png',
+                        dark_icon: 'https://tieba-ares.cdn.bcebos.com/mis/2024-7/1721100522671/81990cb63de8.png',
+                        schema: 'https://wappass.baidu.com/v6/safetyInspection?adapter=3&fixtitle=1',
+                        theme_color_info: {
+                            day: { pattern_image: 'https://tieba-ares.cdn.bcebos.com/mis/2024-6/1718955394339/7c99adc6a9b9.png' },
+                            dark: { pattern_image: 'https://tieba-ares.cdn.bcebos.com/mis/2024-7/1721100522671/81990cb63de8.png' }
+                        }
+                    });
+                }
             }
         }
     }
