@@ -87,11 +87,6 @@ if (url.includes("c/f/ad/getSplashAd")) {
                 return g;
             });
     }
-} else if (url.includes('c/f/search/discover')) {
-    console.log('贴吧-清除搜索框热搜词');
-    if (body.data && Array.isArray(body.data.discover_list)) {
-        body.data.discover_list = [];
-    }
 } else if (url.includes('c/f/sidebar/home')) {
     console.log('贴吧-侧边栏精简');
     if ('vip_banner' in body) body.vip_banner = null;
