@@ -1,5 +1,5 @@
 /**
- * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书）
+ * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
  * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
@@ -121,6 +121,37 @@ try {
                 body.data.bidding_ads = [];
                 modified = true;
                 console.log('[小红书] 已清空开屏广告配置');
+            }
+        }
+
+
+        // 5. 美团：去首页猜你喜欢 CPM 广告卡 + 外卖首页铂金展位/点金推广/KA品牌广告（保留领券与正常门店）
+        else if (url.includes('/group/v2/recommend/homepage/')) {
+            if (Array.isArray(body.data)) {
+                const before = body.data.length;
+                body.data = body.data.filter(
+                    item => item && item.apiStyleMappingId !== 'adDoubleFeedStyle' && item._from !== 'CPM_AD' && item._type !== 'cpm' && !item.adCard
+                );
+                if (body.data.length !== before) {
+                    modified = true;
+                    console.log(`[美团] 已过滤首页猜你喜欢广告:${before - body.data.length}`);
+                }
+            }
+        } else if (url.includes('/mtapi/v6/home/feeds/tabs')) {
+            if (body.data && Array.isArray(body.data.module_list)) {
+                const before = body.data.module_list.length;
+                body.data.module_list = body.data.module_list.filter(mod => {
+                    if (!mod) return false;
+                    const mid = mod.module_id || '';
+                    const tid = mod.template_id || '';
+                    if (mid.startsWith('creative_ad_card_')) return false;
+                    if (tid.includes('waimai-ad-') || tid.includes('platinum_rocks')) return false;
+                    return true;
+                });
+                if (body.data.module_list.length !== before) {
+                    modified = true;
+                    console.log(`[美团外卖] 已过滤信息流广告:${before - body.data.module_list.length}`);
+                }
             }
         }
 
