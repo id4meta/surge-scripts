@@ -282,6 +282,46 @@ try {
             }
         }
 
+        // 10. 滴滴出行：钱包首页去贷款/车抵贷/滴水花/信用卡/保险/营销 Banner 与全屏弹窗
+        else if (url.includes('/passenger-wallet/api/') && url.includes('/wallet/homepage')) {
+            if (body.data) {
+                if (body.data.popData && Object.keys(body.data.popData).length > 0) {
+                    body.data.popData = {};
+                    modified = true;
+                    console.log('[滴滴] 已清空钱包贷款/营销弹窗');
+                }
+                if (Array.isArray(body.data.cardList)) {
+                    const blockedCardRe = /loan|flower|creditcard|insure|market_banner|finance/i;
+                    const blockedIconRe = /借钱|借款|贷款|车抵贷|滴水贷|滴水花|信用购|信用卡|保险|车险|月结|新司机|分期|金融|理财/;
+                    const beforeCards = body.data.cardList.length;
+                    let removedIcons = 0;
+                    body.data.cardList = body.data.cardList.filter(card => {
+                        if (!card || typeof card !== 'object') return false;
+                        const cid = String(card.cardId || card.mcode || '');
+                        if (blockedCardRe.test(cid)) return false;
+                        if (cid === 'jgw_v6' && card.detailData && typeof card.detailData === 'object') {
+                            for (const k of Object.keys(card.detailData)) {
+                                if (Array.isArray(card.detailData[k])) {
+                                    const before = card.detailData[k].length;
+                                    card.detailData[k] = card.detailData[k].filter(item => {
+                                        if (!item || typeof item !== 'object') return true;
+                                        return !blockedIconRe.test(String(item.name || ''));
+                                    });
+                                    removedIcons += (before - card.detailData[k].length);
+                                }
+                            }
+                        }
+                        return true;
+                    });
+                    const removedCards = beforeCards - body.data.cardList.length;
+                    if (removedCards > 0 || removedIcons > 0) {
+                        modified = true;
+                        console.log(`[滴滴] 钱包已过滤贷款/保险/营销卡片:${removedCards}，金刚位推广:${removedIcons}`);
+                    }
+                }
+            }
+        }
+
         $done(modified ? { body: JSON.stringify(body) } : {});
     }
 } catch (e) {
