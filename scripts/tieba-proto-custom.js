@@ -39,7 +39,15 @@ if(resStatus !== 200) {
 
         if(frsPageResIdlObj.data.pageData?.feedList?.length){
             let liveCount = 0;
+            let sidewayCount = 0;
+            const frsDecoder = new TextDecoder('utf-8');
             frsPageResIdlObj.data.pageData.feedList = frsPageResIdlObj.data.pageData.feedList.filter(item => {
+                if (typeof UnknownFieldHandler !== 'undefined' && UnknownFieldHandler.list(item).some(
+                    f => f.no === 1 && f.data && frsDecoder.decode(f.data).includes('sideway_vertical')
+                )) {
+                    sidewayCount++;
+                    return false;
+                }
                 if(item.feed == null || item.feed.businessInfo == null){
                     return true;
                 }
@@ -52,21 +60,27 @@ if(resStatus !== 200) {
             if(liveCount){
                 console.log(`去除frs帖子直播${liveCount}`)
             }
+            if(sidewayCount){
+                console.log(`去除frs热门吧推荐卡${sidewayCount}`)
+            }
         }
 
         body = FrsPageResIdl.toBinary(frsPageResIdlObj);
     } else if (url.includes("ad/getFeedAd")) {
         console.log('贴吧-getFeedAd');
         const getFeedAdResIdlObj = GetFeedAdResIdl.fromBinary(binaryBody,{readUnknownField: true});
-
-        const appArr = [getFeedAdResIdlObj.data?.recom, getFeedAdResIdlObj.data?.frs, getFeedAdResIdlObj.data?.pbBanner,
-            getFeedAdResIdlObj.data?.pbComment]
-            .filter(arr => arr?.length > 0);
-        if(appArr.length){
-            appArr.forEach(arr => removeGoodsInfo(arr));
+        if (getFeedAdResIdlObj.data) {
+            const totalCleared = (getFeedAdResIdlObj.data.recom?.length || 0)
+                + (getFeedAdResIdlObj.data.frs?.length || 0)
+                + (getFeedAdResIdlObj.data.pbBanner?.length || 0)
+                + (getFeedAdResIdlObj.data.pbComment?.length || 0);
+            getFeedAdResIdlObj.data.recom = [];
+            getFeedAdResIdlObj.data.frs = [];
+            getFeedAdResIdlObj.data.pbBanner = [];
+            getFeedAdResIdlObj.data.pbComment = [];
+            console.log(`清空getFeedAd广告:${totalCleared}`);
             body = GetFeedAdResIdl.toBinary(getFeedAdResIdlObj);
         } else {
-            console.log(`无需处理getFeedAd`);
             body = binaryBody;
         }
     } else if (url.includes("b/ad/adBid")) {
@@ -156,7 +170,7 @@ if(resStatus !== 200) {
         const personalizedResIdlObj = PersonalizedResIdl.fromBinary(binaryBody,{readUnknownField: true});
         removeGoodsInfo(personalizedResIdlObj.data.bannerList?.app);
         personalizedResIdlObj.data.threadList = removeThread(personalizedResIdlObj.data.threadList,
-            +argOptions.per_filter_video_thread);
+            +argOptions.per_filter_video_thread, true);
         removeGameFeedCards(personalizedResIdlObj.data);
         if(personalizedResIdlObj.data.liveAnswer){
             console.log('去除推荐页上方的banner广告');
@@ -210,12 +224,14 @@ function removeGoodsInfo(app) {
     }
 }
 
-function removeThread(threadList, filterVideo) {
+function removeThread(threadList, filterVideo, filterOfficial = false) {
     let newThreadList = threadList;
     let liveCount = 0;
     let videoCount = 0;
     if(threadList?.length){
         let gameAdCount = 0;
+        let officialCount = 0;
+        const threadDecoder = filterOfficial ? new TextDecoder('utf-8') : null;
         newThreadList = threadList.filter(item => {
             if(item.alaInfo){
                 liveCount++;
@@ -223,13 +239,21 @@ function removeThread(threadList, filterVideo) {
             } else if(filterVideo && item.videoInfo){
                 videoCount++;
                 return false;
-            } else if(typeof UnknownFieldHandler !== 'undefined' && UnknownFieldHandler.list(item).some(f => f.no === 237)){
-                gameAdCount++;
-                return false;
+            } else if(typeof UnknownFieldHandler !== 'undefined'){
+                const ufs = UnknownFieldHandler.list(item);
+                if(ufs.some(f => f.no === 237)){
+                    gameAdCount++;
+                    return false;
+                }
+                if(filterOfficial && ufs.some(f => f.no === 258 || (f.no === 155 && f.data && threadDecoder.decode(f.data).includes('官方社区')))){
+                    officialCount++;
+                    return false;
+                }
             }
             return true;
         });
         if(gameAdCount) console.log(`去除推荐流游戏推广贴:${gameAdCount}`);
+        if(officialCount) console.log(`去除推荐流官方社区贴:${officialCount}`);
         console.log(`去除帖子:直播${liveCount} / 视频${videoCount}`)
     } else {
         console.log('无需处理threadList');
