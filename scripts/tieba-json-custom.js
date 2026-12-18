@@ -126,7 +126,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         }
     } else {
         console.log(`body:${$response.body}`);
-        $notification.post(notifyTitle, "贴吧-sync", "无floating_icon字段");
+        console.log(`贴吧-sync 无floating_icon字段`);
     }
 
     // 回帖栏的广告
@@ -139,7 +139,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         }
     } else {
         console.log(`body:${$response.body}`);
-        $notification.post(notifyTitle, "贴吧-sync", "无advertisement_config字段");
+        console.log(`贴吧-sync 无advertisement_config字段`);
     }
 
     // 部分广告配置在abtest中
@@ -168,7 +168,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         }
     } else {
         console.log(`body:${$response.body}`);
-        $notification.post(notifyTitle, "贴吧-sync", "无config字段");
+        console.log(`贴吧-sync 无config字段`);
     }
 
     if ('screen_fill_data_result' in body) {
@@ -192,7 +192,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         }
     } else {
         console.log(`body:${$response.body}`);
-        $notification.post(notifyTitle, "贴吧-sync", "无screen_fill_data_result字段");
+        console.log(`贴吧-sync 无screen_fill_data_result字段`);
     }
 
     if ('ad_stlog_switch' in body) {
@@ -204,7 +204,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         }
     } else {
         console.log(`body:${$response.body}`);
-        $notification.post(notifyTitle, "贴吧-sync", "无ad_stlog_switch字段");
+        console.log(`贴吧-sync 无ad_stlog_switch字段`);
     }
 
     // 自定义精简：仅清除「周年庆」等临时活动主 Tab，保留客户端写死兜底的「有料 / 推荐 / 直播」避免滑过去空白
@@ -236,7 +236,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         }
     } else {
         console.log(`body:${$response.body}`);
-        $notification.post(notifyTitle, "贴吧-sync", "无lcs_strategy字段");
+        console.log(`贴吧-sync 无lcs_strategy字段`);
     }
     if (body.adload_config) {
         body.adload_config.ad_feed_ad_home_blocked = '1';
