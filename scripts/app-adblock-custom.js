@@ -6,7 +6,10 @@
  */
 const url = $request.url;
 
-try {
+// 携程：请求阶段短路广告/上报接口，避免客户端反复重试
+if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|33314\/json\/report)/.test(url)) {
+    $done({ response: { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: '{"ResponseStatus":{"Ack":"Success"},"ads":[]}' } });
+} else try {
     const body = JSON.parse($response.body);
     if (!body || typeof body !== 'object') {
         $done({});
