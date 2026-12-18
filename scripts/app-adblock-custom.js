@@ -7,8 +7,8 @@
 const url = $request.url;
 
 // 携程：请求阶段短路广告/上报接口，避免客户端反复重试
-if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|33314\/json\/report)/.test(url)) {
-    $done({ response: { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: '{"ResponseStatus":{"Ack":"Success"},"ads":[]}' } });
+if (typeof $response === 'undefined' && (/\/restapi\/soa2\/(13916\/json\/tripAds|33314\/json\/report)/.test(url) || url.includes('ma-adx.ctrip.com/'))) {
+    $done({ response: { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: '{"ResponseStatus":{"Ack":"Success"},"code":0,"ads":[],"data":[]}' } });
 } else try {
     const body = JSON.parse($response.body);
     if (!body || typeof body !== 'object') {
