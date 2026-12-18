@@ -92,7 +92,7 @@ if(resStatus !== 200) {
             console.log(`去除pbBannerAd`);
         }
         body = AdBidResIdl.toBinary(adBidResIdlObj);
-    } else if (url.includes("pb/page")) {
+    } else if (url.includes("pb/page") || url.includes("pb/firstPage")) {
         const isOldPbPage = url.includes("302001");
         if(!isOldPbPage){
             if(url.includes("309751")){

@@ -234,6 +234,47 @@ if (url.includes("c/f/ad/getSplashAd")) {
         console.log(`body:${$response.body}`);
         $notification.post(notifyTitle, "贴吧-sync", "无lcs_strategy字段");
     }
+    if (body.adload_config) {
+        body.adload_config.ad_feed_ad_home_blocked = '1';
+        body.adload_config.ad_feed_ad_frs_blocked = '1';
+        body.adload_config.ad_feed_ad_pb_blocked = '1';
+    }
+    if (body.ad_adsense) {
+        delete body.ad_adsense.afd_sync_config;
+        delete body.ad_adsense.ssp_ad_conf;
+        delete body.ad_adsense.splash;
+        delete body.ad_adsense.iadex_sniff_list_url;
+        body.ad_adsense.ad_collect_switch = '0';
+    }
+    body.home_screen_ad = null;
+    if (body.screen_fill_data_result) {
+        body.screen_fill_data_result.screen_fill_advertisement_first_switch = '0';
+        body.screen_fill_data_result.screen_fill_advertisement_second_switch = '0';
+    }
+    if (body.cloud_control_data_info?.common_config) {
+        body.cloud_control_data_info.common_config.bear_ad_global_close_switch = '1';
+        body.cloud_control_data_info.common_config.behavior_log_switch = '0';
+    }
+    if (body.user_growth_task_list) {
+        body.user_growth_task_list.switch = '0';
+        body.user_growth_task_list.icon_task = [];
+        body.user_growth_task_list.daily_task = [];
+        body.user_growth_task_list.game_task = [];
+        body.user_growth_task_list.achievement_task = [];
+        body.user_growth_task_list.exchange_flow_task = [];
+    }
+    if (body.wl_config && typeof body.wl_config === 'object') {
+        body.wl_config.floating_ad_by_afd_switch = '0';
+        body.wl_config.pb_banner_ad_num = '0';
+        body.wl_config.pb_comment_ad_num = '0';
+        delete body.wl_config.ad_slide_guide;
+        delete body.wl_config.download_edge_float;
+        delete body.wl_config.default_funad_cache_strategy;
+        delete body.wl_config.pb_banner_funad_cache_strategy;
+        delete body.wl_config.pb_banner_asyncafd_cache_strategy;
+        delete body.wl_config.pb_banner_asynccsj_cache_strategy;
+        delete body.wl_config.pb_comment_funad_cache_strategy;
+    }
 } else if (url.includes("c/f/frs/page")) {
     console.log('贴吧-FrsPage');
     if (body.live_fuse_forum?.length) {
