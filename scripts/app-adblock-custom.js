@@ -225,7 +225,12 @@ try {
                     '高德问店', '借钱', '回收', '地图管门店', '地图找客户',
                     '领水果', '送药上门', '达人中心', '车险报价', '拍图赚赏金',
                     '合成烟花', '养车必囤', '游戏中心', '天天领福利', '长征星火',
-                    '懂鸟', '真探中心', '献血', '油耗记录', '优惠加油', '加油站'
+                    '懂鸟', '真探中心', '献血', '油耗记录', '优惠加油', '加油站',
+                    '景点游玩', '租车', '地图小程序', '做旅游攻略', '货车', '摩托车',
+                    '助老打车', '企业用车', '包时用车', '顺风车', '火车票机票', '高德运动',
+                    '跑步运动', '骑行运动', '地图共建', '写地点评价', '通行费助手', '高德扫街榜',
+                    '驾驶成就', '语音助手', '3D车标', '商户标注', '反馈上报', '交通号',
+                    '我的反馈', '我的问答', '我的相册', '发热门诊', '高德公益'
                 ]);
                 const blockedRe = /借钱|借款|贷款|金融|白条|花呗|话费|号卡|充值|领水果|赚赏金|领福利|游戏中心|合成烟花|医美|洗牙|买房|租房|二手车|新车底价|车险|养车必囤|超划算|秒送|回收|附近工作|ETC办理|高德车市|高德快报|高德代泊|高德问店|我的店铺|管门店|找客户|献血|油耗|加油/;
                 const isJunkTool = t => {
@@ -251,6 +256,11 @@ try {
                     });
                     if (body.data.category.length !== beforeCats) modified = true;
                 }
+                if (Array.isArray(body.data.default)) {
+                    const before = body.data.default.length;
+                    body.data.default = body.data.default.filter(t => !isJunkTool(t));
+                    removed += (before - body.data.default.length);
+                }
                 if (Array.isArray(body.data.recommend)) {
                     const before = body.data.recommend.length;
                     body.data.recommend = body.data.recommend.filter(t => !isJunkTool(t));
@@ -259,6 +269,28 @@ try {
                 if (removed > 0) {
                     modified = true;
                     console.log(`[高德] 工具页已精简「服务」整栏及推广/加油/献血入口:${removed}`);
+                }
+            }
+        }
+
+        // 8b. 高德地图：首页金刚区精简
+        else if (url.includes('/ws/shield/scene/recommend')) {
+            const toolsData = body?.data?.toolsRecommend?.data;
+            if (toolsData) {
+                const blockedToolNames = new Set(['火车票机票', '代驾', '超划算', '秒送', '旅游度假', '通行费助手', '订酒店', '顺风车', '高德扫街榜', '景点游玩']);
+                const blockedToolIds = new Set([327, 362, 544, 418, 380, 283, 317, 469, 483, 113]);
+                const isBlockedTool = item => item && typeof item === 'object' &&
+                    (blockedToolNames.has(String(item.name || '').trim()) || blockedToolIds.has(Number(item.id)));
+                for (const key of ['default', 'choiceTools']) {
+                    if (Array.isArray(toolsData[key])) {
+                        const before = toolsData[key].length;
+                        toolsData[key] = toolsData[key].filter(item => !isBlockedTool(item));
+                        if (toolsData[key].length !== before) modified = true;
+                    }
+                }
+                if (Array.isArray(toolsData.promotion) && toolsData.promotion.length > 0) {
+                    toolsData.promotion = [];
+                    modified = true;
                 }
             }
         }
