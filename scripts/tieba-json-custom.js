@@ -4,7 +4,11 @@ const postMethod = "POST";
 const notifyTitle = "贴吧json脚本错误";
 console.log(`贴吧json-2025.08.28`);
 
+try {
 let body = JSON.parse($response.body);
+if (!body || typeof body !== "object") {
+    $done({});
+} else {
 // 直接全局搜索 @Modify(
 if (url.includes("c/f/ad/getSplashAd")) {
     if (body.error_code === 0) {
@@ -342,6 +346,11 @@ body = JSON.stringify(body);
 $done({
     body
 });
+}
+} catch (e) {
+    console.log(`[tieba-json] skipped: ${e.message || e} (${url})`);
+    $done({});
+}
 
 
 function getUrlParamValue(url, queryName) {
