@@ -1,5 +1,5 @@
 /**
- * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA）
+ * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 携程 / 滴滴 / 粉笔）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
  * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
@@ -7,7 +7,7 @@
 const url = $request.url;
 
 // 携程：请求阶段短路广告/上报接口，避免客户端反复重试
-if (typeof $response === 'undefined' && (/\/restapi\/soa2\/(13916\/json\/tripAds|33314\/json\/report)/.test(url) || url.includes('ma-adx.ctrip.com/'))) {
+if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|33314\/json\/report)/.test(url)) {
     $done({ response: { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: '{"ResponseStatus":{"Ack":"Success"},"code":0,"ads":[],"data":[]}' } });
 } else try {
     const body = JSON.parse($response.body);
