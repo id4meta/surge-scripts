@@ -7,18 +7,21 @@ console.log(`贴吧json-2025.08.28`);
 try {
 let modified = false;
 const trackCache = new WeakMap();
+const rawCache = new WeakMap();
 const track = (obj) => {
     if (!obj || typeof obj !== "object") return obj;
     if (trackCache.has(obj)) return trackCache.get(obj);
     const proxy = new Proxy(obj, {
         get(t, k, r) { return track(Reflect.get(t, k, r)); },
-        set(t, k, v) { if (t[k] !== v) modified = true; return Reflect.set(t, k, v); },
+        set(t, k, v) { const rawV = rawCache.get(v) || v; if (t[k] !== rawV) modified = true; return Reflect.set(t, k, rawV); },
         deleteProperty(t, k) { if (k in t) modified = true; return Reflect.deleteProperty(t, k); }
     });
     trackCache.set(obj, proxy);
+    rawCache.set(proxy, obj);
     return proxy;
 };
-let body = track(JSON.parse($response.body));
+const rawBody = JSON.parse($response.body);
+let body = track(rawBody);
 if (!body || typeof body !== "object") {
     $done({});
 } else {
@@ -357,7 +360,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
 if (!modified) {
     $done({});
 } else {
-    $done({ body: JSON.stringify(body) });
+    $done({ body: JSON.stringify(rawBody) });
 }
 }
 } catch (e) {
