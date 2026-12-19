@@ -97,19 +97,6 @@ if (url.includes("c/f/ad/getSplashAd")) {
         }
     }
     if ('bubble_info' in body) body.bubble_info = null;
-} else if (url.includes('mo/q/usercenter/alltools')) {
-    console.log('贴吧-全部工具精简');
-    if (body.data && Array.isArray(body.data.list)) {
-        const dropToolTitles = ['度小满钱包', '语音频道', '装扮中心', '创建吧', '社区公约'];
-        const keptGroups = body.data.list.filter(g => g?.class_name === '社区工具');
-        for (const g of keptGroups) {
-            if (Array.isArray(g?.tools_list)) {
-                const keptTools = g.tools_list.filter(t => !dropToolTitles.includes(t?.title));
-                if (keptTools.length !== g.tools_list.length) g.tools_list = keptTools;
-            }
-        }
-        if (keptGroups.length !== body.data.list.length) body.data.list = keptGroups;
-    }
 } else if (url.includes('c/f/sidebar/home')) {
     console.log('贴吧-侧边栏精简');
     if ('vip_banner' in body) body.vip_banner = null;
