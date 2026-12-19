@@ -5,7 +5,20 @@ const notifyTitle = "贴吧json脚本错误";
 console.log(`贴吧json-2025.08.28`);
 
 try {
-let body = JSON.parse($response.body);
+let modified = false;
+const trackCache = new WeakMap();
+const track = (obj) => {
+    if (!obj || typeof obj !== "object") return obj;
+    if (trackCache.has(obj)) return trackCache.get(obj);
+    const proxy = new Proxy(obj, {
+        get(t, k, r) { return track(Reflect.get(t, k, r)); },
+        set(t, k, v) { if (t[k] !== v) modified = true; return Reflect.set(t, k, v); },
+        deleteProperty(t, k) { if (k in t) modified = true; return Reflect.deleteProperty(t, k); }
+    });
+    trackCache.set(obj, proxy);
+    return proxy;
+};
+let body = track(JSON.parse($response.body));
 if (!body || typeof body !== "object") {
     $done({});
 } else {
@@ -27,7 +40,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
     } else {
         console.log(`commonbatch:${adCmd}`);
         if (body.error_code === 0) {
-            if (!body.res.ad?.length) {
+            if (!body.res?.ad?.length) {
                 console.log('ad字段为空');
             } else {
                 body.res.ad = [];
@@ -43,26 +56,29 @@ if (url.includes("c/f/ad/getSplashAd")) {
     console.log('贴吧-我的页精简');
     if (Array.isArray(body.zone_info)) {
         const dropTypes = ['commerce', 'banner', 'game'];
-        body.zone_info = body.zone_info.filter(z => !dropTypes.includes(z.type));
+        const keptZones = body.zone_info.filter(z => !dropTypes.includes(z?.type));
+        if (keptZones.length !== body.zone_info.length) body.zone_info = keptZones;
         for (const z of body.zone_info) {
-            if (z.type === 'common_func' && z.common_func) {
+            if (z?.type === 'common_func' && z.common_func) {
                 if (Array.isArray(z.common_func.common_func_noraml)) {
-                    z.common_func.common_func_noraml = z.common_func.common_func_noraml.filter(
-                        x => !['装扮中心', '小应用'].includes(x.name)
+                    const keptFuncs = z.common_func.common_func_noraml.filter(
+                        x => !['装扮中心', '小应用'].includes(x?.name)
                     );
+                    if (keptFuncs.length !== z.common_func.common_func_noraml.length) z.common_func.common_func_noraml = keptFuncs;
                 }
-                if (Array.isArray(z.common_func.common_func_other_new)) {
+                if (Array.isArray(z.common_func.common_func_other_new) && z.common_func.common_func_other_new.length) {
                     z.common_func.common_func_other_new = [];
                 }
-                if (Array.isArray(z.common_func.common_func_other)) {
+                if (Array.isArray(z.common_func.common_func_other) && z.common_func.common_func_other.length) {
                     z.common_func.common_func_other = [];
                 }
             }
-            if (z.type === 'auxiliary_func' && z.auxiliary_func && Array.isArray(z.auxiliary_func.outside_tools)) {
-                z.auxiliary_func.outside_tools = z.auxiliary_func.outside_tools.filter(
-                    x => !['会员中心', '我的订单', '查看全部', '创建吧', '社区公约'].includes(x.name)
+            if (z?.type === 'auxiliary_func' && z.auxiliary_func && Array.isArray(z.auxiliary_func.outside_tools)) {
+                const keptTools = z.auxiliary_func.outside_tools.filter(
+                    x => !['会员中心', '我的订单', '查看全部', '创建吧', '社区公约'].includes(x?.name)
                 );
-                if (!z.auxiliary_func.outside_tools.some(x => x.name === '账号检测')) {
+                if (keptTools.length !== z.auxiliary_func.outside_tools.length) z.auxiliary_func.outside_tools = keptTools;
+                if (!z.auxiliary_func.outside_tools.some(x => x?.name === '账号检测')) {
                     z.auxiliary_func.outside_tools.push({
                         name: '账号检测',
                         icon: 'https://tieba-ares.cdn.bcebos.com/mis/2024-6/1718955394339/7c99adc6a9b9.png',
@@ -82,21 +98,21 @@ if (url.includes("c/f/ad/getSplashAd")) {
     console.log('贴吧-全部工具精简');
     if (body.data && Array.isArray(body.data.list)) {
         const dropToolTitles = ['度小满钱包', '语音频道', '装扮中心', '创建吧', '社区公约'];
-        body.data.list = body.data.list
-            .filter(g => g.class_name === '社区工具')
-            .map(g => {
-                if (Array.isArray(g.tools_list)) {
-                    g.tools_list = g.tools_list.filter(t => !dropToolTitles.includes(t.title));
-                }
-                return g;
-            });
+        const keptGroups = body.data.list.filter(g => g?.class_name === '社区工具');
+        for (const g of keptGroups) {
+            if (Array.isArray(g?.tools_list)) {
+                const keptTools = g.tools_list.filter(t => !dropToolTitles.includes(t?.title));
+                if (keptTools.length !== g.tools_list.length) g.tools_list = keptTools;
+            }
+        }
+        if (keptGroups.length !== body.data.list.length) body.data.list = keptGroups;
     }
 } else if (url.includes('c/f/sidebar/home')) {
     console.log('贴吧-侧边栏精简');
     if ('vip_banner' in body) body.vip_banner = null;
     if ('game_center' in body) body.game_center = null;
-    if (Array.isArray(body.aiapps)) body.aiapps = [];
-    if (Array.isArray(body.task_list)) body.task_list = [];
+    if (Array.isArray(body.aiapps) && body.aiapps.length) body.aiapps = [];
+    if (Array.isArray(body.task_list) && body.task_list.length) body.task_list = [];
 } else if (url.includes('c/f/pb/picpage')) {
     console.log(`picpage`);
     const liveLength = body.recom_live_list?.length;
@@ -125,7 +141,6 @@ if (url.includes("c/f/ad/getSplashAd")) {
             console.log('无需修改floating_icon字段值');
         }
     } else {
-        console.log(`body:${$response.body}`);
         console.log(`贴吧-sync 无floating_icon字段`);
     }
 
@@ -138,7 +153,6 @@ if (url.includes("c/f/ad/getSplashAd")) {
             body.advertisement_config = null;
         }
     } else {
-        console.log(`body:${$response.body}`);
         console.log(`贴吧-sync 无advertisement_config字段`);
     }
 
@@ -148,18 +162,18 @@ if (url.includes("c/f/ad/getSplashAd")) {
         body.cloud_control_data_info.common_config.external_abtest_switch = null;
     }
     if ('config' in body) {
-        if (body.config?.switch) {
+        if (Array.isArray(body.config?.switch)) {
             for (const item of body.config.switch) {
                 // 穿山甲/广点通/快手/Ubix/百青藤/
                 if (['platform_csj_init', 'platform_ks_init', 'platform_gdt_init',
-                    'platform_baidu_bqt_init', 'platform_jy_init', 'platform_ubix_init', 'platform_hw_init'].includes(item.name)) {
-                    if (item.type !== '0') {
+                    'platform_baidu_bqt_init', 'platform_jy_init', 'platform_ubix_init', 'platform_hw_init'].includes(item?.name)) {
+                    if (item && item.type !== '0') {
                         item.type = '0';
                         console.log(`禁止初始化${item.name}`);
                     }
                 }
-                if ('ad_baichuan_open' === item.name) {
-                    if (item.type !== '0') {
+                if ('ad_baichuan_open' === item?.name) {
+                    if (item && item.type !== '0') {
                         item.type = '0';
                         console.log(`关闭开屏广告`);
                     }
@@ -167,11 +181,10 @@ if (url.includes("c/f/ad/getSplashAd")) {
             }
         }
     } else {
-        console.log(`body:${$response.body}`);
         console.log(`贴吧-sync 无config字段`);
     }
 
-    if ('screen_fill_data_result' in body) {
+    if (body.screen_fill_data_result && typeof body.screen_fill_data_result === 'object') {
         if (body.screen_fill_data_result.screen_fill_advertisement_bear_switch === "1") {
             body.screen_fill_data_result.screen_fill_advertisement_bear_switch = '0';
             console.log('开屏不展示小熊广告');
@@ -191,7 +204,6 @@ if (url.includes("c/f/ad/getSplashAd")) {
             console.log('无需修改screen_fill_advertisement_plj_switch');
         }
     } else {
-        console.log(`body:${$response.body}`);
         console.log(`贴吧-sync 无screen_fill_data_result字段`);
     }
 
@@ -203,29 +215,31 @@ if (url.includes("c/f/ad/getSplashAd")) {
             console.log('无需修改ad_stlog_switch');
         }
     } else {
-        console.log(`body:${$response.body}`);
         console.log(`贴吧-sync 无ad_stlog_switch字段`);
     }
 
     // 自定义精简：仅清除「周年庆」等临时活动主 Tab，保留客户端写死兜底的「有料 / 推荐 / 直播」避免滑过去空白
     const keepMainTabs = ['recommend', 'material', 'live'];
     if (Array.isArray(body.new_index_tab_info)) {
-        const kept = body.new_index_tab_info.filter(t => keepMainTabs.includes(t.tab_code));
-        if (kept.length > 0) {
+        const kept = body.new_index_tab_info.filter(t => keepMainTabs.includes(t?.tab_code));
+        if (kept.length > 0 && kept.length !== body.new_index_tab_info.length) {
             body.new_index_tab_info = kept;
             console.log('精简new_index_tab_info，清除临时活动Tab');
         }
     }
     if (Array.isArray(body.index_tab_info)) {
-        body.index_tab_info = body.index_tab_info.filter(t => !(t.is_main_tab === '1' && !keepMainTabs.includes(t.tab_code)));
-        console.log('精简index_tab_info，清除临时活动主Tab');
+        const keptIndexTabs = body.index_tab_info.filter(t => !(t?.is_main_tab === '1' && !keepMainTabs.includes(t?.tab_code)));
+        if (keptIndexTabs.length !== body.index_tab_info.length) {
+            body.index_tab_info = keptIndexTabs;
+            console.log('精简index_tab_info，清除临时活动主Tab');
+        }
     }
     if (Array.isArray(body.h5_pop_ups) && body.h5_pop_ups.length > 0) {
         body.h5_pop_ups = [];
         console.log('清除h5_pop_ups活动弹窗');
     }
 
-    if ('lcs_strategy' in body) {
+    if (body.lcs_strategy && typeof body.lcs_strategy === 'object') {
         // 控制长连接开关 开启时帖子会走socket
         if (body.lcs_strategy.conn_conf === '0') {
             // 关闭
@@ -235,15 +249,14 @@ if (url.includes("c/f/ad/getSplashAd")) {
             console.log('无需修改conn_conf');
         }
     } else {
-        console.log(`body:${$response.body}`);
         console.log(`贴吧-sync 无lcs_strategy字段`);
     }
-    if (body.adload_config) {
+    if (body.adload_config && typeof body.adload_config === 'object') {
         body.adload_config.ad_feed_ad_home_blocked = '1';
         body.adload_config.ad_feed_ad_frs_blocked = '1';
         body.adload_config.ad_feed_ad_pb_blocked = '1';
     }
-    if (body.ad_adsense) {
+    if (body.ad_adsense && typeof body.ad_adsense === 'object') {
         delete body.ad_adsense.afd_sync_config;
         delete body.ad_adsense.ssp_ad_conf;
         delete body.ad_adsense.splash;
@@ -251,7 +264,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         body.ad_adsense.ad_collect_switch = '0';
     }
     body.home_screen_ad = null;
-    if (body.screen_fill_data_result) {
+    if (body.screen_fill_data_result && typeof body.screen_fill_data_result === 'object') {
         body.screen_fill_data_result.screen_fill_advertisement_first_switch = '0';
         body.screen_fill_data_result.screen_fill_advertisement_second_switch = '0';
     }
@@ -259,7 +272,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         body.cloud_control_data_info.common_config.bear_ad_global_close_switch = '1';
         body.cloud_control_data_info.common_config.behavior_log_switch = '0';
     }
-    if (body.user_growth_task_list) {
+    if (body.user_growth_task_list && typeof body.user_growth_task_list === 'object') {
         body.user_growth_task_list.switch = '0';
         body.user_growth_task_list.icon_task = [];
         body.user_growth_task_list.daily_task = [];
@@ -310,7 +323,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
 
     if (body.post_list?.length) {
         for (const post of body.post_list) {
-            if (post.outer_item) {
+            if (post?.outer_item) {
                 console.log('outer_item去除');
                 post.outer_item = null;
             }
@@ -341,11 +354,11 @@ if (url.includes("c/f/ad/getSplashAd")) {
     $notification.post(notifyTitle, "路径/请求方法匹配错误:", method + "," + url);
 }
 
-body = JSON.stringify(body);
-
-$done({
-    body
-});
+if (!modified) {
+    $done({});
+} else {
+    $done({ body: JSON.stringify(body) });
+}
 }
 } catch (e) {
     console.log(`[tieba-json] skipped: ${e.message || e} (${url})`);
@@ -354,17 +367,21 @@ $done({
 
 
 function getUrlParamValue(url, queryName) {
-    return Object.fromEntries(url.substring(url.indexOf("?") + 1)
-        .split("&")
-        .map(pair => pair.split("="))
-    )[queryName];
+    const qIndex = url.indexOf("?");
+    if (qIndex < 0) return undefined;
+    for (const pair of url.substring(qIndex + 1).split("&")) {
+        const eqIndex = pair.indexOf("=");
+        const key = eqIndex < 0 ? pair : pair.substring(0, eqIndex);
+        if (key === queryName) return eqIndex < 0 ? "" : pair.substring(eqIndex + 1);
+    }
+    return undefined;
 }
 
 function removeGoodsInfo(app) {
     if (app?.length) {
         let goodsInfoSize = 0;
         app.forEach(item => {
-            if (item.goods_info?.length) {
+            if (item?.goods_info?.length) {
                 goodsInfoSize++;
                 item.goods_info = [];
             }
@@ -385,7 +402,7 @@ function removeLive(threadList) {
     const beforeLength = threadList?.length;
     if (beforeLength) {
         newThreadList = threadList.filter(item => {
-            if (item.ala_info) {
+            if (item?.ala_info) {
                 console.log('去除推荐的直播帖子');
                 return false;
             }
@@ -393,6 +410,7 @@ function removeLive(threadList) {
         });
         if (beforeLength === newThreadList.length) {
             console.log("无推荐的直播帖子");
+            return threadList;
         }
     } else {
         console.log('无需处理threadList');
@@ -420,5 +438,5 @@ function removeBlockedForums(threadList) {
         return true;
     });
     if (blockedCount) console.log(`去除推荐流屏蔽吧帖子:${blockedCount}`);
-    return newThreadList;
+    return blockedCount ? newThreadList : threadList;
 }

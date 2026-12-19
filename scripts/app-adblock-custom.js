@@ -32,25 +32,23 @@ if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|
         else if (url.includes('/v6/main/init')) {
             if (Array.isArray(body.data)) {
                 for (const item of body.data) {
-                    if (item && item.entityId === 6390 && item.extraDataArr) {
+                    if (item && item.entityId === 6390 && item.extraDataArr && typeof item.extraDataArr === 'object') {
                         const ed = item.extraDataArr;
-                        ed['SplashAd.Type'] = '';
-                        ed['SplashAd.resumeType'] = '';
-                        ed['SplashAd.hType'] = '';
-                        ed['SplashAd.onResume'] = '0';
-                        ed['SplashAd.Expires'] = '9999999';
-                        ed['SplashAd.resumeExpires'] = '9999999';
-                        ed['Ad.PRELOAD'] = '0';
-                        ed['Ad.DOWNLOAD_POPUP'] = '0';
-                        ed['Ad.SPLASH_DOWNLOAD_POPUP'] = '0';
-                        ed['Ad.SHOW_DOWNLOAD_BAR'] = '0';
+                        const setIf = (k, v) => { if (ed[k] !== v) { ed[k] = v; modified = true; } };
+                        setIf('SplashAd.Type', '');
+                        setIf('SplashAd.resumeType', '');
+                        setIf('SplashAd.hType', '');
+                        setIf('SplashAd.onResume', '0');
+                        setIf('SplashAd.Expires', '9999999');
+                        setIf('SplashAd.resumeExpires', '9999999');
+                        setIf('Ad.PRELOAD', '0');
+                        setIf('Ad.DOWNLOAD_POPUP', '0');
+                        setIf('Ad.SPLASH_DOWNLOAD_POPUP', '0');
+                        setIf('Ad.SHOW_DOWNLOAD_BAR', '0');
                         for (const k of Object.keys(ed)) {
-                            if (/^Ad\.(TT|GM|GDT|KS|BZ|TO|TANX)_APP_(ID|KEY)$/.test(k)) {
-                                ed[k] = '';
-                            }
+                            if (/^Ad\.(TT|GM|GDT|KS|BZ|TO|TANX)_APP_(ID|KEY)$/.test(k)) setIf(k, '');
                         }
-                        modified = true;
-                        console.log('[酷安] 已关闭开屏与广告预加载');
+                        if (modified) console.log('[酷安] 已关闭开屏与广告预加载');
                     }
                 }
             }
@@ -212,10 +210,12 @@ if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|
 
         // 7. NGA：清空首页活动弹窗（返回合法 code:0 空数组，避免 reject 触发「服务器数据异常！」）
         else if (url.includes('__lib=nga_index&__act=get_event_app')) {
-            body.code = 0;
-            body.result = [];
-            modified = true;
-            console.log('[NGA] 已清空首页活动弹窗');
+            if (body.code !== 0 || !Array.isArray(body.result) || body.result.length > 0) {
+                body.code = 0;
+                body.result = [];
+                modified = true;
+                console.log('[NGA] 已清空首页活动弹窗');
+            }
         }
 
         // 8. 高德地图：全部工具页移除「服务」整栏、献血/加油/油耗（电车）与金融/推广入口
@@ -306,7 +306,8 @@ if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|
                     modified = true;
                 }
                 if (Array.isArray(body.data.cardList)) {
-                    const blockedCardRe = /PopularActivities|ContentCenterFeed|RecommendTask|banner|ad|promo|activity|activities|loan|finance|credit|game|gold|coin|fruit|sign|checkin|vip|member|mall|shop|insurance|welfare|recommend|feed|square|daren|expert|tip|float|popup|commercial|marketing|借钱|贷款|金融|话费|充值|领水果|赚赏金|领福利|领现金|游戏|医美|车险/i;
+                    const blockedCardRe = /PopularActivities|ContentCenterFeed|RecommendTask|banner|(?:^|[^a-zA-Z])ad(?![a-z])|advert|promo|activity|activities|loan|finance|credit|game|gold|coin|fruit|(?:^|[^a-zA-Z])sign(?![a-z])|checkin|vip|member|mall|shop|insurance|welfare|recommend|feed(?!back)|square|daren|expert|(?:^|[^a-zA-Z])tip(?![a-z])|float|popup|commercial|marketing|借钱|贷款|金融|话费|充值|领水果|赚赏金|领福利|领现金|游戏|医美|车险/i;
+                    const blockedCardCaseRe = /Ad(?=[A-Z0-9_]|$)|Sign(?=[A-Z0-9_]|$)|Tip(?=[A-Z0-9_]|$)/;
                     const safeCardRe = /MinePageConf|Footprint|CarOwner|NewBEntrance|RowSlide|order|fav|collect|vehicle|tool|setting|history|commute|home|company|address|family|offline|navi|drive|trip|track|asset|wallet|coupon/i;
                     const blockedBtnRe = /借钱|借款|贷款|loan|金融|信用贷|分期|理财|花呗|白条|车险|号卡|充值|油耗|加油|店铺入驻/i;
                     const before = body.data.cardList.length;
@@ -331,7 +332,7 @@ if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|
                             return true;
                         }
                         if (safeCardRe.test(dt)) return true;
-                        if (blockedCardRe.test(dt) || blockedCardRe.test(title)) return false;
+                        if (blockedCardRe.test(dt) || blockedCardRe.test(title) || blockedCardCaseRe.test(dt) || blockedCardCaseRe.test(title)) return false;
                         return true;
                     });
                     const removedCards = before - body.data.cardList.length;
