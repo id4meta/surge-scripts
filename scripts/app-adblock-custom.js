@@ -272,10 +272,44 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                         return true;
                     });
                     if (body.data.category.length !== beforeCats) modified = true;
+                    const mergeCatNames = new Set(['高德精选', '小程序']);
+                    const smallToolsCat = body.data.category.find(c => String(c?.name || '').trim() === '小工具');
+                    if (smallToolsCat) {
+                        if (!Array.isArray(smallToolsCat.tools)) smallToolsCat.tools = [];
+                        const seenKeys = new Set(
+                            smallToolsCat.tools.map(t => t?.id != null ? `id:${t.id}` : `name:${String(t?.name || '').trim()}`)
+                        );
+                        let mergedCount = 0;
+                        const keptCats = [];
+                        for (const cat of body.data.category) {
+                            const catName = String(cat?.name || '').trim();
+                            if (mergeCatNames.has(catName)) {
+                                if (Array.isArray(cat.tools)) {
+                                    for (const tool of cat.tools) {
+                                        if (!tool || typeof tool !== 'object') continue;
+                                        const key = tool.id != null ? `id:${tool.id}` : `name:${String(tool.name || '').trim()}`;
+                                        if (!seenKeys.has(key)) {
+                                            seenKeys.add(key);
+                                            const moved = smallToolsCat.cid !== undefined ? { ...tool, cid: smallToolsCat.cid } : tool;
+                                            smallToolsCat.tools.push(moved);
+                                            mergedCount++;
+                                        }
+                                    }
+                                }
+                                continue;
+                            }
+                            keptCats.push(cat);
+                        }
+                        if (keptCats.length !== body.data.category.length) {
+                            body.data.category = keptCats;
+                            modified = true;
+                            console.log(`[高德] 工具页已将「高德精选/小程序」共${mergedCount}项合并入「小工具」`);
+                        }
+                    }
                 }
                 if (Array.isArray(body.data.default)) {
                     const before = body.data.default.length;
-                    body.data.default = body.data.default.filter(t => !isJunkTool(t));
+                    body.data.default = body.data.default.filter(t => !isJunkTool(t) && Number(t?.id) !== 106 && String(t?.name || '').trim() !== '打车');
                     removed += (before - body.data.default.length);
                 }
                 if (Array.isArray(body.data.recommend)) {
@@ -290,20 +324,61 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
-        // 8b. 高德地图：首页金刚区精简
+        // 8b. 高德地图：首页金刚区精简（打车替换为收藏夹）
         else if (url.includes('/ws/shield/scene/recommend')) {
             const toolsData = body?.data?.toolsRecommend?.data;
             if (toolsData) {
-                const blockedToolNames = new Set(['火车票机票', '代驾', '超划算', '秒送', '旅游度假', '通行费助手', '订酒店', '顺风车', '高德扫街榜', '景点游玩']);
-                const blockedToolIds = new Set([327, 362, 544, 418, 380, 283, 317, 469, 483, 113]);
+                const favoriteTool = {
+                    id: 127,
+                    name: '收藏夹',
+                    schema: 'amapuri://ajx_favorites/index',
+                    icon: 'https://img.alicdn.com/imgextra/i4/O1CN01AJ6mtf1Lzxg4bYqJS_!!6000000001371-2-tps-180-180.png,https://gw.alicdn.com/imgextra/i4/O1CN01AJ6mtf1Lzxg4bYqJS_!!6000000001371-2-tps-180-180.png',
+                    iconV2: 'https://gw.alicdn.com/imgextra/i2/O1CN01yX3gy4zxcsL0Gzew_!!6000000007770-2-tps-135-135.png',
+                    image: 'http://aos-cdn-image.amap.com/opc/file/d13eb9748ea24f7a986daf0ffd4aa10c.png?ver=1617348547',
+                    imageV2: 'https://faas-image-er.amap.com/acornCompressImageProd/tokenImg/%25E6%2594%25B6%25E8%2597%258F_image-49fdb63e-b10a-488a-9b90-9f3f399340f2.png',
+                    red_dot_key: 'home_entrance_tool_127',
+                    size: 45,
+                    tips: '',
+                    tips_type: 0,
+                    label: '',
+                    lottie: '',
+                    lottie_limit: 0,
+                    lottie_duration: 0,
+                    recommend_type: 2,
+                    weight: 580,
+                    log_param: { itemId: '127', recommend_type: 2 },
+                };
+                const blockedToolNames = new Set(['打车', '火车票机票', '代驾', '超划算', '秒送', '旅游度假', '通行费助手', '订酒店', '顺风车', '高德扫街榜', '景点游玩']);
+                const blockedToolIds = new Set([106, 327, 362, 544, 418, 380, 283, 317, 469, 483, 113]);
+                const isTaxiTool = item => item && typeof item === 'object' &&
+                    (Number(item.id) === 106 || String(item.name || '').trim() === '打车');
                 const isBlockedTool = item => item && typeof item === 'object' &&
                     (blockedToolNames.has(String(item.name || '').trim()) || blockedToolIds.has(Number(item.id)));
-                for (const key of ['default', 'choiceTools']) {
-                    if (Array.isArray(toolsData[key])) {
-                        const before = toolsData[key].length;
-                        toolsData[key] = toolsData[key].filter(item => !isBlockedTool(item));
-                        if (toolsData[key].length !== before) modified = true;
+                if (Array.isArray(toolsData.default)) {
+                    const hasFavorite = toolsData.default.some(item => item && typeof item === 'object' && (Number(item.id) === 127 || String(item.name || '').trim() === '收藏夹'));
+                    let insertedFav = hasFavorite;
+                    const nextDefault = [];
+                    for (const item of toolsData.default) {
+                        if (isTaxiTool(item)) {
+                            if (!insertedFav) {
+                                nextDefault.push({ ...favoriteTool });
+                                insertedFav = true;
+                            }
+                            modified = true;
+                            continue;
+                        }
+                        if (isBlockedTool(item)) {
+                            modified = true;
+                            continue;
+                        }
+                        nextDefault.push(item);
                     }
+                    toolsData.default = nextDefault;
+                }
+                if (Array.isArray(toolsData.choiceTools)) {
+                    const before = toolsData.choiceTools.length;
+                    toolsData.choiceTools = toolsData.choiceTools.filter(item => !isBlockedTool(item));
+                    if (toolsData.choiceTools.length !== before) modified = true;
                 }
                 if (Array.isArray(toolsData.promotion) && toolsData.promotion.length > 0) {
                     toolsData.promotion = [];
