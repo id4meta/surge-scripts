@@ -308,9 +308,33 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                     }
                 }
                 if (Array.isArray(body.data.default)) {
-                    const before = body.data.default.length;
-                    body.data.default = body.data.default.filter(t => !isJunkTool(t) && Number(t?.id) !== 106 && String(t?.name || '').trim() !== '打车');
-                    removed += (before - body.data.default.length);
+                    const beforeDef = body.data.default;
+                    const preferredOrder = [102, 103, 127, 115];
+                    const filteredDef = beforeDef.filter(t => !isJunkTool(t) && Number(t?.id) !== 106 && String(t?.name || '').trim() !== '打车');
+                    const picked = [];
+                    const usedIds = new Set();
+                    for (const pid of preferredOrder) {
+                        const hit = filteredDef.find(t => Number(t?.id) === pid);
+                        if (hit && !usedIds.has(pid)) {
+                            picked.push(hit);
+                            usedIds.add(pid);
+                        }
+                    }
+                    for (const t of filteredDef) {
+                        if (picked.length >= 4) break;
+                        const tid = Number(t?.id);
+                        if (!usedIds.has(tid)) {
+                            picked.push(t);
+                            usedIds.add(tid);
+                        }
+                    }
+                    const nextDef = picked.slice(0, 4);
+                    const sameOrder = nextDef.length === beforeDef.length && nextDef.every((t, idx) => t === beforeDef[idx]);
+                    if (!sameOrder) {
+                        body.data.default = nextDef;
+                        modified = true;
+                        removed += Math.max(0, beforeDef.length - nextDef.length);
+                    }
                 }
                 if (Array.isArray(body.data.recommend)) {
                     const before = body.data.recommend.length;
@@ -324,7 +348,7 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
-        // 8b. 高德地图：首页金刚区精简（打车替换为收藏夹）
+        // 8b. 高德地图：首页金刚区精简（固定单行 4+1：驾车 / 公交 / 收藏夹 / 离线地图 / 更多工具）
         else if (url.includes('/ws/shield/scene/recommend')) {
             const toolsData = body?.data?.toolsRecommend?.data;
             if (toolsData) {
@@ -333,8 +357,10 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                     name: '收藏夹',
                     schema: 'amapuri://ajx_favorites/index',
                     icon: 'https://img.alicdn.com/imgextra/i4/O1CN01AJ6mtf1Lzxg4bYqJS_!!6000000001371-2-tps-180-180.png,https://gw.alicdn.com/imgextra/i4/O1CN01AJ6mtf1Lzxg4bYqJS_!!6000000001371-2-tps-180-180.png',
+                    iconLegacy: 'http://aos-cdn-image.amap.com/opc/file/tools/20250711/127/19d108bc-5e05-11f0-a2c0-0605c4c6912b.png?ver=1752203644974',
                     iconV2: 'https://gw.alicdn.com/imgextra/i2/O1CN01yX3gy4zxcsL0Gzew_!!6000000007770-2-tps-135-135.png',
                     image: 'http://aos-cdn-image.amap.com/opc/file/d13eb9748ea24f7a986daf0ffd4aa10c.png?ver=1617348547',
+                    imageLegacy: 'http://aos-cdn-image.amap.com/opc/file/tools/127/f4461efa-555f-11f0-b781-0605c4c6912b.png?ver=1751253105735',
                     imageV2: 'https://faas-image-er.amap.com/acornCompressImageProd/tokenImg/%25E6%2594%25B6%25E8%2597%258F_image-49fdb63e-b10a-488a-9b90-9f3f399340f2.png',
                     red_dot_key: 'home_entrance_tool_127',
                     size: 45,
@@ -342,43 +368,111 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                     tips_type: 0,
                     label: '',
                     lottie: '',
+                    lottieV2_1: '',
+                    lottieV2_2: '',
                     lottie_limit: 0,
                     lottie_duration: 0,
                     recommend_type: 2,
-                    weight: 580,
-                    log_param: { itemId: '127', recommend_type: 2 },
+                    weight: 820,
+                };
+                const offlineMapTool = {
+                    id: 115,
+                    name: '离线地图',
+                    schema: 'amapuri://offlinemap/home',
+                    icon: 'http://aos-cdn-image.amap.com/opc/file/14aed7323840492b9b59d3da8a425c5f.png?ver=1617938664',
+                    iconLegacy: 'http://aos-cdn-image.amap.com/opc/file/tools/20250711/115/1416588c-5e05-11f0-a2c0-0605c4c6912b.png?ver=1752203635418',
+                    iconV2: 'https://gw.alicdn.com/imgextra/i1/O1CN01bwhS0nbvPII0Gzew_!!6000000005844-2-tps-135-135.png',
+                    image: 'http://aos-cdn-image.amap.com/opc/file/9a8be798986f4f96aba1364bfea8c715.png?ver=1617367027',
+                    imageLegacy: 'http://aos-cdn-image.amap.com/opc/file/tools/115/f945d076-555f-11f0-b781-0605c4c6912b.png?ver=1751253114113',
+                    imageV2: 'https://faas-image-er.amap.com/acornCompressImageProd/tokenImg/%25E7%25A6%25BB%25E7%25BA%25BF%25E5%259C%25B0%25E5%259B%25BE_image-c0e8ff7f-3538-445b-a72f-166cdcd9e32d.png',
+                    red_dot_key: 'home_entrance_tool_115',
+                    size: 45,
+                    tips: '',
+                    tips_type: 0,
+                    label: '',
+                    lottie: '',
+                    lottieV2_1: '',
+                    lottieV2_2: '',
+                    lottie_limit: 0,
+                    lottie_duration: 0,
+                    recommend_type: 2,
+                    weight: 901,
+                };
+                const buildHomeTool = (base, sourceItem) => {
+                    const recommendType = sourceItem?.recommend_type ?? 2;
+                    const tool = {
+                        ...base,
+                        weight: Number.isFinite(sourceItem?.weight) ? sourceItem.weight : base.weight,
+                        recommend_type: recommendType,
+                        log_param: { itemId: String(base.id), recommend_type: recommendType },
+                    };
+                    if (sourceItem?.__trackInfo__ && typeof sourceItem.__trackInfo__ === 'object') {
+                        const ti = { ...sourceItem.__trackInfo__ };
+                        if (typeof ti.module === 'string') {
+                            ti.module = ti.module.replace(/##\d+$/, `##${base.id}`);
+                        }
+                        tool.__trackInfo__ = ti;
+                    }
+                    return tool;
                 };
                 const blockedToolNames = new Set(['打车', '火车票机票', '代驾', '超划算', '秒送', '旅游度假', '通行费助手', '订酒店', '顺风车', '高德扫街榜', '景点游玩']);
                 const blockedToolIds = new Set([106, 327, 362, 544, 418, 380, 283, 317, 469, 483, 113]);
                 const isTaxiTool = item => item && typeof item === 'object' &&
                     (Number(item.id) === 106 || String(item.name || '').trim() === '打车');
+                const isRealtimeBusTool = item => item && typeof item === 'object' &&
+                    (Number(item.id) === 151 || String(item.name || '').trim() === '实时公交');
                 const isBlockedTool = item => item && typeof item === 'object' &&
                     (blockedToolNames.has(String(item.name || '').trim()) || blockedToolIds.has(Number(item.id)));
                 if (Array.isArray(toolsData.default)) {
-                    const hasFavorite = toolsData.default.some(item => item && typeof item === 'object' && (Number(item.id) === 127 || String(item.name || '').trim() === '收藏夹'));
-                    let insertedFav = hasFavorite;
-                    const nextDefault = [];
-                    for (const item of toolsData.default) {
+                    const origDefault = toolsData.default;
+                    const templateItem = origDefault.find(item => item && typeof item === 'object');
+                    let hasFavorite = origDefault.some(item => item && typeof item === 'object' && (Number(item.id) === 127 || String(item.name || '').trim() === '收藏夹'));
+                    let hasOfflineMap = origDefault.some(item => item && typeof item === 'object' && (Number(item.id) === 115 || String(item.name || '').trim() === '离线地图'));
+                    let changedDefault = false;
+                    let nextDefault = [];
+                    for (const item of origDefault) {
                         if (isTaxiTool(item)) {
-                            if (!insertedFav) {
-                                nextDefault.push({ ...favoriteTool });
-                                insertedFav = true;
+                            if (!hasFavorite) {
+                                nextDefault.push(buildHomeTool(favoriteTool, item));
+                                hasFavorite = true;
                             }
-                            modified = true;
+                            changedDefault = true;
+                            continue;
+                        }
+                        if (isRealtimeBusTool(item)) {
+                            if (!hasOfflineMap) {
+                                nextDefault.push(buildHomeTool(offlineMapTool, item));
+                                hasOfflineMap = true;
+                            }
+                            changedDefault = true;
                             continue;
                         }
                         if (isBlockedTool(item)) {
-                            modified = true;
+                            changedDefault = true;
                             continue;
                         }
                         nextDefault.push(item);
                     }
-                    toolsData.default = nextDefault;
+                    if (!hasFavorite && nextDefault.length < 4) {
+                        nextDefault.push(buildHomeTool(favoriteTool, templateItem));
+                        changedDefault = true;
+                    }
+                    if (!hasOfflineMap && nextDefault.length < 4) {
+                        nextDefault.push(buildHomeTool(offlineMapTool, templateItem));
+                        changedDefault = true;
+                    }
+                    if (nextDefault.length > 4) {
+                        nextDefault = nextDefault.slice(0, 4);
+                        changedDefault = true;
+                    }
+                    if (changedDefault) {
+                        toolsData.default = nextDefault;
+                        modified = true;
+                    }
                 }
-                if (Array.isArray(toolsData.choiceTools)) {
-                    const before = toolsData.choiceTools.length;
-                    toolsData.choiceTools = toolsData.choiceTools.filter(item => !isBlockedTool(item));
-                    if (toolsData.choiceTools.length !== before) modified = true;
+                if (Array.isArray(toolsData.choiceTools) && toolsData.choiceTools.length > 0) {
+                    toolsData.choiceTools = [];
+                    modified = true;
                 }
                 if (Array.isArray(toolsData.promotion) && toolsData.promotion.length > 0) {
                     toolsData.promotion = [];
