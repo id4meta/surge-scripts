@@ -1,18 +1,14 @@
 /**
- * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 携程 / 滴滴 / 粉笔）
+ * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 滴滴 / 粉笔）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
  * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
  */
-const url = $request.url;
+const url = ($request && $request.url) || '';
 
-// 知乎：请求阶段静默返回上报/推广接口
-if (typeof $response === "undefined" && $request && $request.url && /^https?:\/\/(api\.zhihu\.com\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind)|www\.zhihu\.com\/(sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)))/.test($request.url)) {
+// 知乎：请求阶段静默返回上报/推广接口（按路径匹配，兼容直连 IP）
+if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion))/.test(url)) {
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
-}
-// 携程：请求阶段短路广告/上报接口，避免客户端反复重试
-else if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|33314\/json\/report)/.test(url)) {
-    $done({ response: { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: '{"ResponseStatus":{"Ack":"Success"},"code":0,"ads":[],"data":[]}' } });
 } else if (typeof $response === "undefined") {
     $done({});
 } else try {
@@ -35,7 +31,7 @@ else if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tri
         }
 
         // 豆瓣：电影推荐过滤广告占位卡片
-        else if (/^https?:\/\/frodo\.douban\.com\/api\/v2\/movie\/recommend/.test(url)) {
+        else if (url.includes('/api/v2/movie/recommend')) {
             if (Array.isArray(body.items)) {
                 const before = body.items.length;
                 body.items = body.items.filter(item => item && item.type !== "ad");
@@ -176,7 +172,7 @@ else if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tri
 
 
         // 6. Reddit：去首页/版块/推荐信息流推广贴（Promoted）+ 关闭帖子与评论区广告投放资格
-        else if (url.includes('gql-fed.reddit.com/')) {
+        else if (url.includes('gql-fed.reddit.com/') || /^https?:\/\/[^\/]+\/(?:\?.*)?$/.test(url)) {
             if (body.data && typeof body.data === 'object') {
                 let removedAds = 0;
                 const isRedditAdNode = node => {
