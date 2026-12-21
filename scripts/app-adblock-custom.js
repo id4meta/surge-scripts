@@ -349,6 +349,25 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
+        // 8c. 高德地图：探索页快捷分类栏精简重排（美食 / 酒店 / 旅游 / 公园 / 商场）
+        else if (url.includes('/ws/c3frontend/af-ai-search/search')) {
+            const list = body?.data?.modules?.quickLink?.data?.list;
+            if (Array.isArray(list)) {
+                const keepOrder = ['美食', '酒店', '旅游', '公园', '商场'];
+                const byTitle = new Map();
+                for (const item of list) {
+                    if (item?.title && !byTitle.has(item.title)) byTitle.set(item.title, item);
+                }
+                const ordered = keepOrder.map((t) => byTitle.get(t)).filter(Boolean);
+                const changed = ordered.length !== list.length || ordered.some((item, i) => item !== list[i]);
+                if (ordered.length > 0 && changed) {
+                    body.data.modules.quickLink.data.list = ordered;
+                    modified = true;
+                    console.log(`[高德] 探索页快捷分类已精简:${list.length}->${ordered.length}`);
+                }
+            }
+        }
+
         // 8b. 高德地图：首页金刚区精简（固定单行 4+1：驾车 / 公交 / 收藏夹 / 离线地图 / 更多工具）
         else if (url.includes('/ws/shield/scene/recommend')) {
             const toolsData = body?.data?.toolsRecommend?.data;
