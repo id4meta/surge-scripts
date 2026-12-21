@@ -22,6 +22,8 @@ const track = (obj) => {
 };
 const rawBody = JSON.parse($response.body);
 let body = track(rawBody);
+const setIfDiff = (obj, key, val) => { if (obj && obj[key] !== val) obj[key] = val; };
+const clearArr = (obj, key) => { if (obj && Array.isArray(obj[key]) && obj[key].length > 0) obj[key] = []; };
 if (!body || typeof body !== "object") {
     $done({});
 } else {
@@ -39,7 +41,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
     let adCmd = getUrlParamValue(url, "adcmd");
     if (!adCmd) {
         console.log(`url:${url}`);
-        $notification.post(notifyTitle, "贴吧-tiebaads/commonbatch", "adCmd参数不存在");
+        console.log('[tieba-json] tiebaads/commonbatch 缺少 adcmd 参数');
     } else {
         console.log(`commonbatch:${adCmd}`);
         if (body.error_code === 0) {
@@ -96,11 +98,11 @@ if (url.includes("c/f/ad/getSplashAd")) {
             }
         }
     }
-    if ('bubble_info' in body) body.bubble_info = null;
+    if (body.bubble_info != null) body.bubble_info = null;
 } else if (url.includes('c/f/sidebar/home')) {
     console.log('贴吧-侧边栏精简');
-    if ('vip_banner' in body) body.vip_banner = null;
-    if ('game_center' in body) body.game_center = null;
+    if (body.vip_banner != null) body.vip_banner = null;
+    if (body.game_center != null) body.game_center = null;
     if (Array.isArray(body.aiapps) && body.aiapps.length) body.aiapps = [];
     if (Array.isArray(body.task_list) && body.task_list.length) body.task_list = [];
 } else if (url.includes('c/f/pb/picpage')) {
@@ -242,38 +244,38 @@ if (url.includes("c/f/ad/getSplashAd")) {
         console.log(`贴吧-sync 无lcs_strategy字段`);
     }
     if (body.adload_config && typeof body.adload_config === 'object') {
-        body.adload_config.ad_feed_ad_home_blocked = '1';
-        body.adload_config.ad_feed_ad_frs_blocked = '1';
-        body.adload_config.ad_feed_ad_pb_blocked = '1';
+        setIfDiff(body.adload_config, 'ad_feed_ad_home_blocked', '1');
+        setIfDiff(body.adload_config, 'ad_feed_ad_frs_blocked', '1');
+        setIfDiff(body.adload_config, 'ad_feed_ad_pb_blocked', '1');
     }
     if (body.ad_adsense && typeof body.ad_adsense === 'object') {
         delete body.ad_adsense.afd_sync_config;
         delete body.ad_adsense.ssp_ad_conf;
         delete body.ad_adsense.splash;
         delete body.ad_adsense.iadex_sniff_list_url;
-        body.ad_adsense.ad_collect_switch = '0';
+        setIfDiff(body.ad_adsense, 'ad_collect_switch', '0');
     }
-    body.home_screen_ad = null;
+    if (body.home_screen_ad != null) body.home_screen_ad = null;
     if (body.screen_fill_data_result && typeof body.screen_fill_data_result === 'object') {
-        body.screen_fill_data_result.screen_fill_advertisement_first_switch = '0';
-        body.screen_fill_data_result.screen_fill_advertisement_second_switch = '0';
+        setIfDiff(body.screen_fill_data_result, 'screen_fill_advertisement_first_switch', '0');
+        setIfDiff(body.screen_fill_data_result, 'screen_fill_advertisement_second_switch', '0');
     }
     if (body.cloud_control_data_info?.common_config) {
-        body.cloud_control_data_info.common_config.bear_ad_global_close_switch = '1';
-        body.cloud_control_data_info.common_config.behavior_log_switch = '0';
+        setIfDiff(body.cloud_control_data_info.common_config, 'bear_ad_global_close_switch', '1');
+        setIfDiff(body.cloud_control_data_info.common_config, 'behavior_log_switch', '0');
     }
     if (body.user_growth_task_list && typeof body.user_growth_task_list === 'object') {
-        body.user_growth_task_list.switch = '0';
-        body.user_growth_task_list.icon_task = [];
-        body.user_growth_task_list.daily_task = [];
-        body.user_growth_task_list.game_task = [];
-        body.user_growth_task_list.achievement_task = [];
-        body.user_growth_task_list.exchange_flow_task = [];
+        setIfDiff(body.user_growth_task_list, 'switch', '0');
+        clearArr(body.user_growth_task_list, 'icon_task');
+        clearArr(body.user_growth_task_list, 'daily_task');
+        clearArr(body.user_growth_task_list, 'game_task');
+        clearArr(body.user_growth_task_list, 'achievement_task');
+        clearArr(body.user_growth_task_list, 'exchange_flow_task');
     }
     if (body.wl_config && typeof body.wl_config === 'object') {
-        body.wl_config.floating_ad_by_afd_switch = '0';
-        body.wl_config.pb_banner_ad_num = '0';
-        body.wl_config.pb_comment_ad_num = '0';
+        setIfDiff(body.wl_config, 'floating_ad_by_afd_switch', '0');
+        setIfDiff(body.wl_config, 'pb_banner_ad_num', '0');
+        setIfDiff(body.wl_config, 'pb_comment_ad_num', '0');
         delete body.wl_config.ad_slide_guide;
         delete body.wl_config.download_edge_float;
         delete body.wl_config.default_funad_cache_strategy;
@@ -341,7 +343,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
     console.log('贴吧-generalTabList');
     removeGoodsInfo(body.app_list);
 } else {
-    $notification.post(notifyTitle, "路径/请求方法匹配错误:", method + "," + url);
+    console.log(`[tieba-json] 路径/请求方法未匹配: ${method}, ${url}`);
 }
 
 if (!modified) {
