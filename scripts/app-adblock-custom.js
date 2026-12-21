@@ -6,9 +6,15 @@
  */
 const url = $request.url;
 
+// 知乎：请求阶段静默返回上报/推广接口
+if (typeof $response === "undefined" && $request && $request.url && /^https?:\/\/(api\.zhihu\.com\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind)|www\.zhihu\.com\/(sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)))/.test($request.url)) {
+    $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
+}
 // 携程：请求阶段短路广告/上报接口，避免客户端反复重试
-if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|33314\/json\/report)/.test(url)) {
+else if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|33314\/json\/report)/.test(url)) {
     $done({ response: { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: '{"ResponseStatus":{"Ack":"Success"},"code":0,"ads":[],"data":[]}' } });
+} else if (typeof $response === "undefined") {
+    $done({});
 } else try {
     const body = JSON.parse($response.body);
     if (!body || typeof body !== 'object') {
@@ -24,6 +30,18 @@ if (typeof $response === 'undefined' && /\/restapi\/soa2\/(13916\/json\/tripAds|
                 if (body.items.length !== before) {
                     modified = true;
                     console.log('[豆瓣] 已移除每日福利');
+                }
+            }
+        }
+
+        // 豆瓣：电影推荐过滤广告占位卡片
+        else if (/^https?:\/\/frodo\.douban\.com\/api\/v2\/movie\/recommend/.test(url)) {
+            if (Array.isArray(body.items)) {
+                const before = body.items.length;
+                body.items = body.items.filter(item => item && item.type !== "ad");
+                if (body.items.length !== before) {
+                    modified = true;
+                    console.log('[豆瓣] 已过滤电影推荐广告');
                 }
             }
         }
