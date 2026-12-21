@@ -276,6 +276,7 @@ if (url.includes("c/f/ad/getSplashAd")) {
         setIfDiff(body.wl_config, 'floating_ad_by_afd_switch', '0');
         setIfDiff(body.wl_config, 'pb_banner_ad_num', '0');
         setIfDiff(body.wl_config, 'pb_comment_ad_num', '0');
+        setIfDiff(body.wl_config, 'hot_loading_req_interval', '864000000');
         delete body.wl_config.ad_slide_guide;
         delete body.wl_config.download_edge_float;
         delete body.wl_config.default_funad_cache_strategy;
