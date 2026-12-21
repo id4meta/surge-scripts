@@ -60,6 +60,7 @@ if(resStatus !== 200) {
     const url = $request.url;
     const isQuanX = typeof $task !== "undefined";
     const binaryBody = isQuanX ? new Uint8Array($response.bodyBytes) : $response.body;
+    if (!binaryBody || !binaryBody.length) { $done({}); return; }
     let body;
     let modified = false;
 
