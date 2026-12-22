@@ -15,7 +15,7 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
     // 高德探索页 SSE：剔除按摩/足浴等推荐楼层 chunk（响应为 text/event-stream，须在 JSON.parse 之前处理）
     try {
         const raw = typeof $response.body === 'string' ? $response.body : '';
-        const badRe = /按摩|足浴|足道|足疗|洗浴|水疗|SPA|养生馆|瑶浴|采耳|推拿|理疗/i;
+        const badRe = /按摩|足浴|足道|足疗|洗浴中心|洗浴|养生馆|瑶浴|采耳|推拿|理疗/;
         const chunks = raw.split(/\r?\n\r?\n/);
         let removed = 0;
         const kept = chunks.filter((chunk) => {
@@ -32,10 +32,13 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                 const title = modules.MdCard_Explore_0?.data?.title?.text;
                 if (typeof title === 'string' && badRe.test(title)) { removed++; return false; }
                 const list = modules.AiMapPoints?.data?.list;
-                if (Array.isArray(list) && list.some((item) => {
-                    const lp = item?.log_param;
-                    return lp && [lp.keywords, lp.tab_title, lp.ttag].some((v) => v != null && badRe.test(typeof v === 'string' ? v : JSON.stringify(v)));
-                })) { removed++; return false; }
+                if (Array.isArray(list) && list.length > 0) {
+                    const hitCount = list.filter((item) => {
+                        const lp = item?.log_param;
+                        return lp && [lp.ttag, lp.tab_title].some((v) => v != null && badRe.test(typeof v === 'string' ? v : JSON.stringify(v)));
+                    }).length;
+                    if (hitCount >= list.length / 2) { removed++; return false; }
+                }
                 return true;
             } catch (e) {
                 return true;
