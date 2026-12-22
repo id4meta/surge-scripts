@@ -9,9 +9,6 @@ const url = ($request && $request.url) || '';
 // 知乎/豆瓣：请求阶段静默返回上报/推广及豆瓣首页广告接口（按路径匹配，兼容直连 IP）
 if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)|api\/v2\/(home_ads|home_banner))/.test(url)) {
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
-} else if (typeof $response === "undefined" && /^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?([^#]*&)?(refresh_scene=1|start_type=cold)(&|$)/.test(url)) {
-    // 知乎冷启动推荐流：返回空推荐，避免冷启动自动刷新
-    $done({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify({ data: [], dataV1: [], styles: [], paging: { is_end: false, is_start: true }, fresh_text: "", extra: { is_hit_new14_limit: false } }) } });
 } else if (typeof $response === "undefined") {
     $done({});
 } else try {
