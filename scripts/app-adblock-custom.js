@@ -119,43 +119,109 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
         $done({});
     }
 } else if (url.includes('/cgi-bin/mmspamsupport-bin/newredirectconfirmcgi')) {
-    // 微信外部链接解锁：拦截页 HTML 提取真实目标并自动跳转（须在 JSON.parse 之前处理）
+    // 微信外部链接解锁：拦截页 HTML 提取真实目标（须在 JSON.parse 之前处理）
     try {
         const html = typeof $response.body === 'string' ? $response.body : '';
-        const unescapeUrl = (str) => str
-            .replace(/\\\//g, '/')
-            .replace(/\\x26/gi, '&')
+        const decodeEntities = (str) => String(str)
+            .replace(/&#x([0-9a-fA-F]+);/g, (m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+            .replace(/&#(\d+);/g, (m, dec) => String.fromCodePoint(parseInt(dec, 10)))
             .replace(/&amp;/gi, '&')
-            .replace(/&#x2f;/gi, '/')
-            .replace(/&#x3a;/gi, ':')
-            .replace(/&#x3d;/gi, '=')
-            .replace(/&#x3f;/gi, '?')
+            .replace(/&quot;/gi, '"')
+            .replace(/&apos;/gi, "'")
+            .replace(/&lt;/gi, '<')
+            .replace(/&gt;/gi, '>');
+        const unescapeUrl = (str) => decodeEntities(String(str)
+            .replace(/\\u([0-9a-fA-F]{4})/g, (m, hex) => String.fromCharCode(parseInt(hex, 16)))
+            .replace(/\\\//g, '/')
+            .replace(/\\x26/gi, '&'))
             .trim();
-        let targetUrl = '';
-        const cgiMatch = html.match(/"url"\s*:\s*"([^"]+)"/) || html.match(/url\s*:\s*['"]([^'"]+)['"]/);
+        const isExternalUrl = (u) => /^https?:\/\//.test(u) && !/^https?:\/\/(weixin110\.qq\.com|security\.wechat\.com)(\/|$)/.test(u);
+        const extractFromText = (text) => {
+            if (!text) return '';
+            const decoded = unescapeUrl(text);
+            if (isExternalUrl(decoded)) return decoded;
+            const urls = decoded.match(/https?:\/\/[^\s"'<>\\]+/g) || [];
+            for (const u of urls) if (isExternalUrl(u)) return u;
+            return '';
+        };
+        // 解析 var cgiData = {...};
+        let cgiData = null;
+        const cgiMatch = html.match(/var\s+cgiData\s*=\s*(\{[\s\S]*?\})\s*;/);
         if (cgiMatch) {
-            const candidate = unescapeUrl(cgiMatch[1]);
-            if (/^https?:\/\//.test(candidate)) targetUrl = candidate;
+            try { cgiData = JSON.parse(cgiMatch[1]); } catch (e) { cgiData = null; }
+        }
+        let targetUrl = '';
+        let appealUrl = '';
+        if (cgiData && typeof cgiData === 'object') {
+            targetUrl = extractFromText(cgiData.url) || extractFromText(cgiData.desc);
+            const links = Array.isArray(cgiData.links) ? cgiData.links : [];
+            for (const link of links) {
+                const linkUrl = unescapeUrl(link?.url || '');
+                if (/^https?:\/\/(weixin110\.qq\.com|security\.wechat\.com)(\/|$)/.test(linkUrl) && !appealUrl) appealUrl = linkUrl;
+                if (!targetUrl) {
+                    const paramMatch = linkUrl.match(/[?&]url=([^&]+)/);
+                    if (paramMatch) {
+                        try {
+                            let b64 = decodeURIComponent(paramMatch[1]).replace(/-/g, '+').replace(/_/g, '/');
+                            while (b64.length % 4) b64 += '=';
+                            const b64chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+                            let bin = '';
+                            for (let i = 0; i < b64.length; i += 4) {
+                                const n = (b64chars.indexOf(b64[i]) << 18) | (b64chars.indexOf(b64[i + 1]) << 12) | ((b64[i + 2] === '=' ? 0 : b64chars.indexOf(b64[i + 2])) << 6) | (b64[i + 3] === '=' ? 0 : b64chars.indexOf(b64[i + 3]));
+                                bin += String.fromCharCode((n >> 16) & 255);
+                                if (b64[i + 2] !== '=') bin += String.fromCharCode((n >> 8) & 255);
+                                if (b64[i + 3] !== '=') bin += String.fromCharCode(n & 255);
+                            }
+                            const decoded = unescapeUrl(bin);
+                            if (isExternalUrl(decoded)) targetUrl = decoded;
+                        } catch (e) { /* ignore */ }
+                    }
+                }
+            }
         }
         if (!targetUrl) {
-            const urls = html.match(/https?:\/\/[^\s"'<>\\]+/g) || [];
-            for (const rawUrl of urls) {
-                const candidate = unescapeUrl(rawUrl);
-                if (!/^https?:\/\//.test(candidate)) continue;
-                if (/^https?:\/\/(weixin110\.qq\.com|security\.wechat\.com|res\.wx\.qq\.com)(\/|$)/.test(candidate)) continue;
-                targetUrl = candidate;
-                break;
-            }
+            // 正则兜底：先 cgiData 风格字段，再全文非风控域名链接
+            const fieldMatch = html.match(/"url"\s*:\s*"([^"]+)"/) || html.match(/url\s*:\s*['"]([^'"]+)['"]/);
+            if (fieldMatch) targetUrl = extractFromText(fieldMatch[1]);
+            if (!targetUrl) targetUrl = extractFromText(html);
         }
         if (!targetUrl) {
             $done({});
         } else {
-            const escaped = targetUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-            if ((html.includes('如需浏览，请长按网址复制') || html.includes('已停止访问该网页')) && typeof $notification !== 'undefined' && $notification?.post) {
-                $notification.post('微信外链解锁', '点击在浏览器中打开', targetUrl, { url: targetUrl });
+            const hardBlocked = cgiData?.type === 'empty'
+                || html.includes('block_type=') || appealUrl.includes('block_type=')
+                || /生成违规内容|谨慎识别及访问|已停止访问该网页|如需浏览，请长按网址复制/.test(String(cgiData?.title || '') + html);
+            const escHtml = (str) => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            const escaped = escHtml(targetUrl);
+            let htmlOut;
+            if (!hardBlocked) {
+                htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + JSON.stringify(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>';
+            } else {
+                if (typeof $notification !== 'undefined' && $notification?.post) {
+                    $notification.post('微信外链解锁', '点击用系统浏览器打开', targetUrl, { url: targetUrl });
+                }
+                const appealHtml = appealUrl ? '<p><a class="secondary" href="' + escHtml(appealUrl) + '">打开原申诉页</a></p>' : '';
+                htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>微信外链解锁</title><style>'
+                    + 'body{font-family:-apple-system,sans-serif;margin:0;padding:24px;background:#fff;color:#111;word-break:break-all}'
+                    + 'a{color:#576b95}.url{font-size:16px;line-height:1.5;padding:12px;border:1px solid #ddd;border-radius:8px}'
+                    + 'button{display:block;width:100%;padding:12px;margin:16px 0;font-size:16px;border:0;border-radius:8px;background:#07c160;color:#fff}'
+                    + '.secondary{font-size:14px}'
+                    + '@media (prefers-color-scheme: dark){body{background:#111;color:#eee}.url{border-color:#444}a{color:#7d90a9}}'
+                    + '</style></head><body>'
+                    + '<h2>已解锁外部链接</h2><p class="url">' + escaped + '</p>'
+                    + '<p>已发送通知，点击顶部横幅可直接用 Safari 打开</p>'
+                    + '<button id="copyBtn">复制链接</button>'
+                    + '<p><a href="' + escaped + '">在微信内尝试打开</a></p>'
+                    + appealHtml
+                    + '<script>var targetUrl=' + JSON.stringify(targetUrl) + ';'
+                    + 'document.getElementById("copyBtn").addEventListener("click",function(){var btn=this;'
+                    + 'function done(){btn.textContent="已复制";}'
+                    + 'if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(targetUrl).then(done).catch(function(){fallback();});}else{fallback();}'
+                    + 'function fallback(){var ta=document.createElement("textarea");ta.value=targetUrl;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);done();}'
+                    + '});</script></body></html>';
             }
-            console.log('[微信] 外链解锁跳转:' + targetUrl);
-            $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + JSON.stringify(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>' } });
+            console.log('[微信] 外链解锁' + (hardBlocked ? '(硬封禁)' : '') + ':' + targetUrl);
+            $done({ status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: htmlOut });
         }
     } catch (e) {
         $done({});
