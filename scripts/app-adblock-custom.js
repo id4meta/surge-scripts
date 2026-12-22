@@ -516,6 +516,51 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
+        // 高德地图：路线规划交通方式精简（仅驾车/公交/步行/骑行）
+        else if (url.includes('/ws/shield/frogserver/aocs/updatable/1')) {
+            const KEEP_TABS = ["car", "bus", "foot", "ride"];
+            const patchModule = (name, fn) => {
+                try {
+                    const entry = body.data?.[name];
+                    if (!entry || typeof entry.value !== 'string') return;
+                    const value = JSON.parse(entry.value);
+                    if (!value || typeof value !== 'object') return;
+                    const before = JSON.stringify(value);
+                    fn(value);
+                    if (JSON.stringify(value) !== before) {
+                        entry.value = JSON.stringify(value);
+                        if (entry.version != null && !String(entry.version).endsWith('_m1')) entry.version = String(entry.version) + '_m1';
+                        modified = true;
+                    }
+                } catch (e) { /* 子模块异常静默跳过 */ }
+            };
+            const setZero = (obj, key) => { if (obj && typeof obj === 'object' && key in obj) obj[key] = 0; };
+            patchModule('default_tab', (v) => {
+                if (v.car_tab && typeof v.car_tab === 'object') v.car_tab.sort = [...KEEP_TABS];
+                if (v.energy_tab && typeof v.energy_tab === 'object') v.energy_tab.sort = [...KEEP_TABS];
+            });
+            patchModule('internal_app_switch', (v) => {
+                if (v.tab_dynamic_order && typeof v.tab_dynamic_order === 'object') {
+                    v.tab_dynamic_order.sort = [...KEEP_TABS];
+                    setZero(v.tab_dynamic_order, 'switch');
+                }
+                setZero(v.tab_recommend, 'switch');
+                setZero(v.tab_recommend_new, 'switch');
+            });
+            patchModule('amap_basemap_config', (v) => setZero(v, 'taxi_tab_switch'));
+            patchModule('train_switch', (v) => setZero(v, 'train_open'));
+            patchModule('aeroplane_tab', (v) => setZero(v, 'aeroplane'));
+            patchModule('airticket_service_switch', (v) => setZero(v, 'switch'));
+            patchModule('motorcycle', (v) => setZero(v, 'motor_tab'));
+            patchModule('hitch', (v) => setZero(v, 'hitch'));
+            patchModule('hitch_taxi', (v) => setZero(v, 'hitch_taxi'));
+            patchModule('taxi', (v) => {
+                setZero(v, 'route_chauffeur_switch');
+                setZero(v, 'route_carpool_switch');
+            });
+            if (modified) console.log('[高德] 路线规划交通方式已精简');
+        }
+
         // 8. 高德地图：全部工具页移除「服务」整栏、献血/加油/油耗（电车）与金融/推广入口
         else if (url.includes('/ws/opc/tools/list')) {
             if (body.data) {
