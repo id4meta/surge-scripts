@@ -198,9 +198,6 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                 const htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + JSON.stringify(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>';
                 $done({ status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: htmlOut });
             } else {
-                if (typeof $notification !== 'undefined' && $notification?.post) {
-                    $notification.post('微信外链解锁', '点击用系统浏览器打开', targetUrl, { url: targetUrl });
-                }
                 const appealHtml = appealUrl ? '<p><a class="secondary" href="' + escHtml(appealUrl) + '">打开原申诉页</a></p>' : '';
                 const fallbackHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>微信外链解锁</title><style>'
                     + 'body{font-family:-apple-system,sans-serif;margin:0;padding:24px;background:#fff;color:#111;word-break:break-all}'
@@ -221,9 +218,14 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                     + 'function fallback(){var ta=document.createElement("textarea");ta.value=targetUrl;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);done();}'
                     + '});</script></body></html>';
                 let doneCalled = false;
-                const finish = (body) => {
+                let notified = false;
+                const finish = (body, isFallback) => {
                     if (doneCalled) return;
                     doneCalled = true;
+                    if (isFallback && !notified && typeof $notification !== 'undefined' && $notification?.post) {
+                        notified = true;
+                        $notification.post('微信外链解锁', '点击用系统浏览器打开', targetUrl, { url: targetUrl });
+                    }
                     $done({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body });
                 };
                 if (typeof $httpClient !== 'undefined' && $httpClient?.get && /^https?:\/\//.test(targetUrl)) {
@@ -257,17 +259,17 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                                     }
                                     finish(patchedHtml);
                                 } else {
-                                    finish(fallbackHtml);
+                                    finish(fallbackHtml, true);
                                 }
                             } catch (e) {
-                                finish(fallbackHtml);
+                                finish(fallbackHtml, true);
                             }
                         });
                     } catch (e) {
-                        finish(fallbackHtml);
+                        finish(fallbackHtml, true);
                     }
                 } else {
-                    finish(fallbackHtml);
+                    finish(fallbackHtml, true);
                 }
             }
         }
