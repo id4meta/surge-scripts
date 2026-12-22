@@ -1,5 +1,5 @@
 /**
- * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 滴滴 / 粉笔）
+ * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 滴滴 / 粉笔 / 微信）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
  * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
@@ -118,6 +118,48 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
     } catch (e) {
         $done({});
     }
+} else if (url.includes('/cgi-bin/mmspamsupport-bin/newredirectconfirmcgi')) {
+    // 微信外部链接解锁：拦截页 HTML 提取真实目标并自动跳转（须在 JSON.parse 之前处理）
+    try {
+        const html = typeof $response.body === 'string' ? $response.body : '';
+        const unescapeUrl = (str) => str
+            .replace(/\\\//g, '/')
+            .replace(/\\x26/gi, '&')
+            .replace(/&amp;/gi, '&')
+            .replace(/&#x2f;/gi, '/')
+            .replace(/&#x3a;/gi, ':')
+            .replace(/&#x3d;/gi, '=')
+            .replace(/&#x3f;/gi, '?')
+            .trim();
+        let targetUrl = '';
+        const cgiMatch = html.match(/"url"\s*:\s*"([^"]+)"/) || html.match(/url\s*:\s*['"]([^'"]+)['"]/);
+        if (cgiMatch) {
+            const candidate = unescapeUrl(cgiMatch[1]);
+            if (/^https?:\/\//.test(candidate)) targetUrl = candidate;
+        }
+        if (!targetUrl) {
+            const urls = html.match(/https?:\/\/[^\s"'<>\\]+/g) || [];
+            for (const rawUrl of urls) {
+                const candidate = unescapeUrl(rawUrl);
+                if (!/^https?:\/\//.test(candidate)) continue;
+                if (/^https?:\/\/(weixin110\.qq\.com|security\.wechat\.com|res\.wx\.qq\.com)(\/|$)/.test(candidate)) continue;
+                targetUrl = candidate;
+                break;
+            }
+        }
+        if (!targetUrl) {
+            $done({});
+        } else {
+            const escaped = targetUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+            if ((html.includes('如需浏览，请长按网址复制') || html.includes('已停止访问该网页')) && typeof $notification !== 'undefined' && $notification?.post) {
+                $notification.post('微信外链解锁', '点击在浏览器中打开', targetUrl, { url: targetUrl });
+            }
+            console.log('[微信] 外链解锁跳转:' + targetUrl);
+            $done({ response: { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + JSON.stringify(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>' } });
+        }
+    } catch (e) {
+        $done({});
+    }
 } else try {
     const body = JSON.parse($response.body);
     if (!body || typeof body !== 'object') {
@@ -147,6 +189,25 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                     console.log('[豆瓣] 已过滤电影推荐广告');
                 }
             }
+        }
+
+        // 微信公众号：去广告
+        else if (url.includes('/mp/getappmsgad')) {
+            if (Array.isArray(body.advertisement_info) && body.advertisement_info.length > 0) {
+                body.advertisement_info = [];
+                modified = true;
+            }
+            if ('advertisement_num' in body && body.advertisement_num !== 0) {
+                body.advertisement_num = 0;
+                modified = true;
+            }
+            for (const key of ['cpc_ad_info', 'insert_ad_info']) {
+                if (Array.isArray(body[key]) && body[key].length > 0) {
+                    body[key] = [];
+                    modified = true;
+                }
+            }
+            if (modified) console.log('[微信] 公众号广告已清空');
         }
 
         // 2. 酷安：纯去广告（开屏 / 信息流 / 帖子详情 / 评论区）
