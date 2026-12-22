@@ -6,8 +6,8 @@
  */
 const url = ($request && $request.url) || '';
 
-// 知乎：请求阶段静默返回上报/推广接口（按路径匹配，兼容直连 IP）
-if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion))/.test(url)) {
+// 知乎/豆瓣：请求阶段静默返回上报/推广及豆瓣首页广告接口（按路径匹配，兼容直连 IP）
+if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)|api\/v2\/(home_ads|home_banner))/.test(url)) {
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
 } else if (typeof $response === "undefined") {
     $done({});
