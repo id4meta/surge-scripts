@@ -11,6 +11,45 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
 } else if (typeof $response === "undefined") {
     $done({});
+} else if (url.includes('/v1/ai_rec/home_explore')) {
+    // 高德探索页 SSE：剔除按摩/足浴等推荐楼层 chunk（响应为 text/event-stream，须在 JSON.parse 之前处理）
+    try {
+        const raw = typeof $response.body === 'string' ? $response.body : '';
+        const badRe = /按摩|足浴|足道|足疗|洗浴|水疗|SPA|养生馆|瑶浴|采耳|推拿|理疗/i;
+        const chunks = raw.split(/\r?\n\r?\n/);
+        let removed = 0;
+        const kept = chunks.filter((chunk) => {
+            if (!chunk.includes('MdCard_Explore_0') && !chunk.includes('AiMapPoints')) return true;
+            try {
+                const dataText = chunk.split(/\r?\n/)
+                    .filter((line) => line.startsWith('data:'))
+                    .map((line) => line.slice(5).trimStart())
+                    .join('\n');
+                if (!dataText) return true;
+                const obj = JSON.parse(dataText);
+                const modules = obj?.component?.data?.data?.modules;
+                if (!modules || typeof modules !== 'object') return true;
+                const title = modules.MdCard_Explore_0?.data?.title?.text;
+                if (typeof title === 'string' && badRe.test(title)) { removed++; return false; }
+                const list = modules.AiMapPoints?.data?.list;
+                if (Array.isArray(list) && list.some((item) => {
+                    const lp = item?.log_param;
+                    return lp && [lp.keywords, lp.tab_title, lp.ttag].some((v) => v != null && badRe.test(typeof v === 'string' ? v : JSON.stringify(v)));
+                })) { removed++; return false; }
+                return true;
+            } catch (e) {
+                return true;
+            }
+        });
+        if (removed > 0) {
+            console.log(`[高德] 探索页 SSE 已剔除推荐楼层:${removed}`);
+            $done({ body: kept.join('\n\n') });
+        } else {
+            $done({});
+        }
+    } catch (e) {
+        $done({});
+    }
 } else try {
     const body = JSON.parse($response.body);
     if (!body || typeof body !== 'object') {
