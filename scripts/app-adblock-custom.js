@@ -15,7 +15,7 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
     // 高德探索页 SSE：剔除按摩/足浴等推荐楼层 chunk（响应为 text/event-stream，须在 JSON.parse 之前处理）
     try {
         const raw = typeof $response.body === 'string' ? $response.body : '';
-        const badRe = /按摩|足浴|足道|足疗|洗浴中心|洗浴|养生馆|瑶浴|采耳|推拿|理疗/;
+        const badRe = /按摩|足浴|足道|足疗|洗浴|养生馆|瑶浴|采耳|推拿|理疗/;
         const chunks = raw.split(/\r?\n\r?\n/);
         let removed = 0;
         const kept = chunks.filter((chunk) => {
