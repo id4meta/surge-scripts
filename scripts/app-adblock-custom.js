@@ -193,38 +193,83 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                 || /生成违规内容|谨慎识别及访问|已停止访问该网页|如需浏览，请长按网址复制/.test(String(cgiData?.title || '') + html);
             const escHtml = (str) => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
             const escaped = escHtml(targetUrl);
-            let htmlOut;
+            console.log('[微信] 外链解锁' + (hardBlocked ? '(硬封禁)' : '') + ':' + targetUrl);
             if (!hardBlocked) {
-                htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + JSON.stringify(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>';
+                const htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + JSON.stringify(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>';
+                $done({ status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: htmlOut });
             } else {
                 if (typeof $notification !== 'undefined' && $notification?.post) {
                     $notification.post('微信外链解锁', '点击用系统浏览器打开', targetUrl, { url: targetUrl });
                 }
-                const safariUrl = /^https?:\/\//.test(targetUrl) ? 'x-safari-' + targetUrl : '';
                 const appealHtml = appealUrl ? '<p><a class="secondary" href="' + escHtml(appealUrl) + '">打开原申诉页</a></p>' : '';
-                htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>微信外链解锁</title><style>'
+                const fallbackHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>微信外链解锁</title><style>'
                     + 'body{font-family:-apple-system,sans-serif;margin:0;padding:24px;background:#fff;color:#111;word-break:break-all}'
                     + 'a{color:#576b95}.url{font-size:16px;line-height:1.5;padding:12px;border:1px solid #ddd;border-radius:8px}'
                     + 'button{display:block;width:100%;padding:12px;margin:16px 0;font-size:16px;border:0;border-radius:8px;background:#07c160;color:#fff}'
-                    + '.secondary{font-size:14px}.btn-safari{display:block;text-align:center;padding:14px;margin:16px 0;font-size:17px;font-weight:600;border-radius:8px;background:#007aff;color:#fff;text-decoration:none}'
+                    + '.secondary{font-size:14px}'
                     + '@media (prefers-color-scheme: dark){body{background:#111;color:#eee}.url{border-color:#444}a{color:#7d90a9}}'
                     + '</style></head><body>'
                     + '<h2>已解锁外部链接</h2><p class="url">' + escaped + '</p>'
                     + '<p>已发送通知，点击顶部横幅可直接用 Safari 打开</p>'
-                    + (safariUrl ? '<a class="btn-safari" href="' + escHtml(safariUrl) + '">直接用 Safari 打开</a>' : '')
                     + '<button id="copyBtn">复制链接</button>'
                     + '<p><a href="' + escaped + '">在微信内尝试打开</a></p>'
                     + appealHtml
                     + '<script>var targetUrl=' + JSON.stringify(targetUrl) + ';'
-                    + (safariUrl ? 'setTimeout(function(){try{window.location.href=' + JSON.stringify(safariUrl) + ';}catch(e){}},150);' : '')
                     + 'document.getElementById("copyBtn").addEventListener("click",function(){var btn=this;'
                     + 'function done(){btn.textContent="已复制";}'
                     + 'if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(targetUrl).then(done).catch(function(){fallback();});}else{fallback();}'
                     + 'function fallback(){var ta=document.createElement("textarea");ta.value=targetUrl;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(ta);done();}'
                     + '});</script></body></html>';
+                let doneCalled = false;
+                const finish = (body) => {
+                    if (doneCalled) return;
+                    doneCalled = true;
+                    $done({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body });
+                };
+                if (typeof $httpClient !== 'undefined' && $httpClient?.get && /^https?:\/\//.test(targetUrl)) {
+                    try {
+                        $httpClient.get({
+                            url: targetUrl,
+                            headers: {
+                                'User-Agent': ($request && $request.headers && ($request.headers['User-Agent'] || $request.headers['user-agent']))
+                                    || 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+                                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                                'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
+                            },
+                            timeout: 5
+                        }, (error, response, data) => {
+                            try {
+                                const headers = response?.headers || {};
+                                const contentType = String(headers['Content-Type'] || headers['content-type'] || '');
+                                const isHtml = /text\/html/i.test(contentType)
+                                    || (!contentType && typeof data === 'string' && /<html|<!doctype/i.test(data));
+                                const isCfBlock = response?.status === 403 || response?.status === 503
+                                    || (typeof data === 'string' && /cf-browser-verification|Just a moment\.\.\./.test(data));
+                                if (!error && response && response.status >= 200 && response.status < 400
+                                    && typeof data === 'string' && data.length > 0 && data.length <= 2 * 1024 * 1024
+                                    && isHtml && !isCfBlock) {
+                                    let patchedHtml = data;
+                                    if (!/<base[\s>]/i.test(patchedHtml)) {
+                                        const baseTag = '<base href="' + escHtml(targetUrl) + '">';
+                                        patchedHtml = /<head[^>]*>/i.test(patchedHtml)
+                                            ? patchedHtml.replace(/<head[^>]*>/i, (m) => m + baseTag)
+                                            : baseTag + patchedHtml;
+                                    }
+                                    finish(patchedHtml);
+                                } else {
+                                    finish(fallbackHtml);
+                                }
+                            } catch (e) {
+                                finish(fallbackHtml);
+                            }
+                        });
+                    } catch (e) {
+                        finish(fallbackHtml);
+                    }
+                } else {
+                    finish(fallbackHtml);
+                }
             }
-            console.log('[微信] 外链解锁' + (hardBlocked ? '(硬封禁)' : '') + ':' + targetUrl);
-            $done({ status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: htmlOut });
         }
     } catch (e) {
         $done({});
