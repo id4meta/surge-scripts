@@ -200,20 +200,23 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                 if (typeof $notification !== 'undefined' && $notification?.post) {
                     $notification.post('微信外链解锁', '点击用系统浏览器打开', targetUrl, { url: targetUrl });
                 }
+                const safariUrl = /^https?:\/\//.test(targetUrl) ? 'x-safari-' + targetUrl : '';
                 const appealHtml = appealUrl ? '<p><a class="secondary" href="' + escHtml(appealUrl) + '">打开原申诉页</a></p>' : '';
                 htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>微信外链解锁</title><style>'
                     + 'body{font-family:-apple-system,sans-serif;margin:0;padding:24px;background:#fff;color:#111;word-break:break-all}'
                     + 'a{color:#576b95}.url{font-size:16px;line-height:1.5;padding:12px;border:1px solid #ddd;border-radius:8px}'
                     + 'button{display:block;width:100%;padding:12px;margin:16px 0;font-size:16px;border:0;border-radius:8px;background:#07c160;color:#fff}'
-                    + '.secondary{font-size:14px}'
+                    + '.secondary{font-size:14px}.btn-safari{display:block;text-align:center;padding:14px;margin:16px 0;font-size:17px;font-weight:600;border-radius:8px;background:#007aff;color:#fff;text-decoration:none}'
                     + '@media (prefers-color-scheme: dark){body{background:#111;color:#eee}.url{border-color:#444}a{color:#7d90a9}}'
                     + '</style></head><body>'
                     + '<h2>已解锁外部链接</h2><p class="url">' + escaped + '</p>'
                     + '<p>已发送通知，点击顶部横幅可直接用 Safari 打开</p>'
+                    + (safariUrl ? '<a class="btn-safari" href="' + escHtml(safariUrl) + '">直接用 Safari 打开</a>' : '')
                     + '<button id="copyBtn">复制链接</button>'
                     + '<p><a href="' + escaped + '">在微信内尝试打开</a></p>'
                     + appealHtml
                     + '<script>var targetUrl=' + JSON.stringify(targetUrl) + ';'
+                    + (safariUrl ? 'setTimeout(function(){try{window.location.href=' + JSON.stringify(safariUrl) + ';}catch(e){}},150);' : '')
                     + 'document.getElementById("copyBtn").addEventListener("click",function(){var btn=this;'
                     + 'function done(){btn.textContent="已复制";}'
                     + 'if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(targetUrl).then(done).catch(function(){fallback();});}else{fallback();}'
