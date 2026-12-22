@@ -6,6 +6,47 @@
  */
 const url = ($request && $request.url) || '';
 
+// 高德 AI SSE 通用处理：解析 data: JSON 块；剔除后 seq（及可选 card_pos）连续重排，避免客户端等跳号卡骨架屏
+const parseSseData = (chunk) => {
+    const dataText = chunk.split(/\r?\n/)
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).trimStart())
+        .join('\n');
+    if (!dataText) return null;
+    try {
+        const obj = JSON.parse(dataText);
+        return obj && typeof obj === 'object' ? obj : null;
+    } catch (e) {
+        return null;
+    }
+};
+const rebuildSse = (chunks, renumberCardPos) => {
+    let seq = 1;
+    let cardPos = 1;
+    return chunks.map((chunk) => {
+        const obj = parseSseData(chunk);
+        if (!obj) return chunk;
+        let changed = false;
+        if ('seq' in obj) {
+            obj.seq = typeof obj.seq === 'string' ? String(seq) : seq;
+            seq++;
+            changed = true;
+        }
+        if (renumberCardPos && typeof obj?.component?.extra_info?.card_pos === 'number') {
+            obj.component.extra_info.card_pos = cardPos++;
+            changed = true;
+        }
+        if (!changed) return chunk;
+        let dataWritten = false;
+        return chunk.split(/\r?\n/).map((line) => {
+            if (!line.startsWith('data:')) return line;
+            if (dataWritten) return null;
+            dataWritten = true;
+            return 'data: ' + JSON.stringify(obj);
+        }).filter((line) => line !== null).join('\n');
+    }).join('\n\n');
+};
+
 // 知乎/豆瓣：请求阶段静默返回上报/推广及豆瓣首页广告接口（按路径匹配，兼容直连 IP）
 if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)|api\/v2\/(home_ads|home_banner))/.test(url)) {
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
@@ -21,12 +62,8 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
         const kept = chunks.filter((chunk) => {
             if (!chunk.includes('MdCard_Explore_0') && !chunk.includes('AiMapPoints')) return true;
             try {
-                const dataText = chunk.split(/\r?\n/)
-                    .filter((line) => line.startsWith('data:'))
-                    .map((line) => line.slice(5).trimStart())
-                    .join('\n');
-                if (!dataText) return true;
-                const obj = JSON.parse(dataText);
+                const obj = parseSseData(chunk);
+                if (!obj) return true;
                 const modules = obj?.component?.data?.data?.modules;
                 if (!modules || typeof modules !== 'object') return true;
                 const title = modules.MdCard_Explore_0?.data?.title?.text;
@@ -46,7 +83,35 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
         });
         if (removed > 0) {
             console.log(`[高德] 探索页 SSE 已剔除推荐楼层:${removed}`);
-            $done({ body: kept.join('\n\n') });
+            $done({ body: rebuildSse(kept, false) });
+        } else {
+            $done({});
+        }
+    } catch (e) {
+        $done({});
+    }
+} else if (url.includes('/v1/ai_rec/home_qs')) {
+    // 高德首页 AI QS SSE：剔除推广卡片（响应为 text/event-stream，须在 JSON.parse 之前处理）
+    try {
+        const raw = typeof $response.body === 'string' ? $response.body : '';
+        const badToolIds = new Set(['ceb5909a9d934bcf870a2270200fece4', '3f8a62c9d7144be6a059e23c81f47d90']);
+        const promoRe = /超划算|红包工具|会场红包|低价抢先囤|扫街券|为你发现隐藏的好价/;
+        let removed = 0;
+        const kept = raw.split(/\r?\n\r?\n/).filter((chunk) => {
+            const obj = parseSseData(chunk);
+            const ei = obj?.component?.extra_info;
+            if (!ei || typeof ei !== 'object') return true;
+            if (badToolIds.has(String(ei.toolId || ''))) { removed++; return false; }
+            if (!ei.cardName) {
+                let meta = '';
+                try { meta = typeof ei.meta_info === 'string' ? decodeURIComponent(ei.meta_info) : ''; } catch (e) { meta = String(ei.meta_info || ''); }
+                if (promoRe.test([ei.topic, ei.intent, meta].map((v) => String(v || '')).join(' '))) { removed++; return false; }
+            }
+            return true;
+        });
+        if (removed > 0) {
+            console.log(`[高德] 首页 QS SSE 已剔除推广卡片:${removed}`);
+            $done({ body: rebuildSse(kept, true) });
         } else {
             $done({});
         }
