@@ -653,25 +653,25 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
-        // 8d. 高德地图：搜索框快捷分类栏精简重排（6 项占满单页）
+        // 8d. 高德地图：搜索框快捷分类栏保长度置顶重排（客户端校验最小长度，不能裁剪）
         else if (url.includes('/ws/c3frontend/af-search/search')) {
             const list = body?.data?.modules?.quickLink?.data?.list;
-            if (Array.isArray(list)) {
+            if (Array.isArray(list) && list.length > 0) {
                 const desiredOrder = ['停车场', '充电站', '厕所', '商场', '火车站', '扫街榜'];
                 const byTitle = new Map();
+                const rest = [];
                 for (const item of list) {
+                    if (item?.badge && typeof item.badge === 'object') item.badge.text = '';
                     const title = String(item?.title || '').trim();
-                    if (title && !byTitle.has(title)) byTitle.set(title, item);
+                    if (desiredOrder.includes(title) && !byTitle.has(title)) byTitle.set(title, item);
+                    else rest.push(item);
                 }
-                const kept = desiredOrder.map((t) => byTitle.get(t)).filter(Boolean);
-                for (const item of kept) {
-                    if (item.badge && typeof item.badge === 'object') item.badge.text = '';
-                }
-                const changed = kept.length !== list.length || kept.some((item, i) => item !== list[i]);
-                if (kept.length > 0 && changed) {
-                    body.data.modules.quickLink.data.list = kept;
+                const top = desiredOrder.map((t) => byTitle.get(t)).filter(Boolean);
+                const reordered = [...top, ...rest];
+                body.data.modules.quickLink.data.list = reordered;
+                if (top.length > 0) {
                     modified = true;
-                    console.log(`[高德] 搜索框快捷栏已精简为: ${kept.map(x => x.title).join('/')}`);
+                    console.log(`[高德] 搜索框快捷栏已置顶前${top.length}项(总长${reordered.length}): ${top.map(x => x.title).join('/')}`);
                 }
             }
         }
