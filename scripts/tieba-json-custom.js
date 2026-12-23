@@ -230,6 +230,13 @@ if (url.includes("c/f/ad/getSplashAd")) {
         body.h5_pop_ups = [];
         console.log('清除h5_pop_ups活动弹窗');
     }
+    if (body.push_strategy_new && typeof body.push_strategy_new === 'object' && Object.keys(body.push_strategy_new).length > 0) {
+        body.push_strategy_new = {};
+        console.log('清除push_strategy_new催开通知弹窗');
+    }
+    if (body.push_strategy && typeof body.push_strategy === 'object' && Object.keys(body.push_strategy).length > 0) {
+        body.push_strategy = {};
+    }
 
     if (body.lcs_strategy && typeof body.lcs_strategy === 'object') {
         // 控制长连接开关 开启时帖子会走socket
