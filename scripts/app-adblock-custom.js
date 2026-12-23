@@ -1041,6 +1041,35 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
+        // 京东_逛页精简
+        else if (url.includes('api.m.jd.com') || reqHost.includes('api.m.jd.com')) {
+            if (url.includes('functionId=jdDiscoveryFloorWithList')) {
+                if (Array.isArray(body?.indexBanner)) {
+                    const kept = body.indexBanner.filter((b) => String(b?.title || '').trim() === '关注');
+                    if (kept.length > 0 && kept.length !== body.indexBanner.length) {
+                        kept[0].redPointStatus = 0;
+                        body.indexBanner = kept;
+                        body.defaultTabId = String(kept[0].id);
+                        body.redShowTabId = '';
+                        modified = true;
+                        console.log('[京东] 逛页仅保留关注');
+                    }
+                }
+            } else if (url.includes('functionId=videoHb_newCustomerHbLayer')) {
+                if (body?.data && typeof body.data === 'object') {
+                    for (const key of ['popAlertInfo', 'popSignInfo', 'flipDownInfo', 'layerConfigInfo', 'layerGoldCoinCapsuleInfo', 'newCustomerSignPopInfo', 'popTipInfo', 'guideDto', 'interactiveInfoParam']) {
+                        delete body.data[key];
+                    }
+                    body.data.isShow = 0;
+                    body.data.popHb = '0';
+                    body.data.floatType = 0;
+                    body.data.desktopWidgetFlag = false;
+                    modified = true;
+                    console.log('[京东] 已清理新人红包弹窗');
+                }
+            }
+        }
+
         $done(modified ? { body: JSON.stringify(body) } : {});
     }
 } catch (e) {
