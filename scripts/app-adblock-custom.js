@@ -5,6 +5,7 @@
  * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
  */
 const url = ($request && $request.url) || '';
+const reqHost = String($request?.headers?.Host || $request?.headers?.host || '');
 
 // 高德 AI SSE 通用处理：解析 data: JSON 块；剔除后 seq（及可选 card_pos）连续重排，避免客户端等跳号卡骨架屏
 const parseSseData = (chunk) => {
@@ -970,7 +971,7 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
         }
 
         // 拼多多_去广告精简
-        else if (url.includes('api.pinduoduo.com')) {
+        else if (url.includes('api.pinduoduo.com') || reqHost.includes('api.pinduoduo.com')) {
             const del = (obj, key) => {
                 if (obj && typeof obj === 'object' && key in obj) { delete obj[key]; modified = true; }
             };
@@ -978,22 +979,11 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                 const result = body?.result;
                 if (result && typeof result === 'object') {
                     del(result.dy_module, 'irregular_banner_dy');
-                    del(result, 'icon_set');
-                    del(result, 'search_bar_hot_query');
-                    const keepLinks = ['index.html', 'chat_list.html', 'personal.html'];
                     for (const key of ['bottom_tabs', 'buffer_bottom_tabs']) {
                         if (Array.isArray(result[key])) {
                             const before = result[key].length;
-                            result[key] = result[key].filter((item) => keepLinks.includes(String(item?.link || '').split('?')[0].split('/').pop()));
+                            result[key] = result[key].filter((item) => !(String(item?.link || '').includes('pdd_live_tab_list') || item?.group === 14 || item?.title === '多多视频'));
                             if (result[key].length !== before) modified = true;
-                        }
-                    }
-                    if (Array.isArray(result.all_top_opts)) {
-                        for (const item of result.all_top_opts) {
-                            del(item, 'selected_image');
-                            del(item, 'image');
-                            del(item, 'height');
-                            del(item, 'width');
                         }
                     }
                 }
