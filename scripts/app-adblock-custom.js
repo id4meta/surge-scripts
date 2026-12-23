@@ -1075,6 +1075,26 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                     modified = true;
                     console.log('[京东] 已清理新人红包弹窗');
                 }
+            } else if (url.includes('functionId=msgConfig')) {
+                if (body?.abtestResultMap?.feedStickyBottom?.result) {
+                    body.abtestResultMap.feedStickyBottom.result.hitFeedStickyBottom = '0';
+                    modified = true;
+                    console.log('[京东] 已关闭消息页底部推荐抽屉开关');
+                }
+            } else if (url.includes('functionId=queryMessagesV1326')) {
+                if (body?.recommendShopData) {
+                    body.recommendShopData = null;
+                    modified = true;
+                }
+                if (body?.activityCard) {
+                    body.activityCard = null;
+                    modified = true;
+                }
+                if (body?.benefitFloor) {
+                    body.benefitFloor = null;
+                    modified = true;
+                }
+                if (modified) console.log('[京东] 已清理消息页推荐店铺会话');
             }
         }
 
