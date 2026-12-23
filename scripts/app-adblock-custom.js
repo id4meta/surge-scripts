@@ -1089,6 +1089,16 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
                     modified = true;
                 }
                 if (modified) console.log('[京东] 已清理消息页推荐店铺会话');
+            } else if (url.includes('functionId=asyncWare')) {
+                if (Array.isArray(body?.mergePatches)) {
+                    for (const patch of body.mergePatches) {
+                        if (patch?.data && Object.prototype.hasOwnProperty.call(patch.data, 'liveInfo')) {
+                            delete patch.data.liveInfo;
+                            modified = true;
+                        }
+                    }
+                }
+                if (modified) console.log('[京东] 已清理商详直播浮窗');
             }
         }
 
