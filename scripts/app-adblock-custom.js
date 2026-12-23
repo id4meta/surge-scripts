@@ -1078,6 +1078,42 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
+        // 淘宝_视频页精简
+        else if (url.includes('acs.m.taobao.com/gw/') || url.includes('guide-acs.m.taobao.com/gw/')
+            || reqHost.includes('acs.m.taobao.com') || reqHost.includes('guide-acs.m.taobao.com')) {
+            if (url.includes('mtop.cogman.container.nologin') || url.includes('mtop.guge.guangguang.redpoint')) {
+                let kept = [];
+                if (body?.data && Array.isArray(body.data.topTabConfigs)) {
+                    const ALLOW_TABS = ['newFollow', 'innerLive', 'listenFM'];
+                    kept = body.data.topTabConfigs
+                        .filter((item) => ALLOW_TABS.includes(item?.id))
+                        .sort((a, b) => ALLOW_TABS.indexOf(a.id) - ALLOW_TABS.indexOf(b.id));
+                    if (kept.length > 0) {
+                        for (const item of kept) item.selected = item.id === 'newFollow' ? 'true' : 'false';
+                        body.data.topTabConfigs = kept;
+                        modified = true;
+                    }
+                }
+                if (body?.data?.tabIcon && typeof body.data.tabIcon === 'object') {
+                    body.data.tabIcon.redPoint = 'false';
+                    modified = true;
+                }
+                if (Array.isArray(body?.data?.popups) && body.data.popups.length > 0) {
+                    body.data.popups = [];
+                    modified = true;
+                }
+                if (modified) console.log('[淘宝] 视频页顶部Tab白名单保留:' + kept.length);
+            } else if (url.includes('mtop.cogman.container.center.login')) {
+                if (body?.data && Array.isArray(body.data.entranceList)) {
+                    body.data.entranceList = [];
+                    body.data.hidden = 'true';
+                    if (Array.isArray(body.data.timingRuleList)) body.data.timingRuleList = [];
+                    modified = true;
+                    console.log('[淘宝] 已清理视频页攒红包挂件');
+                }
+            }
+        }
+
         $done(modified ? { body: JSON.stringify(body) } : {});
     }
 } catch (e) {
