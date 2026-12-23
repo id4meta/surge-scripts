@@ -969,6 +969,88 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
+        // 拼多多_去广告精简
+        else if (url.includes('api.pinduoduo.com')) {
+            const del = (obj, key) => {
+                if (obj && typeof obj === 'object' && key in obj) { delete obj[key]; modified = true; }
+            };
+            if (url.includes('/api/alexa/homepage/hub')) {
+                const result = body?.result;
+                if (result && typeof result === 'object') {
+                    del(result.dy_module, 'irregular_banner_dy');
+                    del(result, 'icon_set');
+                    del(result, 'search_bar_hot_query');
+                    const keepLinks = ['index.html', 'chat_list.html', 'personal.html'];
+                    for (const key of ['bottom_tabs', 'buffer_bottom_tabs']) {
+                        if (Array.isArray(result[key])) {
+                            const before = result[key].length;
+                            result[key] = result[key].filter((item) => keepLinks.includes(String(item?.link || '').split('?')[0].split('/').pop()));
+                            if (result[key].length !== before) modified = true;
+                        }
+                    }
+                    if (Array.isArray(result.all_top_opts)) {
+                        for (const item of result.all_top_opts) {
+                            del(item, 'selected_image');
+                            del(item, 'image');
+                            del(item, 'height');
+                            del(item, 'width');
+                        }
+                    }
+                }
+            } else if (url.includes('/search?')) {
+                del(body, 'expansion');
+            } else if (url.includes('/api/philo/personal/hub')) {
+                del(body, 'monthly_card_entrance');
+                del(body, 'personal_center_style_v2_vo');
+                del(body, 'personal_banner');
+                del(body?.icon_set, 'icons');
+                del(body?.icon_set, 'top_personal_icons');
+            } else if (url.includes('/api/oak/integration/render')) {
+                del(body, 'bottom_section_list');
+                del(body?.ui, 'bottom_section');
+                del(body?.ui?.live_section, 'float_info');
+            } else if (url.includes('/api/caterham/v3/query/order_detail_group')) {
+                del(body?.data, 'goods_list');
+            } else if (url.includes('/api/aristotle/order_list_v4')) {
+                const orders = Array.isArray(body?.orders) ? body.orders : (Array.isArray(body?.data?.orders) ? body.data.orders : []);
+                for (const order of orders) {
+                    if (Array.isArray(order?.order_buttons)) {
+                        const before = order.order_buttons.length;
+                        order.order_buttons = order.order_buttons.filter((btn) => {
+                            if (btn && typeof btn === 'object' && 'order_growth_tip' in btn) {
+                                delete btn.order_growth_tip;
+                                modified = true;
+                                return true;
+                            }
+                            return !JSON.stringify(btn || '').includes('order_growth_tip');
+                        });
+                        if (order.order_buttons.length !== before) modified = true;
+                    } else if (order?.order_buttons && typeof order.order_buttons === 'object') {
+                        del(order.order_buttons, 'order_growth_tip');
+                    }
+                }
+            } else if (url.includes('/order/')) {
+                del(body, 'marketing_banner_vo');
+                del(body?.shipping, 'banner_above_recommend');
+            }
+            if (modified) console.log('[拼多多] 已去广告精简');
+        }
+
+        // 夸克_去广告弹窗
+        else if (url.includes('open-cms-api.quark.cn/open-cms?')) {
+            if (body?.result && typeof body.result === 'object' && !Array.isArray(body.result)) {
+                const adKeyRe = /(ad|splash|popup|pop_|banner|float|retain|welfare|lottery|activity|novel|book_ad|promo|recommend_ad|vip_pop|guide_pop)/i;
+                const coreKeyRe = /(play|share|transfer|upload|download|file|drive|cloud|player|video|audio|subtitle|speed|quality)/i;
+                for (const key of Object.keys(body.result)) {
+                    if (!adKeyRe.test(key)) continue;
+                    if (coreKeyRe.test(key) && !/(ad|splash|popup|pop_|banner|float|promo)/i.test(key)) continue;
+                    delete body.result[key];
+                    modified = true;
+                }
+                if (modified) console.log('[夸克] 已清理广告弹窗配置');
+            }
+        }
+
         $done(modified ? { body: JSON.stringify(body) } : {});
     }
 } catch (e) {
