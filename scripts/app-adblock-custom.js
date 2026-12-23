@@ -915,6 +915,60 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
+        // 什么值得买：开屏广告
+        else if (url.includes('app-api.smzdm.com/util/loading')) {
+            if (Array.isArray(body?.data) && body.data.length > 0) {
+                body.data = [];
+                modified = true;
+                console.log('[值得买] 已清空开屏广告');
+            }
+        }
+
+        // 什么值得买：首页全屏弹窗与悬浮球
+        else if (url.includes('app-api.smzdm.com/util/update')) {
+            if (body?.data && typeof body.data === 'object') {
+                let changed = false;
+                if (Array.isArray(body.data.operation_float) && body.data.operation_float.length > 0) {
+                    body.data.operation_float = [];
+                    changed = true;
+                }
+                if (body.data.aizhi_switch_home_float && body.data.aizhi_switch_home_float !== '0') {
+                    body.data.aizhi_switch_home_float = '0';
+                    changed = true;
+                }
+                if (body.data.tuisong_pop_windows && typeof body.data.tuisong_pop_windows === 'object' && Object.keys(body.data.tuisong_pop_windows).length > 0) {
+                    body.data.tuisong_pop_windows = {};
+                    changed = true;
+                }
+                if (changed) {
+                    modified = true;
+                    console.log('[值得买] 已清理全屏弹窗与浮窗');
+                }
+            }
+        }
+
+        // 什么值得买：首页信息流与横幅硬广
+        else if (url.includes('homepage-api.smzdm.com/v3/home')) {
+            if (Array.isArray(body?.data?.component)) {
+                const isSmzdmAd = (item) => Boolean(item && typeof item === 'object'
+                    && (item.model_type === 'ads' || item.ad_campaign_id || item.ad_banner_id));
+                let removed = 0;
+                body.data.component = body.data.component.filter((comp) => {
+                    if ((comp?.zz_type === 'list' || comp?.zz_type === 'banner') && Array.isArray(comp.zz_content)) {
+                        const before = comp.zz_content.length;
+                        comp.zz_content = comp.zz_content.filter((item) => !isSmzdmAd(item));
+                        removed += before - comp.zz_content.length;
+                        if (comp.zz_type === 'banner' && comp.zz_content.length === 0) return false;
+                    }
+                    return true;
+                });
+                if (removed > 0) {
+                    modified = true;
+                    console.log(`[值得买] 首页已过滤广告卡片:${removed}`);
+                }
+            }
+        }
+
         $done(modified ? { body: JSON.stringify(body) } : {});
     }
 } catch (e) {
