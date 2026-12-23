@@ -1044,15 +1044,24 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
         // 京东_逛页精简
         else if (url.includes('api.m.jd.com') || reqHost.includes('api.m.jd.com')) {
             if (url.includes('functionId=jdDiscoveryFloorWithList')) {
-                if (Array.isArray(body?.indexBanner)) {
-                    const kept = body.indexBanner.filter((b) => String(b?.title || '').trim() === '关注');
-                    if (kept.length > 0 && kept.length !== body.indexBanner.length) {
-                        kept[0].redPointStatus = 0;
-                        body.indexBanner = kept;
-                        body.defaultTabId = String(kept[0].id);
-                        body.redShowTabId = '';
-                        modified = true;
-                        console.log('[京东] 逛页仅保留关注');
+                if (Array.isArray(body?.indexBanner) && body.indexBanner.length > 0) {
+                    const ALLOW_TABS = ['关注', '发现', '推荐', '好物', '种草'];
+                    const kept = body.indexBanner
+                        .filter((b) => ALLOW_TABS.includes(String(b?.title || '').trim()))
+                        .sort((a, b) => ALLOW_TABS.indexOf(String(a?.title || '').trim()) - ALLOW_TABS.indexOf(String(b?.title || '').trim()))
+                        .slice(0, 4);
+                    if (kept.length > 0) {
+                        const changed = kept.length !== body.indexBanner.length
+                            || kept.some((b, i) => b !== body.indexBanner[i] || b.redPointStatus !== 0);
+                        if (changed) {
+                            for (const tab of kept) tab.redPointStatus = 0;
+                            body.indexBanner = kept;
+                            const defaultTab = kept.find((b) => String(b?.title || '').trim() === '关注') || kept[0];
+                            body.defaultTabId = String(defaultTab.id);
+                            body.redShowTabId = '';
+                            modified = true;
+                            console.log('[京东] 逛页顶部Tab白名单保留:' + kept.length);
+                        }
                     }
                 }
             } else if (url.includes('functionId=videoHb_newCustomerHbLayer')) {
