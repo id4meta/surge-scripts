@@ -1045,11 +1045,10 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
         else if (url.includes('api.m.jd.com') || reqHost.includes('api.m.jd.com')) {
             if (url.includes('functionId=jdDiscoveryFloorWithList')) {
                 if (Array.isArray(body?.indexBanner) && body.indexBanner.length > 0) {
-                    const ALLOW_TABS = ['关注', '发现', '推荐', '好物', '种草'];
+                    const ALLOW_TABS = ['关注', '推荐'];
                     const kept = body.indexBanner
                         .filter((b) => ALLOW_TABS.includes(String(b?.title || '').trim()))
-                        .sort((a, b) => ALLOW_TABS.indexOf(String(a?.title || '').trim()) - ALLOW_TABS.indexOf(String(b?.title || '').trim()))
-                        .slice(0, 4);
+                        .sort((a, b) => ALLOW_TABS.indexOf(String(a?.title || '').trim()) - ALLOW_TABS.indexOf(String(b?.title || '').trim()));
                     if (kept.length > 0) {
                         const changed = kept.length !== body.indexBanner.length
                             || kept.some((b, i) => b !== body.indexBanner[i] || b.redPointStatus !== 0);
