@@ -392,6 +392,32 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             }
         }
 
+        // 知乎_禁热启动自动刷新
+        else if (url.includes('m-cloud.zhihu.com/api/cloud/') && url.includes('config/all')) {
+            if (Array.isArray(body?.data?.configs)) {
+                const item = body.data.configs.find((c) => c?.configKey === 'topstory_in_fu_AutoRefresh');
+                if (item) {
+                    item.status = false;
+                    if (item.configValue && typeof item.configValue === 'object') {
+                        for (const key of ['backgroundTime', 'detailPageTime', 'otherPageTime']) {
+                            const sub = item.configValue[key];
+                            if (sub && typeof sub === 'object') {
+                                for (const k of Object.keys(sub)) sub[k] = -1;
+                            }
+                        }
+                    }
+                    modified = true;
+                    console.log('[知乎] 已关闭云控热启动自动刷新');
+                }
+            }
+        } else if (url.includes('appcloud2.zhihu.com/') && url.includes('/config')) {
+            if (body?.config && typeof body.config === 'object' && body.config.ios_feed_refresh_214_timer) {
+                body.config.ios_feed_refresh_214_timer = {};
+                modified = true;
+                console.log('[知乎] 已清空旧版后台刷新计时器');
+            }
+        }
+
         // 4. 小红书：去「RED视频 / 直播 / 热点 / 短剧」强制频道 + 去开屏广告 + 去发现/同城推广笔记
         else if (url.includes('/api/sns/v6/homefeed/categories')) {
             if (body.data && Array.isArray(body.data.categories)) {
