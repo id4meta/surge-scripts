@@ -1084,12 +1084,9 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|se
             if (url.includes('mtop.cogman.container.nologin') || url.includes('mtop.guge.guangguang.redpoint')) {
                 let kept = [];
                 if (body?.data && Array.isArray(body.data.topTabConfigs)) {
-                    const ALLOW_TABS = ['newFollow', 'innerLive', 'listenFM'];
-                    kept = body.data.topTabConfigs
-                        .filter((item) => ALLOW_TABS.includes(item?.id))
-                        .sort((a, b) => ALLOW_TABS.indexOf(a.id) - ALLOW_TABS.indexOf(b.id));
+                    kept = body.data.topTabConfigs.filter((item) => item?.id === 'newFollow');
                     if (kept.length > 0) {
-                        for (const item of kept) item.selected = item.id === 'newFollow' ? 'true' : 'false';
+                        for (const item of kept) item.selected = 'true';
                         body.data.topTabConfigs = kept;
                         modified = true;
                     }
