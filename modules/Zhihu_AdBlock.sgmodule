@@ -6,6 +6,8 @@
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.zhihu.com,extended-matching), (DOMAIN,www.zhihu.com,extended-matching), (DOMAIN,m-cloud.zhihu.com,extended-matching), (DOMAIN,appcloud2.zhihu.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,appcloud2.in.zhihu.com,REJECT-NO-DROP,extended-matching
 DOMAIN,httpdns.zhihu.com,REJECT-NO-DROP,extended-matching
+IP-CIDR,103.41.167.237/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,240c:409f:1000::4:0:a5/128,REJECT-NO-DROP,no-resolve
 DOMAIN,apm.zhihu.com,广告拦截
 DOMAIN,duga.zhihu.com,广告拦截
 DOMAIN,datahub.zhihu.com,广告拦截

@@ -115,7 +115,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         $done({});
     }
 } else if (typeof $response === 'undefined' && url.includes('/api/cloud/') && url.includes('config/all')) {
-    // 知乎云控防 304 缓存：未打标(_nr2)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
+    // 知乎云控防 304 缓存：未打标(_nr3)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
     try {
         let nextUrl = url;
         let urlChanged = false;
@@ -131,8 +131,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     const v = eq >= 0 ? pair.slice(eq + 1) : '';
                     let dec = v;
                     try { dec = decodeURIComponent(v); } catch (e) {}
-                    if (dec.endsWith('_nr2')) {
-                        const stripped = v.replace(/(?:_|%5[fF])nr2$/, '');
+                    if (dec.endsWith('_nr3')) {
+                        const stripped = v.replace(/(?:_|%5[fF])nr3$/, '');
                         out.push(`${k}=${stripped}`);
                         urlChanged = true;
                     } else if (v) {
@@ -151,7 +151,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (hk.toLowerCase() === 'if-none-match') {
                     const hv = String($request.headers[hk] || '');
                     if (!nextHeaders) nextHeaders = { ...$request.headers };
-                    if (hv.endsWith('_nr2')) nextHeaders[hk] = hv.slice(0, -4);
+                    if (hv.endsWith('_nr3')) nextHeaders[hk] = hv.slice(0, -4);
                     else delete nextHeaders[hk];
                 }
             }
@@ -520,29 +520,44 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         }
 
-        // 知乎_禁热启动自动刷新（保持 status=true + 超大阈值 99999999 防止 status=false/-1 回退客户端默认值；ETag 打 _nr2 标触发旧缓存重拉）
+        // 知乎_禁热启动自动刷新 + 关闭云控 HTTPDNS（防 182.61.194.7 风暴与 IPv6 直连绕过 MITM；ETag 打 _nr3 标触发旧缓存重拉）
         else if (url.includes('/api/cloud/') && url.includes('config/all')) {
             const HUGE_TIMER = 99999999;
             if (Array.isArray(body?.data?.configs)) {
-                const item = body.data.configs.find((c) => c?.configKey === 'topstory_in_fu_AutoRefresh');
-                if (item) {
-                    if (item.status !== true) { item.status = true; modified = true; }
-                    if (item.configValue && typeof item.configValue === 'object') {
-                        for (const key of ['backgroundTime', 'detailPageTime', 'otherPageTime']) {
-                            const sub = item.configValue[key];
-                            if (sub && typeof sub === 'object') {
-                                for (const k of Object.keys(sub)) {
-                                    if (sub[k] !== HUGE_TIMER) { sub[k] = HUGE_TIMER; modified = true; }
+                let refreshPatched = false;
+                let httpdnsPatched = false;
+                for (const item of body.data.configs) {
+                    if (!item || typeof item !== 'object') continue;
+                    if (item.configKey === 'topstory_in_fu_AutoRefresh') {
+                        if (item.status !== true) { item.status = true; refreshPatched = true; }
+                        if (item.configValue && typeof item.configValue === 'object') {
+                            for (const key of ['backgroundTime', 'detailPageTime', 'otherPageTime']) {
+                                const sub = item.configValue[key];
+                                if (sub && typeof sub === 'object') {
+                                    for (const k of Object.keys(sub)) {
+                                        if (sub[k] !== HUGE_TIMER) { sub[k] = HUGE_TIMER; refreshPatched = true; }
+                                    }
                                 }
                             }
                         }
+                    } else if (item.configKey === 'httpdns_new_config_tars' || item.configKey === 'tarsMixAb') {
+                        if (item.status !== false) { item.status = false; httpdnsPatched = true; }
+                        if (item.configValue && typeof item.configValue === 'object') {
+                            const cv = item.configValue;
+                            if (cv.isDetectorClosed !== 1) { cv.isDetectorClosed = 1; httpdnsPatched = true; }
+                            if (cv.isBackupIPClosed !== 1) { cv.isBackupIPClosed = 1; httpdnsPatched = true; }
+                            if (cv.isDowngradeClosed !== 1) { cv.isDowngradeClosed = 1; httpdnsPatched = true; }
+                            if ('ipv6Enabled' in cv && cv.ipv6Enabled !== 0) { cv.ipv6Enabled = 0; httpdnsPatched = true; }
+                            if (Array.isArray(cv.whiteHosts) && cv.whiteHosts.length > 0) { cv.whiteHosts = []; httpdnsPatched = true; }
+                        }
                     }
-                    if (modified) console.log('[知乎] 已拉高云控热启动刷新阈值至 99999999');
                 }
+                if (refreshPatched) { modified = true; console.log('[知乎] 已拉高云控热启动刷新阈值至 99999999'); }
+                if (httpdnsPatched) { modified = true; console.log('[知乎] 已关闭云控 HTTPDNS 与 IPv6 调度'); }
             }
-            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr2')
+            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr3')
                 && (body.data.statusCode === 304 || (Array.isArray(body.data.configs) && body.data.configs.length > 0))) {
-                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr2';
+                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr3';
                 modified = true;
             }
         } else if ((url.includes('appcloud2.zhihu.com/') || reqHost.includes('appcloud2.zhihu.com')) && /\/v\d+\/config/.test(url)) {
