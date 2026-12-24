@@ -12,6 +12,7 @@ DOMAIN,datahub.zhihu.com,广告拦截
 
 [URL Rewrite]
 ^https?:\/\/api\.zhihu\.com\/(commercial_api\/|ad-style-service\/request|event-center\/recommend\/window|slytherin\/(scene\/coupon_countdown|scenes\/material|cmcc\/activities)|topseller\/shop\/|log_collect\/analysis) - reject
+^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?(?=(?:[^#]*&)?action=pull(?:&|$))(?=(?:[^#]*&)?refresh_scene=1(?:&|$))(?=(?:[^#]*&)?start_type=warm(?:&|$)) - reject
 ^https?:\/\/m-cloud\.zhihu\.com\/api\/(personal\/log\/hit\/target|app\/monitor\/sampling\/sync|apm\/sampling\/get) - reject
 
 [Map Local]
