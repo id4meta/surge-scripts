@@ -1,0 +1,14 @@
+#!name=返利网去广告
+#!desc=拦截返利网推广资源、苹果广告与 UBT 遥测
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,gw.fanli.com,extended-matching)),REJECT-NO-DROP
+DOMAIN,ubt2.fanli.com,广告拦截
+DOMAIN,ubt4.fanli.com,广告拦截
+
+[URL Rewrite]
+^https?:\/\/gw\.fanli\.com\/app\/v1\/(resource\/promotion|upload\/appinfo|apple\/ad)\.htm - reject
+
+[MITM]
+hostname = %APPEND% gw.fanli.com

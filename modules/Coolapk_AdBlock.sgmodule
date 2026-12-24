@@ -1,0 +1,12 @@
+#!name=酷安去广告
+#!desc=酷安首页/动态/详情/回复列表去广告
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.coolapk.com,extended-matching)),REJECT-NO-DROP
+
+[Script]
+酷安_去广告 = type=http-response,pattern=^https?:\/\/api\.coolapk\.com\/v6\/(main\/(init|indexV8)|page\/dataList|feed\/(detail|replyList)),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+
+[MITM]
+hostname = %APPEND% api.coolapk.com

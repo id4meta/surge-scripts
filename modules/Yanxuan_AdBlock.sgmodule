@@ -1,0 +1,12 @@
+#!name=网易严选去弹窗
+#!desc=拦截网易严选活动弹窗接口
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,m.you.163.com,extended-matching)),REJECT-NO-DROP
+
+[URL Rewrite]
+^https?:\/\/m\.you\.163\.com\/activity\/popWindow - reject
+
+[MITM]
+hostname = %APPEND% m.you.163.com

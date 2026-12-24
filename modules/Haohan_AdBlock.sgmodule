@@ -1,0 +1,12 @@
+#!name=浩瀚能源埋点拦截
+#!desc=拦截浩瀚能源数据采集埋点接口
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,galaxy-gateway-prod.haohanpower.tech,extended-matching)),REJECT-NO-DROP
+
+[URL Rewrite]
+^https?:\/\/galaxy-gateway-prod\.haohanpower\.tech\/haohan-data-collect\/accept\/buried\/point - reject
+
+[MITM]
+hostname = %APPEND% galaxy-gateway-prod.haohanpower.tech

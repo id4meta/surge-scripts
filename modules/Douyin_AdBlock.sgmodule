@@ -1,0 +1,26 @@
+#!name=抖音去广告与遥测
+#!desc=拦截抖音直播穿山甲广告接口与字节系日志/遥测域名
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,webcast-open.douyin.com,extended-matching)),REJECT-NO-DROP
+DOMAIN,lf-cdn-tos.bytescm.com,REJECT-NO-DROP
+DOMAIN,tnc3-alisc1.zijieapi.com,广告拦截
+DOMAIN,app-alpha.bytedance.net,REJECT-NO-DROP,extended-matching
+DOMAIN,mon.toutiaocloud.com,广告拦截,extended-matching
+DOMAIN,lf3-short.ibytedapm.com,广告拦截,extended-matching
+DOMAIN,lf-leads-fe-scm.bytecdn.com,广告拦截
+DOMAIN,log-lq.snssdk.com,广告拦截,extended-matching
+DOMAIN,rtlog3-applog-lq.amemv.com,广告拦截,extended-matching
+DOMAIN,polaris5-normal-xh.zijieapi.com,广告拦截,extended-matching
+DOMAIN,abtest3-misc-hj.zijieapi.com,广告拦截,extended-matching
+DOMAIN,mon0-misc-hl.amemv.com,广告拦截,extended-matching
+DOMAIN,rtlog.snssdk.com,广告拦截,extended-matching
+DOMAIN,live-player-log.zijieapi.com,广告拦截,extended-matching
+DOMAIN,live-player-log-service.bytedance.com,广告拦截,extended-matching
+
+[URL Rewrite]
+^https?:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/pangle\/ - reject
+
+[MITM]
+hostname = %APPEND% webcast-open.douyin.com

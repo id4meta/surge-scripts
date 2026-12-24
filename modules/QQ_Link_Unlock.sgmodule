@@ -1,0 +1,15 @@
+#!name=QQ 外部链接解锁
+#!desc=307 直跳绕过 QQ 外部链接中转确认页
+#!category=功能增强
+
+[URL Rewrite]
+"^https:\/\/c\.pc\.qq\.com\/middlem\.html\?pfurl=(http[^&]*)&pfuin=.*" $1 307
+"^https:\/\/c\.pc\.qq\.com\/middlect\.html\?pfuin=[^&]*&pfurl=(http[^&]*)&gjsublevel=.*" $1 307
+"^https:\/\/c\.pc\.qq\.com\/middlect\.html\?iscontinue=[^&]*&pfurl=(http[^&]*)&pfuin=.*" $1 307
+"^https:\/\/c\.pc\.qq\.com\/index\.html\?pfurl=(http[^&]*)&pfuin=.*" $1 307
+"^https:\/\/c\.pc\.qq\.com\/ios\.html\?url=(http[^&]*)&level=.*" $1 307
+"^https:\/\/cgi\.connect\.qq\.com\/qqconnectopen\/get_urlinfoForQQV2\?url=(http.*)" $1 307
+"^https:\/\/pingtas\.qq\.com\/webview\/pingd\?.*url=(http[^&]*)" $1 307
+
+[MITM]
+hostname = %APPEND% pingtas.qq.com, c.pc.qq.com, cgi.connect.qq.com

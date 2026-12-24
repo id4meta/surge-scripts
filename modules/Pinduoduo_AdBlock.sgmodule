@@ -1,0 +1,29 @@
+#!name=拼多多去广告
+#!desc=拼多多首页/个人中心/订单/搜索去广告精简、Titan 裸 IPv6 私有通道阻断与专属遥测拦截
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.pinduoduo.com,extended-matching)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (OR,((IP-CIDR6,2409:8c1e:75b0::/48,no-resolve), (IP-CIDR6,2409:8c20:5022::/48,no-resolve), (IP-CIDR6,2409:8c1e:8ff0::/48,no-resolve)))),REJECT-NO-DROP
+DOMAIN,apm-a.pinduoduo.com,广告拦截
+DOMAIN,duotk.pinduoduo.com,广告拦截
+DOMAIN,titan.pinduoduo.com,广告拦截,extended-matching
+DOMAIN,xg.pinduoduo.com,广告拦截,extended-matching
+DOMAIN,cdl-1.pddpic.com,广告拦截,extended-matching
+DOMAIN,cdl-p2.pddpic.com,广告拦截,extended-matching
+DOMAIN,cd-1.pddpic.com,广告拦截,extended-matching
+DOMAIN,apm.pinduoduo.com,广告拦截,extended-matching
+DOMAIN,th-b.pinduoduo.com,广告拦截,extended-matching
+DOMAIN,th-a.pinduoduo.com,广告拦截,extended-matching
+DOMAIN,ta-a.pinduoduo.com,广告拦截,extended-matching
+DOMAIN,meta.pinduoduo.com,广告拦截,extended-matching
+
+[URL Rewrite]
+^https?:\/\/api\.pinduoduo\.com\/api\/(aristotle\/(unrated_order_for_unreceived_tab|query_order_list_tabs_element)|aquarius\/hungary\/global\/homepage|caterham\/v3\/query\/(order_express_group|new_chat_group|personal|my_order_group|likes)|caterham\/v2\/query\/goods_detail_with_tags) - reject
+^https?:\/\/api\.pinduoduo\.com\/api\/(zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|brand-olay\/goods_detail\/bybt_guide|engels\/(reviews\/require\/append|wait\/receive\/review)|phantom\/gbdbpdv\/extra|manufacturer\/cross\/shortcut\/list|dunkirk\/liveactivity\/push\/create\/url\/report|growth\/nagato\/app\/index\/gather|buffon\/nasus\/recommend) - reject
+
+[Script]
+拼多多_去广告精简 = type=http-response,pattern=^https?:\/\/api\.pinduoduo\.com\/(api\/(alexa\/homepage\/hub|philo\/personal\/hub|oak\/integration\/render|caterham\/v3\/query\/order_detail_group|aristotle\/order_list_v4)|search\?|order\/),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+
+[MITM]
+hostname = %APPEND% api.pinduoduo.com

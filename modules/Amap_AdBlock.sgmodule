@@ -1,0 +1,29 @@
+#!name=高德地图去广告
+#!desc=高德开屏/主页/消息/工具页/金刚区/搜索/AI探索去广告精简、HTTP图床升级HTTPS与专属遥测拦截
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN-SUFFIX,amap.com,extended-matching)),REJECT-NO-DROP
+DOMAIN,lnds.ossproxy.alibaba-inc.com,REJECT-NO-DROP,extended-matching
+DOMAIN,fp.amap.com,广告拦截
+DOMAIN,m5-x.amap.com,广告拦截
+
+[URL Rewrite]
+^http:\/\/store\.is\.autonavi\.com\/showpic\/(.*) https://store.is.autonavi.com/showpic/$1 302
+^https?:\/\/awaken\.amap\.com\/ws\/h5_log - reject
+^https?:\/\/m5\.amap\.com\/ws\/(shield\/(nest\/updatable\/v1\/log|highway\/collect)|promote\/main-page\/assets|faas\/amap-navigation\/task-platform\/get-tasks|info_bff\/contentFeed) - reject
+^https?:\/\/m5-zb\.amap\.com\/ws\/(promotion-web\/resource(\/home)?|galaxy\/(show|resource)|yuece\/act\/query|security\/account\/device_reporting|vip\/jointly-channel|boss\/(transportation\/diversion\/amap_c_card|car\/order\/lottie_info)) - reject
+
+[Script]
+高德_主页去广告 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/faas\/amap-navigation\/main-page,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/master/amap.js
+高德_开屏去广告 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/valueadded\/alimama\/splash_screen,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/master/amap.js
+高德_消息去推广 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/msgbox\/pull,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/master/amap.js
+高德_我的页推广 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/shield\/dsp\/profile\/index\/nodefaas,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+高德_工具页去广告 = type=http-response,pattern=^https?:\/\/sns\.amap\.com\/ws\/opc\/tools\/list,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+高德_首页金刚区精简 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/shield\/scene\/recommend,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+高德_探索与搜索框快捷入口精简 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/c3frontend\/af-(ai-)?search\/search,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+高德_AI探索与首页去推广 = type=http-response,pattern=^https?:\/\/ai\.amap\.com\/v1\/ai_rec\/home_(explore|qs),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+高德_搜索热词 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/shield\/search\/new_hotword,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/master/amap.js
+
+[MITM]
+hostname = %APPEND% -passport.amap.com, -pay.amap.com, *.amap.com

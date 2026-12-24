@@ -1,0 +1,21 @@
+#!name=百度贴吧去广告
+#!desc=贴吧 JSON/Proto 双引擎去广告、Map Local 埋点静默、弹窗拦截（不解密主站 tieba.baidu.com）
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,tiebac.baidu.com,extended-matching), (DOMAIN,c.tieba.baidu.com,extended-matching)))),REJECT-NO-DROP
+DOMAIN,integralwall.baidu.com,广告拦截
+
+[URL Rewrite]
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/(nps\/global|loop)(\?|$) - reject
+^https?:\/\/gsp0\.baidu\.com\/[^\/]+\/tb\/img\/track\.gif - reject
+
+[Map Local]
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/(newlog|upClientErrLog)(\?|$) data-type=text data="{"error_code":"0"}" header="Content-Type: application/json" status-code=200
+
+[Script]
+贴吧去广告_JSON = type=http-response,pattern=^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/(c\/((s\/sync|u\/user\/profile|f\/(ad\/getSplashAd|sidebar\/home))($|\?)|f\/(frs\/(page|threadlist|generalTabList)|pb\/(pic)?page|excellent\/personalized)$)|tiebaads\/commonbatch\?),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/tieba-json-custom.js
+贴吧去广告_Proto = type=http-response,pattern=^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/(b\/ad\/adBid|f\/(frs\/(page|threadlist|generalTabList)|ad\/getFeedAd|pb\/(firstPage|page)|excellent\/personalized))\?(?:[^#]*&)?cmd,requires-body=true,binary-body-mode=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/tieba-proto-custom.js,argument=per_filter_video_thread=1
+
+[MITM]
+hostname = %APPEND% tiebac.baidu.com, c.tieba.baidu.com, gsp0.baidu.com

@@ -1,0 +1,15 @@
+#!name=Google & Bing 国际版重定向
+#!desc=将 google.cn 与 cn.bing.com 302 重定向至国际版并防循环跳转
+#!category=功能增强
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN-SUFFIX,google.cn), (DOMAIN,cn.bing.com)))),REJECT-NO-DROP
+DOMAIN,www.bing.com,节点选择
+DOMAIN,bing.com,节点选择
+
+[URL Rewrite]
+^https?:\/\/(www\.)?google\.cn\/(.*) https://www.google.com/$2 302
+^https?:\/\/cn\.bing\.com\/(.*) https://www.bing.com/$1 302
+
+[MITM]
+hostname = %APPEND% www.google.cn, google.cn, cn.bing.com

@@ -1,0 +1,19 @@
+#!name=滴滴出行去广告
+#!desc=滴滴钱包去贷款广告、埋点与遥测域名拦截
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,mapi.xiaojukeji.com,extended-matching)),REJECT-NO-DROP
+DOMAIN,raven.xiaojukeji.com,广告拦截
+DOMAIN,tracker.didistatic.com,广告拦截
+DOMAIN,manhattan-market.xiaojukeji.com,广告拦截
+DOMAIN,apm.xiaojukeji.com,广告拦截,extended-matching
+
+[URL Rewrite]
+^https?:\/\/mapi\.xiaojukeji\.com\/passenger-wallet\/api\/v[\d.]+\/wallet\/event\/action - reject
+
+[Script]
+滴滴_钱包去贷款广告 = type=http-response,pattern=^https?:\/\/mapi\.xiaojukeji\.com\/passenger-wallet\/api\/v[\d.]+\/wallet\/homepage,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+
+[MITM]
+hostname = %APPEND% mapi.xiaojukeji.com

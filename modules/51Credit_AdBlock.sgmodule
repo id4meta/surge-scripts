@@ -1,0 +1,13 @@
+#!name=51信用卡去弹窗
+#!desc=拦截 51 信用卡弹窗广告与埋点上报
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.51credit.com,extended-matching)),REJECT-NO-DROP
+DOMAIN,report.51credit.com,广告拦截
+
+[URL Rewrite]
+^https?:\/\/api\.51credit\.com\/app\/popup\/appPopup - reject
+
+[MITM]
+hostname = %APPEND% api.51credit.com

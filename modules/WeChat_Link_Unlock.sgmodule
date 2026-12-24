@@ -1,0 +1,12 @@
+#!name=微信外部链接解锁
+#!desc=自动跳过微信外部链接拦截确认页并直接跳转目标网址
+#!category=功能增强
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,weixin110.qq.com,extended-matching), (DOMAIN,security.wechat.com,extended-matching)))),REJECT-NO-DROP
+
+[Script]
+微信_外部链接解锁 = type=http-response,pattern=^https?:\/\/(weixin110\.qq\.com|security\.wechat\.com)\/cgi-bin\/mmspamsupport-bin\/newredirectconfirmcgi,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+
+[MITM]
+hostname = %APPEND% weixin110.qq.com, security.wechat.com

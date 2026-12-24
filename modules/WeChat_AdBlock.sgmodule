@@ -1,0 +1,16 @@
+#!name=微信公众号去广告
+#!desc=去除微信公众号文章底部/文中广告并拦截微信遥测上报（外链解锁已拆分至独立模块）
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,mp.weixin.qq.com,extended-matching)),REJECT-NO-DROP
+DOMAIN,apd-pcdnwxlogin.teg.tencent-cloud.net,REJECT
+DOMAIN,log.wechatpay.cn,广告拦截,extended-matching
+DOMAIN,wetelemetry.weixin.qq.com,广告拦截
+DOMAIN,log.weixin.qq.com,广告拦截,extended-matching
+
+[Script]
+微信_公众号去广告 = type=http-response,pattern=^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+
+[MITM]
+hostname = %APPEND% mp.weixin.qq.com

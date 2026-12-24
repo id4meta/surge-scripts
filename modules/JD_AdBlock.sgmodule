@@ -1,0 +1,43 @@
+#!name=京东去广告
+#!desc=京东开屏/浮窗/逛页精简、私有二进制 TCP 隧道阻断与专属广告/遥测/HTTPDNS 拦截
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.m.jd.com,extended-matching), (DOMAIN,storage.360buyimg.com,extended-matching)))),REJECT-NO-DROP
+AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (DOMAIN,api.m.jd.com)),REJECT-NO-DROP
+DOMAIN,dsp-x.jd.com,REJECT-NO-DROP
+DOMAIN,janapi.jd.com,REJECT-NO-DROP
+DOMAIN,dns.jd.com,REJECT-NO-DROP
+IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
+DOMAIN,wl.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,h5speed.m.jd.com,广告拦截,extended-matching
+DOMAIN,mars.jd.com,广告拦截,extended-matching
+DOMAIN,dgstatic.jd.com,广告拦截
+DOMAIN,saturn.jd.com,广告拦截
+DOMAIN,perf.m.jd.com,广告拦截
+DOMAIN,perf-lite.m.jd.com,广告拦截
+DOMAIN,ex.m.jd.com,广告拦截
+DOMAIN,anti-sdk-report.m.jd.com,广告拦截
+DOMAIN,wlmonitor.m.jd.com,广告拦截
+DOMAIN,dsap.jd.com,广告拦截
+DOMAIN,policy.jd.com,广告拦截
+DOMAIN,sgm-m.jd.com,广告拦截
+DOMAIN,sgm-static.jd.com,广告拦截
+DOMAIN,cltm.jd.com,广告拦截
+DOMAIN,talos-transfer.jd.com,广告拦截
+DOMAIN,anti-sdk-ccs-pre.m.jd.com,广告拦截
+DOMAIN-SUFFIX,jddebug.com,广告拦截
+
+[URL Rewrite]
+"^https?:\/\/api\.m\.jd\.com\/client\.action\?([^#]*&)?functionId=start(&|$)" - reject
+"^https?:\/\/api\.m\.jd\.com\/api\?([^#]*&)?functionId=weGameIcon(&|$)" - reject
+"^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)([^#]*&)?functionId=(ads_theup_survey_query|yinliu_service_display|logConfig|queryPagePopWindow|babelGetGuideTips|discoverCorner\w*|bottomNavigationCorner\w*|videoRedPacket|getWidgetV1052)(&|$)" - reject
+^https?:\/\/storage\.360buyimg\.com\/xview\/ - reject
+^https?:\/\/storage\.360buyimg\.com\/sh-video\/(redPacket\/|video\/shortMovieGold\.json) - reject
+^https?:\/\/apk\.360buyimg\.com\/.*XJI-Video-Pop - reject
+
+[Script]
+京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+
+[MITM]
+hostname = %APPEND% api.m.jd.com, storage.360buyimg.com, apk.360buyimg.com

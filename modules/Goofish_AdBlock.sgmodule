@@ -1,0 +1,12 @@
+#!name=闲鱼去广告
+#!desc=拦截闲鱼开屏广告与日志上报接口
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,acs.m.goofish.com,extended-matching), (DOMAIN,g-acs.m.goofish.com,extended-matching)))),REJECT-NO-DROP
+
+[URL Rewrite]
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.(taobao\.(idlecommerce\.splash\.(async\.)?ads|idle\.ut\.log\.(config\.get|report))|idle\.idleadv\.app\.launch\.report)\/ - reject
+
+[MITM]
+hostname = %APPEND% acs.m.goofish.com, g-acs.m.goofish.com

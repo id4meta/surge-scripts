@@ -1,0 +1,16 @@
+#!name=苏宁易购去广告
+#!desc=拦截苏宁易购开屏/广告配置与统计上报
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mpcs.suning.com,extended-matching), (DOMAIN,appapi.suning.com,extended-matching)))),REJECT-NO-DROP
+DOMAIN,click.suning.cn,广告拦截
+DOMAIN,apm.suning.cn,广告拦截
+DOMAIN,adexc.suning.com,广告拦截
+
+[URL Rewrite]
+^https?:\/\/mpcs\.suning\.com\/mpcs\/dm\/getDmInfo - reject
+^https?:\/\/appapi\.suning\.com\/configAdvertise - reject
+
+[MITM]
+hostname = %APPEND% mpcs.suning.com, appapi.suning.com

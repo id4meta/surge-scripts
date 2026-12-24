@@ -1,0 +1,29 @@
+#!name=美团与大众点评去广告
+#!desc=美团信息流与大众点评开屏/弹窗去广告、HTTPDNS 阻断与专属遥测拦截
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.dianping.com,extended-matching), (DOMAIN,feedguess.meituan.com,extended-matching), (DOMAIN,wmapi-mt.meituan.com,extended-matching), (DOMAIN,w-quic.meituan.net,extended-matching), (DOMAIN,ddplus.meituan.net,extended-matching), (DOMAIN,gaea.meituan.com,extended-matching)))),REJECT-NO-DROP
+DOMAIN,httpdns.meituan.com,REJECT-NO-DROP
+DOMAIN,httpdnsmultiapi.meituan.com,REJECT-NO-DROP
+DOMAIN,httpdnsmultiapivip.meituan.com,REJECT-NO-DROP
+IP-CIDR,103.37.152.97/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.37.152.224/32,REJECT-NO-DROP,no-resolve
+DOMAIN-SUFFIX,d.meituan.net,广告拦截,extended-matching
+DOMAIN,catdot.dianping.com,广告拦截,extended-matching
+DOMAIN,r.dianping.com,广告拦截
+DOMAIN,r1.dianping.com,广告拦截
+DOMAIN,lx0.meituan.com,广告拦截
+DOMAIN,hlx.meituan.com,广告拦截,extended-matching
+DOMAIN,logan.sankuai.com,广告拦截
+DOMAIN,wreport1.meituan.net,广告拦截
+
+[URL Rewrite]
+^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/(loadsplashconfig|indexopsmodules) - reject
+^https?:\/\/gaea\.meituan\.com\/push\/tooltips - reject
+
+[Script]
+美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+
+[MITM]
+hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com

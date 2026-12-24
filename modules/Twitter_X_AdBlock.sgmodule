@@ -1,0 +1,8 @@
+#!name=X (Twitter) 零 MITM 去广告
+#!desc=拦截 X (Twitter) 广告与遥测子域（无需 MITM）
+#!category=App 去广告
+
+[Rule]
+DOMAIN,p.twitter.com,广告拦截,extended-matching
+DOMAIN,scribe.twitter.com,广告拦截,extended-matching
+DOMAIN,syndication.twitter.com,广告拦截,extended-matching

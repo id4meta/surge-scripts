@@ -1,0 +1,12 @@
+#!name=省钱快报去广告
+#!desc=拦截省钱快报（Dealmoon）开屏广告
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api2.dealmoon.com,extended-matching)),REJECT-NO-DROP
+
+[URL Rewrite]
+^https?:\/\/api2\.dealmoon\.com\/dm\/deal\/topics\/getsplashscreensnew\/ - reject
+
+[MITM]
+hostname = %APPEND% api2.dealmoon.com
