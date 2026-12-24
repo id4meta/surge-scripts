@@ -1,5 +1,5 @@
 /**
- * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 滴滴 / 粉笔 / 微信）
+ * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 滴滴 / 粉笔 / 微信 / 贴吧埋点静默）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
  * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
@@ -49,7 +49,10 @@ const rebuildSse = (chunks, renumberCardPos) => {
 };
 
 // 知乎/豆瓣/值得买埋点静默：请求阶段静默返回上报/推广、豆瓣首页广告及什么值得买埋点接口（按路径匹配，兼容直连 IP）
-if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)|api\/v2\/(home_ads|home_banner)|v\d+\/collect)/.test(url)) {
+// 贴吧埋点静默：请求阶段短接 newlog/upClientErrLog，返回成功响应清空本地重试队列（按路径匹配，兼容直连 IP）
+if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upClientErrLog)(\?|$)/.test(url)) {
+    $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: '{"error_code":"0"}' } });
+} else if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)|api\/v2\/(home_ads|home_banner)|v\d+\/collect)/.test(url)) {
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
 } else if (typeof $response === "undefined") {
     $done({});
