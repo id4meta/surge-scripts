@@ -495,20 +495,26 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         }
 
         // 4. 小红书：去「RED视频 / 直播 / 热点 / 短剧」强制频道 + 去开屏广告 + 去发现/同城推广笔记
-        else if (url.includes('/api/sns/v6/homefeed/categories')) {
-            if (body.data && Array.isArray(body.data.categories)) {
+        else if (/\/api\/sns\/v\d+\/homefeed\/categories/.test(url)) {
+            if (body.data && typeof body.data === 'object') {
                 const dropOids = ['homefeed.video_v3', 'homefeed.live', 'homefeed.hot', 'homefeed.sketch'];
                 const dropNames = ['RED视频', '直播', '热点', '短剧'];
-                const before = body.data.categories.length;
-                body.data.categories = body.data.categories.filter(
-                    c => c && !dropOids.includes(c.oid) && !dropNames.includes(c.name)
-                );
-                if (body.data.categories.length !== before) {
+                let removed = 0;
+                for (const key of ['categories', 'rec_categories']) {
+                    if (Array.isArray(body.data[key])) {
+                        const before = body.data[key].length;
+                        body.data[key] = body.data[key].filter(
+                            c => c && !dropOids.includes(c.oid) && !dropNames.includes(c.name)
+                        );
+                        removed += before - body.data[key].length;
+                    }
+                }
+                if (removed > 0) {
                     modified = true;
-                    console.log(`[小红书] 已移除强制频道:${before - body.data.categories.length}`);
+                    console.log(`[小红书] 已移除强制频道:${removed}`);
                 }
             }
-        } else if (url.includes('/api/sns/v6/homefeed') || url.includes('/api/sns/v1/localfeed')) {
+        } else if (/\/api\/sns\/v\d+\/(homefeed|localfeed)/.test(url)) {
             if (Array.isArray(body.data)) {
                 const before = body.data.length;
                 body.data = body.data.filter(item => item && !item.is_ads && !item.ads_info);
@@ -517,7 +523,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     console.log(`[小红书] 已过滤信息流广告:${before - body.data.length}`);
                 }
             }
-        } else if (url.includes('/api/sns/v2/system_service/splash_config')) {
+        } else if (/\/api\/sns\/v\d+\/system_service\/splash_config/.test(url)) {
             if (body.data && ((Array.isArray(body.data.ads_groups) && body.data.ads_groups.length > 0) || (Array.isArray(body.data.bidding_ads) && body.data.bidding_ads.length > 0))) {
                 body.data.ads_groups = [];
                 body.data.bidding_ads = [];
