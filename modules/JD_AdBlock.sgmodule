@@ -10,9 +10,9 @@ DOMAIN,janapi.jd.com,REJECT-NO-DROP
 DOMAIN,dns.jd.com,REJECT-NO-DROP
 IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
 DOMAIN,wl.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,h5speed.m.jd.com,广告拦截,extended-matching
-DOMAIN,mars.jd.com,广告拦截,extended-matching
-DOMAIN,dgstatic.jd.com,广告拦截
+DOMAIN,h5speed.m.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,mars.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,dgstatic.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,saturn.jd.com,广告拦截
 DOMAIN,perf.m.jd.com,广告拦截
 DOMAIN,perf-lite.m.jd.com,广告拦截
@@ -22,7 +22,7 @@ DOMAIN,wlmonitor.m.jd.com,广告拦截
 DOMAIN,dsap.jd.com,广告拦截
 DOMAIN,policy.jd.com,广告拦截
 DOMAIN,sgm-m.jd.com,广告拦截
-DOMAIN,sgm-static.jd.com,广告拦截
+DOMAIN,sgm-static.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,cltm.jd.com,广告拦截
 DOMAIN,talos-transfer.jd.com,广告拦截
 DOMAIN,anti-sdk-ccs-pre.m.jd.com,广告拦截
