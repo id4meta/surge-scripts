@@ -48,8 +48,8 @@ const rebuildSse = (chunks, renumberCardPos) => {
     }).join('\n\n');
 };
 
-// 知乎/豆瓣：请求阶段静默返回上报/推广及豆瓣首页广告接口（按路径匹配，兼容直连 IP）
-if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)|api\/v2\/(home_ads|home_banner))/.test(url)) {
+// 知乎/豆瓣/值得买埋点静默：请求阶段静默返回上报/推广、豆瓣首页广告及什么值得买埋点接口（按路径匹配，兼容直连 IP）
+if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)|api\/v2\/(home_ads|home_banner)|v\d+\/collect)/.test(url)) {
     $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
 } else if (typeof $response === "undefined") {
     $done({});
