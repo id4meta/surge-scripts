@@ -114,6 +114,59 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
     } catch (e) {
         $done({});
     }
+} else if (typeof $response === 'undefined' && url.includes('/api/cloud/') && url.includes('config/all')) {
+    // 知乎云控防 304 缓存：未打标(_nr)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
+    try {
+        let nextUrl = url;
+        let urlChanged = false;
+        const qIdx = url.indexOf('?');
+        if (qIdx >= 0) {
+            const base = url.slice(0, qIdx);
+            const parts = url.slice(qIdx + 1).split('&');
+            const out = [];
+            for (const pair of parts) {
+                const eq = pair.indexOf('=');
+                const k = eq >= 0 ? pair.slice(0, eq) : pair;
+                if (k === 'ifNotMatch') {
+                    const v = eq >= 0 ? pair.slice(eq + 1) : '';
+                    let dec = v;
+                    try { dec = decodeURIComponent(v); } catch (e) {}
+                    if (dec.endsWith('_nr')) {
+                        const stripped = v.replace(/(?:_|%5[fF])nr$/, '');
+                        out.push(`${k}=${stripped}`);
+                        urlChanged = true;
+                    } else if (v) {
+                        urlChanged = true;
+                        console.log('[知乎] 清除未打标云控 ETag，触发全量刷新');
+                    }
+                } else if (pair) {
+                    out.push(pair);
+                }
+            }
+            if (urlChanged) nextUrl = out.length ? `${base}?${out.join('&')}` : base;
+        }
+        let nextHeaders = null;
+        if ($request?.headers && typeof $request.headers === 'object') {
+            for (const hk of Object.keys($request.headers)) {
+                if (hk.toLowerCase() === 'if-none-match') {
+                    const hv = String($request.headers[hk] || '');
+                    if (!nextHeaders) nextHeaders = { ...$request.headers };
+                    if (hv.endsWith('_nr')) nextHeaders[hk] = hv.slice(0, -3);
+                    else delete nextHeaders[hk];
+                }
+            }
+        }
+        if (urlChanged || nextHeaders) {
+            const res = {};
+            if (urlChanged) res.url = nextUrl;
+            if (nextHeaders) res.headers = nextHeaders;
+            $done(res);
+        } else {
+            $done({});
+        }
+    } catch (e) {
+        $done({});
+    }
 } else if (typeof $response === 'undefined') {
     $done({});
 } else if (url.includes('/v1/ai_rec/home_explore')) {
@@ -467,7 +520,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         }
 
-        // 知乎_禁热启动自动刷新（兼容直连 IP + Host 头）
+        // 知乎_禁热启动自动刷新（兼容直连 IP + Host 头，并给 ETag 打 _nr 标记配合 http-request 防 304 穿透）
         else if (url.includes('/api/cloud/') && url.includes('config/all')) {
             if (Array.isArray(body?.data?.configs)) {
                 const item = body.data.configs.find((c) => c?.configKey === 'topstory_in_fu_AutoRefresh');
@@ -485,6 +538,11 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     }
                     if (modified) console.log('[知乎] 已关闭云控热启动自动刷新');
                 }
+            }
+            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr')
+                && (body.data.statusCode === 304 || (Array.isArray(body.data.configs) && body.data.configs.length > 0))) {
+                body.data.etag += '_nr';
+                modified = true;
             }
         } else if ((url.includes('appcloud2.zhihu.com/') || reqHost.includes('appcloud2.zhihu.com')) && /\/v\d+\/config/.test(url)) {
             if (body?.config && typeof body.config === 'object' && body.config.ios_feed_refresh_214_timer && Object.keys(body.config.ios_feed_refresh_214_timer).length > 0) {

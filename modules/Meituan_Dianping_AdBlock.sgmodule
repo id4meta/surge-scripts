@@ -10,10 +10,11 @@ DOMAIN,httpdnsmultiapivip.meituan.com,REJECT-NO-DROP
 IP-CIDR,103.37.152.97/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.37.152.224/32,REJECT-NO-DROP,no-resolve
 DOMAIN-SUFFIX,d.meituan.net,广告拦截,extended-matching
-DOMAIN,catdot.dianping.com,广告拦截,extended-matching
-DOMAIN,r.dianping.com,广告拦截
-DOMAIN,r1.dianping.com,广告拦截
-DOMAIN,lx0.meituan.com,广告拦截
+DOMAIN,catfront.dianping.com,REJECT-NO-DROP,extended-matching
+DOMAIN,catdot.dianping.com,REJECT-NO-DROP,extended-matching
+DOMAIN,r.dianping.com,REJECT-NO-DROP,extended-matching
+DOMAIN,r1.dianping.com,REJECT-NO-DROP,extended-matching
+DOMAIN,lx0.meituan.com,REJECT-NO-DROP,extended-matching
 DOMAIN,hlx.meituan.com,广告拦截,extended-matching
 DOMAIN,logan.sankuai.com,广告拦截
 DOMAIN,wreport1.meituan.net,广告拦截

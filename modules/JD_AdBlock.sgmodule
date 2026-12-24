@@ -18,7 +18,7 @@ DOMAIN,perf-lite.m.jd.com,广告拦截
 DOMAIN,ex.m.jd.com,广告拦截
 DOMAIN,anti-sdk-report.m.jd.com,广告拦截
 DOMAIN,wlmonitor.m.jd.com,广告拦截
-DOMAIN,dsap.jd.com,广告拦截
+DOMAIN,dsap.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,policy.jd.com,广告拦截
 DOMAIN,sgm-m.jd.com,广告拦截
 DOMAIN,sgm-static.jd.com,REJECT-NO-DROP,extended-matching
