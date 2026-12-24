@@ -3,7 +3,6 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mpcs.suning.com,extended-matching), (DOMAIN,appapi.suning.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,click.suning.cn,广告拦截
 DOMAIN,apm.suning.cn,广告拦截
 DOMAIN,adexc.suning.com,广告拦截

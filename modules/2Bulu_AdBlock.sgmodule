@@ -3,7 +3,6 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,helper.2bulu.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,2bulu-analytics-v2.obs.cn-south-1.myhuaweicloud.com,广告拦截
 
 [URL Rewrite]

@@ -3,7 +3,6 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.51credit.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,report.51credit.com,广告拦截
 
 [URL Rewrite]

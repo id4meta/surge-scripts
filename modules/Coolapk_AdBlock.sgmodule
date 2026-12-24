@@ -1,12 +1,13 @@
 #!name=酷安去广告
-#!desc=酷安首页/动态/详情/回复列表去广告
+#!desc=酷安首页/动态去广告及详情/回复列表原生 jq 去广告
 #!category=App 去广告
 
-[Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.coolapk.com,extended-matching)),REJECT-NO-DROP
+[Body Rewrite]
+http-response-jq ^https?:\/\/api\.coolapk\.com\/v6\/feed\/detail 'if type == "object" and (.data | type) == "object" and (.data | has("detailSponsorCard")) then .data.detailSponsorCard = null else . end'
+http-response-jq ^https?:\/\/api\.coolapk\.com\/v6\/feed\/replyList 'if type == "object" and (.data | type) == "array" then .data |= map(select(type == "object" and .entityTemplate != "feedDetailReplySponsorCard")) else . end'
 
 [Script]
-酷安_去广告 = type=http-response,pattern=^https?:\/\/api\.coolapk\.com\/v6\/(main\/(init|indexV8)|page\/dataList|feed\/(detail|replyList)),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+酷安_去广告 = type=http-response,pattern=^https?:\/\/api\.coolapk\.com\/v6\/(main\/(init|indexV8)|page\/dataList),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% api.coolapk.com

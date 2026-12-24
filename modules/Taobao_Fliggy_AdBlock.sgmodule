@@ -23,7 +23,7 @@ DOMAIN,agoo-report.m.taobao.com,广告拦截,extended-matching
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.(content\.(interaction\.gateway\.(wangzhuan|live)|log\.live\.heartbeat\.report)|tblive\.content\.activity\.queryactivities|iliad\.event\.report\.batch)|iliad\.(usertask\.tasks\.liveroom\.entry|interact\.reward\.(gift\.guide\.minicard|fansclub\.status)))\/ - reject
 
 [Script]
-淘宝_视频页精简 = type=http-response,pattern=^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(cogman\.container\.(nologin|center\.login)|guge\.guangguang\.redpoint)\/,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+淘宝_视频页精简 = type=http-response,pattern=^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(cogman\.container\.(nologin|center\.login)|guge\.guangguang\.redpoint)\/,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% acs.m.taobao.com, guide-acs.m.taobao.com, trade-acs.m.taobao.com, market.m.taobao.com

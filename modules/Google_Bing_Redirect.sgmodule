@@ -3,7 +3,6 @@
 #!category=功能增强
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN-SUFFIX,google.cn), (DOMAIN,cn.bing.com)))),REJECT-NO-DROP
 DOMAIN,www.bing.com,节点选择
 DOMAIN,bing.com,节点选择
 

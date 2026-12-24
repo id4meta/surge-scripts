@@ -2,9 +2,6 @@
 #!desc=拦截飞客（Flyert）移动端广告位接口
 #!category=App 去广告
 
-[Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,www.flyert.com.cn,extended-matching)),REJECT-NO-DROP
-
 [URL Rewrite]
 "^https?:\/\/www\.flyert\.com\.cn\/api\/mobile\/index\.php\?([^#]*&)?module=advis(&|$)" - reject
 

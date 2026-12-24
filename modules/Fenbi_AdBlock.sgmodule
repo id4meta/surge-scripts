@@ -1,17 +1,16 @@
 #!name=粉笔去广告
-#!desc=粉笔开屏弹窗、IDFA 激活与埋点遥测拦截
+#!desc=零脚本原生 jq 粉笔开屏弹窗清理、IDFA 激活与埋点遥测拦截
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,keapi.fenbi.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,quicktracking-api.fenbi.com,广告拦截
 DOMAIN,algo.fenbi.com,广告拦截
 
 [URL Rewrite]
 ^https?:\/\/keapi\.fenbi\.com\/cooperation\/api\/idfas\/active - reject
 
-[Script]
-粉笔_去开屏弹窗 = type=http-response,pattern=^https?:\/\/keapi\.fenbi\.com\/app\/iphone\/position_resource\/get_banners,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+[Body Rewrite]
+http-response-jq ^https?:\/\/keapi\.fenbi\.com\/app\/iphone\/position_resource\/get_banners 'if type == "object" and (.data | type) == "object" and (.data.payload | type) == "object" then ((if (.data.payload.items | type) == "array" then .data.payload.items = [] else . end) | (if (.data.payload | has("popupInfo")) then .data.payload.popupInfo = null else . end)) else . end'
 
 [MITM]
 hostname = %APPEND% keapi.fenbi.com

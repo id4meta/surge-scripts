@@ -1,15 +1,9 @@
 #!name=QQ 外部链接解锁
-#!desc=307 直跳绕过 QQ 外部链接中转确认页
+#!desc=安全解码 URL 参数并 302 直跳绕过 QQ 外部链接中转确认页（兼容参数乱序与多重编码）
 #!category=功能增强
 
-[URL Rewrite]
-"^https:\/\/c\.pc\.qq\.com\/middlem\.html\?pfurl=(http[^&]*)&pfuin=.*" $1 307
-"^https:\/\/c\.pc\.qq\.com\/middlect\.html\?pfuin=[^&]*&pfurl=(http[^&]*)&gjsublevel=.*" $1 307
-"^https:\/\/c\.pc\.qq\.com\/middlect\.html\?iscontinue=[^&]*&pfurl=(http[^&]*)&pfuin=.*" $1 307
-"^https:\/\/c\.pc\.qq\.com\/index\.html\?pfurl=(http[^&]*)&pfuin=.*" $1 307
-"^https:\/\/c\.pc\.qq\.com\/ios\.html\?url=(http[^&]*)&level=.*" $1 307
-"^https:\/\/cgi\.connect\.qq\.com\/qqconnectopen\/get_urlinfoForQQV2\?url=(http.*)" $1 307
-"^https:\/\/pingtas\.qq\.com\/webview\/pingd\?.*url=(http[^&]*)" $1 307
+[Script]
+QQ_外链解锁 = type=http-request,pattern=^https?:\/\/(c\.pc\.qq\.com\/(middlem|middlect|index|ios)\.html|cgi\.connect\.qq\.com\/qqconnectopen\/get_urlinfoForQQV2|pingtas\.qq\.com\/webview\/pingd)\?,requires-body=false,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% pingtas.qq.com, c.pc.qq.com, cgi.connect.qq.com

@@ -3,7 +3,6 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,gw.fanli.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,ubt2.fanli.com,广告拦截
 DOMAIN,ubt4.fanli.com,广告拦截
 

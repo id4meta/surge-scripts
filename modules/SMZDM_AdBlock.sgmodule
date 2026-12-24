@@ -1,9 +1,8 @@
 #!name=什么值得买去广告
-#!desc=值得买开屏/弹窗/信息流去广告、Map Local 静默高频埋点（终止重试风暴）与遥测拦截
+#!desc=值得买开屏(jq)/弹窗/信息流去广告、Map Local 静默高频埋点（终止重试风暴）与遥测拦截
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,s3.zdmimg.com,extended-matching), (DOMAIN,app-api.smzdm.com,extended-matching), (DOMAIN,homepage-api.smzdm.com,extended-matching), (DOMAIN,analytics-api.smzdm.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,analytics-api.smzdm.com,DIRECT,extended-matching
 DOMAIN,analytics-api-01.smzdm.com,广告拦截
 DOMAIN,shence-import.smzdm.com,广告拦截
@@ -15,8 +14,11 @@ DOMAIN,sentry-monitor-new.zdmimg.com,广告拦截,extended-matching
 [Map Local]
 ^https?:\/\/analytics-api\.smzdm\.com\/v\d+\/collect data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
+[Body Rewrite]
+http-response-jq ^https?:\/\/app-api\.smzdm\.com\/util\/loading 'if type == "object" and (.data | type) == "array" then .data = [] else . end'
+
 [Script]
-值得买_去开屏弹窗信息流广告 = type=http-response,pattern=^https?:\/\/(app-api\.smzdm\.com\/util\/(loading|update)|homepage-api\.smzdm\.com\/v3\/home),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+值得买_去开屏弹窗信息流广告 = type=http-response,pattern=^https?:\/\/(app-api\.smzdm\.com\/util\/update|homepage-api\.smzdm\.com\/v3\/home),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% s3.zdmimg.com, app-api.smzdm.com, homepage-api.smzdm.com, analytics-api.smzdm.com

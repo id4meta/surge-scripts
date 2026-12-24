@@ -23,7 +23,7 @@ DOMAIN,meta.pinduoduo.com,广告拦截,extended-matching
 ^https?:\/\/api\.pinduoduo\.com\/api\/(zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|brand-olay\/goods_detail\/bybt_guide|engels\/(reviews\/require\/append|wait\/receive\/review)|phantom\/gbdbpdv\/extra|manufacturer\/cross\/shortcut\/list|dunkirk\/liveactivity\/push\/create\/url\/report|growth\/nagato\/app\/index\/gather|buffon\/nasus\/recommend) - reject
 
 [Script]
-拼多多_去广告精简 = type=http-response,pattern=^https?:\/\/api\.pinduoduo\.com\/(api\/(alexa\/homepage\/hub|philo\/personal\/hub|oak\/integration\/render|caterham\/v3\/query\/order_detail_group|aristotle\/order_list_v4)|search\?|order\/),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+拼多多_去广告精简 = type=http-response,pattern=^https?:\/\/api\.pinduoduo\.com\/(api\/(alexa\/homepage\/hub|philo\/personal\/hub|oak\/integration\/render|caterham\/v3\/query\/order_detail_group|aristotle\/order_list_v4)|search\?|order\/),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% api.pinduoduo.com

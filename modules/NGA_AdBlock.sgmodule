@@ -1,12 +1,9 @@
 #!name=NGA 去活动弹窗
-#!desc=去除 NGA 玩家社区首页活动弹窗
+#!desc=零脚本原生 jq 去除 NGA 玩家社区首页活动弹窗
 #!category=App 去广告
 
-[Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,ngabbs.com,extended-matching), (DOMAIN,bbs.nga.cn,extended-matching)))),REJECT-NO-DROP
-
-[Script]
-NGA_去活动弹窗 = type=http-response,pattern=^https?:\/\/(ngabbs\.com|bbs\.nga\.cn)\/nuke\.php\?.*__lib=nga_index&__act=get_event_app,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+[Body Rewrite]
+http-response-jq ^https?:\/\/(ngabbs\.com|bbs\.nga\.cn)\/nuke\.php\?.*__lib=nga_index&__act=get_event_app 'if type == "object" then (.code = 0 | .result = []) else . end'
 
 [MITM]
 hostname = %APPEND% ngabbs.com, bbs.nga.cn

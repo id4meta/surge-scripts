@@ -1,11 +1,24 @@
 /**
- * 统一多 App 去广告与界面精简脚本（豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 滴滴 / 粉笔 / 微信 / 贴吧埋点静默）
+ * 统一多 App 去广告与界面精简脚本（12306 / QQ外链 / 豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 滴滴 / 粉笔 / 微信 / 京东 / 淘宝 / 拼多多 / 夸克 / 值得买）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
- * 因此统一按接口路径匹配，域名边界由 Surge [Script] pattern 负责约束。
+ * 因此统一按接口路径或 Host 头匹配，域名边界由 Surge [Script] pattern 负责约束。
  */
 const url = ($request && $request.url) || '';
-const reqHost = String($request?.headers?.Host || $request?.headers?.host || '');
+const reqHost = String($request?.headers?.Host || $request?.headers?.host || '').toLowerCase();
+const safeJsString = (str) => JSON.stringify(String(str)).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+const hasObjectKey = (obj, targetKey, depth = 0) => {
+    if (!obj || typeof obj !== 'object' || depth > 8) return false;
+    if (Array.isArray(obj)) {
+        for (const item of obj) if (hasObjectKey(item, targetKey, depth + 1)) return true;
+        return false;
+    }
+    if (Object.prototype.hasOwnProperty.call(obj, targetKey)) return true;
+    for (const k of Object.keys(obj)) {
+        if (hasObjectKey(obj[k], targetKey, depth + 1)) return true;
+    }
+    return false;
+};
 
 // 高德 AI SSE 通用处理：解析 data: JSON 块；剔除后 seq（及可选 card_pos）连续重排，避免客户端等跳号卡骨架屏
 const parseSseData = (chunk) => {
@@ -48,13 +61,60 @@ const rebuildSse = (chunks, renumberCardPos) => {
     }).join('\n\n');
 };
 
-// 知乎/豆瓣/值得买埋点静默：请求阶段静默返回上报/推广、豆瓣首页广告及什么值得买埋点接口（按路径匹配，兼容直连 IP）
-// 贴吧埋点静默：请求阶段短接 newlog/upClientErrLog，返回成功响应清空本地重试队列（按路径匹配，兼容直连 IP）
-if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upClientErrLog)(\?|$)/.test(url)) {
-    $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: '{"error_code":"0"}' } });
-} else if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion)|api\/v2\/(home_ads|home_banner)|v\d+\/collect)/.test(url)) {
-    $done({ response: { status: 200, headers: { "Content-Type": "application/json" }, body: "{}" } });
-} else if (typeof $response === "undefined") {
+// 请求阶段处理：12306 去广告（内化免外部单点依赖）+ QQ 外链安全解码 302 直跳
+if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
+    try {
+        const reqObj = typeof $request?.body === 'string' && $request.body ? JSON.parse($request.body) : {};
+        let respBody;
+        if (reqObj.placementNo === '0007') {
+            respBody = {
+                materialsList: [{ billMaterialsId: '6491', filePath: 'adblock', creativeType: 1 }],
+                advertParam: { skipTime: 1 },
+                code: '00'
+            };
+        } else if (reqObj.placementNo === 'G0054') {
+            respBody = { code: '00', materialsList: [{}] };
+        } else {
+            respBody = { code: '00', message: '无广告返回' };
+        }
+        $done({ response: { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(respBody) } });
+    } catch (e) {
+        console.log(`[12306] skipped: ${e.message || e}`);
+        $done({});
+    }
+} else if (typeof $response === 'undefined' && (url.includes('c.pc.qq.com/') || url.includes('cgi.connect.qq.com/') || url.includes('pingtas.qq.com/') || /^(c\.pc|cgi\.connect|pingtas)\.qq\.com$/.test(reqHost))) {
+    try {
+        const qIdx = url.indexOf('?');
+        let target = '';
+        if (qIdx >= 0) {
+            const params = url.slice(qIdx + 1).split('&');
+            for (const pair of params) {
+                const eq = pair.indexOf('=');
+                if (eq < 0) continue;
+                const k = pair.slice(0, eq);
+                if (k === 'pfurl' || k === 'url') {
+                    let v = pair.slice(eq + 1);
+                    for (let i = 0; i < 2; i++) {
+                        try {
+                            const dec = decodeURIComponent(v);
+                            if (dec === v) break;
+                            v = dec;
+                        } catch (e) { break; }
+                    }
+                    if (/^https?:\/\//i.test(v) && !/^https?:\/\/(c\.pc|cgi\.connect|pingtas)\.qq\.com(\/|$)/i.test(v)) { target = v; break; }
+                }
+            }
+        }
+        if (target) {
+            console.log('[QQ] 外链直跳:' + target);
+            $done({ response: { status: 302, headers: { Location: target }, body: '' } });
+        } else {
+            $done({});
+        }
+    } catch (e) {
+        $done({});
+    }
+} else if (typeof $response === 'undefined') {
     $done({});
 } else if (url.includes('/v1/ai_rec/home_explore')) {
     // 高德探索页 SSE：剔除按摩/足浴等推荐楼层 chunk（响应为 text/event-stream，须在 JSON.parse 之前处理）
@@ -169,12 +229,24 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
                             let b64 = decodeURIComponent(paramMatch[1]).replace(/-/g, '+').replace(/_/g, '/');
                             while (b64.length % 4) b64 += '=';
                             const b64chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-                            let bin = '';
+                            const rawBytes = [];
                             for (let i = 0; i < b64.length; i += 4) {
-                                const n = (b64chars.indexOf(b64[i]) << 18) | (b64chars.indexOf(b64[i + 1]) << 12) | ((b64[i + 2] === '=' ? 0 : b64chars.indexOf(b64[i + 2])) << 6) | (b64[i + 3] === '=' ? 0 : b64chars.indexOf(b64[i + 3]));
-                                bin += String.fromCharCode((n >> 16) & 255);
-                                if (b64[i + 2] !== '=') bin += String.fromCharCode((n >> 8) & 255);
-                                if (b64[i + 3] !== '=') bin += String.fromCharCode(n & 255);
+                                const c0 = b64chars.indexOf(b64[i]);
+                                const c1 = b64chars.indexOf(b64[i + 1]);
+                                const c2 = b64[i + 2] === '=' ? 0 : b64chars.indexOf(b64[i + 2]);
+                                const c3 = b64[i + 3] === '=' ? 0 : b64chars.indexOf(b64[i + 3]);
+                                if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) break;
+                                const n = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;
+                                rawBytes.push((n >> 16) & 255);
+                                if (b64[i + 2] !== '=') rawBytes.push((n >> 8) & 255);
+                                if (b64[i + 3] !== '=') rawBytes.push(n & 255);
+                            }
+                            let bin = '';
+                            if (typeof TextDecoder !== 'undefined') {
+                                bin = new TextDecoder('utf-8').decode(new Uint8Array(rawBytes));
+                            } else {
+                                for (const b of rawBytes) bin += String.fromCharCode(b);
+                                try { bin = decodeURIComponent(escape(bin)); } catch (e) { /* fallback latin1 */ }
                             }
                             const decoded = unescapeUrl(bin);
                             if (isExternalUrl(decoded)) targetUrl = decoded;
@@ -199,7 +271,7 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
             const escaped = escHtml(targetUrl);
             console.log('[微信] 外链解锁' + (hardBlocked ? '(硬封禁)' : '') + ':' + targetUrl);
             if (!hardBlocked) {
-                const htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + JSON.stringify(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>';
+                const htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + safeJsString(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>';
                 $done({ status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: htmlOut });
             } else {
                 const appealHtml = appealUrl ? '<p><a class="secondary" href="' + escHtml(appealUrl) + '">打开原申诉页</a></p>' : '';
@@ -215,7 +287,7 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
                     + '<button id="copyBtn">复制链接</button>'
                     + '<p><a href="' + escaped + '">在微信内尝试打开</a></p>'
                     + appealHtml
-                    + '<script>var targetUrl=' + JSON.stringify(targetUrl) + ';'
+                    + '<script>var targetUrl=' + safeJsString(targetUrl) + ';'
                     + 'document.getElementById("copyBtn").addEventListener("click",function(){var btn=this;'
                     + 'function done(){btn.textContent="已复制";}'
                     + 'if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(targetUrl).then(done).catch(function(){fallback();});}else{fallback();}'
@@ -395,26 +467,27 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
             }
         }
 
-        // 知乎_禁热启动自动刷新
-        else if (url.includes('m-cloud.zhihu.com/api/cloud/') && url.includes('config/all')) {
+        // 知乎_禁热启动自动刷新（兼容直连 IP + Host 头）
+        else if (url.includes('/api/cloud/') && url.includes('config/all')) {
             if (Array.isArray(body?.data?.configs)) {
                 const item = body.data.configs.find((c) => c?.configKey === 'topstory_in_fu_AutoRefresh');
                 if (item) {
-                    item.status = false;
+                    if (item.status !== false) { item.status = false; modified = true; }
                     if (item.configValue && typeof item.configValue === 'object') {
                         for (const key of ['backgroundTime', 'detailPageTime', 'otherPageTime']) {
                             const sub = item.configValue[key];
                             if (sub && typeof sub === 'object') {
-                                for (const k of Object.keys(sub)) sub[k] = -1;
+                                for (const k of Object.keys(sub)) {
+                                    if (sub[k] !== -1) { sub[k] = -1; modified = true; }
+                                }
                             }
                         }
                     }
-                    modified = true;
-                    console.log('[知乎] 已关闭云控热启动自动刷新');
+                    if (modified) console.log('[知乎] 已关闭云控热启动自动刷新');
                 }
             }
-        } else if (url.includes('appcloud2.zhihu.com/') && url.includes('/config')) {
-            if (body?.config && typeof body.config === 'object' && body.config.ios_feed_refresh_214_timer) {
+        } else if ((url.includes('appcloud2.zhihu.com/') || reqHost.includes('appcloud2.zhihu.com')) && /\/v\d+\/config/.test(url)) {
+            if (body?.config && typeof body.config === 'object' && body.config.ios_feed_refresh_214_timer && Object.keys(body.config.ios_feed_refresh_214_timer).length > 0) {
                 body.config.ios_feed_refresh_214_timer = {};
                 modified = true;
                 console.log('[知乎] 已清空旧版后台刷新计时器');
@@ -486,7 +559,7 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
 
 
         // 6. Reddit：去首页/版块/推荐信息流推广贴（Promoted）+ 关闭帖子与评论区广告投放资格
-        else if (url.includes('gql-fed.reddit.com/') || /^https?:\/\/[^\/]+\/(?:\?.*)?$/.test(url)) {
+        else if (url.includes('gql-fed.reddit.com/') || reqHost.includes('gql-fed.reddit.com') || (/^https?:\/\/[^\/]+\/(?:\?.*)?$/.test(url) && (!reqHost || reqHost.includes('reddit.com')))) {
             if (body.data && typeof body.data === 'object') {
                 let removedAds = 0;
                 const isRedditAdNode = node => {
@@ -690,16 +763,21 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
                 const desiredOrder = ['停车场', '充电站', '厕所', '商场', '火车站', '扫街榜'];
                 const byTitle = new Map();
                 const rest = [];
+                let badgeCleared = false;
                 for (const item of list) {
-                    if (item?.badge && typeof item.badge === 'object') item.badge.text = '';
+                    if (item?.badge && typeof item.badge === 'object' && item.badge.text) {
+                        item.badge.text = '';
+                        badgeCleared = true;
+                    }
                     const title = String(item?.title || '').trim();
                     if (desiredOrder.includes(title) && !byTitle.has(title)) byTitle.set(title, item);
                     else rest.push(item);
                 }
                 const top = desiredOrder.map((t) => byTitle.get(t)).filter(Boolean);
                 const reordered = [...top, ...rest];
-                body.data.modules.quickLink.data.list = reordered;
-                if (top.length > 0) {
+                const orderChanged = reordered.some((item, i) => item !== list[i]);
+                if (orderChanged || badgeCleared) {
+                    body.data.modules.quickLink.data.list = reordered;
                     modified = true;
                     console.log(`[高德] 搜索框快捷栏已置顶前${top.length}项(总长${reordered.length}): ${top.map(x => x.title).join('/')}`);
                 }
@@ -945,8 +1023,8 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
             }
         }
 
-        // 什么值得买：开屏广告
-        else if (url.includes('app-api.smzdm.com/util/loading')) {
+        // 什么值得买：开屏广告（兼容直连 IP）
+        else if ((url.includes('smzdm.com') || reqHost.includes('smzdm.com')) && url.includes('/util/loading')) {
             if (Array.isArray(body?.data) && body.data.length > 0) {
                 body.data = [];
                 modified = true;
@@ -954,8 +1032,8 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
             }
         }
 
-        // 什么值得买：首页全屏弹窗与悬浮球
-        else if (url.includes('app-api.smzdm.com/util/update')) {
+        // 什么值得买：首页全屏弹窗与悬浮球（兼容直连 IP）
+        else if ((url.includes('smzdm.com') || reqHost.includes('smzdm.com')) && url.includes('/util/update')) {
             if (body?.data && typeof body.data === 'object') {
                 let changed = false;
                 if (Array.isArray(body.data.operation_float) && body.data.operation_float.length > 0) {
@@ -977,8 +1055,8 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
             }
         }
 
-        // 什么值得买：首页信息流与横幅硬广
-        else if (url.includes('homepage-api.smzdm.com/v3/home')) {
+        // 什么值得买：首页信息流与横幅硬广（兼容直连 IP）
+        else if ((url.includes('smzdm.com') || reqHost.includes('smzdm.com')) && url.includes('/v3/home')) {
             if (Array.isArray(body?.data?.component)) {
                 const isSmzdmAd = (item) => Boolean(item && typeof item === 'object'
                     && (item.model_type === 'ads' || item.ad_campaign_id || item.ad_banner_id));
@@ -1041,7 +1119,7 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
                                 modified = true;
                                 return true;
                             }
-                            return !JSON.stringify(btn || '').includes('order_growth_tip');
+                            return !hasObjectKey(btn, 'order_growth_tip');
                         });
                         if (order.order_buttons.length !== before) modified = true;
                     } else if (order?.order_buttons && typeof order.order_buttons === 'object') {
@@ -1055,8 +1133,8 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
             if (modified) console.log('[拼多多] 已去广告精简');
         }
 
-        // 夸克_去广告弹窗
-        else if (url.includes('open-cms-api.quark.cn/open-cms?')) {
+        // 夸克_去广告弹窗（兼容直连 IP）
+        else if ((url.includes('quark.cn') || reqHost.includes('quark.cn')) && url.includes('/open-cms?')) {
             if (body?.result && typeof body.result === 'object' && !Array.isArray(body.result)) {
                 const adKeyRe = /(ad|splash|popup|pop_|banner|float|retain|welfare|lottery|activity|novel|book_ad|promo|recommend_ad|vip_pop|guide_pop)/i;
                 const coreKeyRe = /(play|share|transfer|upload|download|file|drive|cloud|player|video|audio|subtitle|speed|quality)/i;
@@ -1094,15 +1172,21 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
                 }
             } else if (url.includes('functionId=videoHb_newCustomerHbLayer')) {
                 if (body?.data && typeof body.data === 'object') {
+                    let changed = false;
                     for (const key of ['popAlertInfo', 'popSignInfo', 'flipDownInfo', 'layerConfigInfo', 'layerGoldCoinCapsuleInfo', 'newCustomerSignPopInfo', 'popTipInfo', 'guideDto', 'interactiveInfoParam']) {
-                        delete body.data[key];
+                        if (Object.prototype.hasOwnProperty.call(body.data, key)) {
+                            delete body.data[key];
+                            changed = true;
+                        }
                     }
-                    body.data.isShow = 0;
-                    body.data.popHb = '0';
-                    body.data.floatType = 0;
-                    body.data.desktopWidgetFlag = false;
-                    modified = true;
-                    console.log('[京东] 已清理新人红包弹窗');
+                    if (body.data.isShow !== 0) { body.data.isShow = 0; changed = true; }
+                    if (body.data.popHb !== '0') { body.data.popHb = '0'; changed = true; }
+                    if (body.data.floatType !== 0) { body.data.floatType = 0; changed = true; }
+                    if (body.data.desktopWidgetFlag !== false) { body.data.desktopWidgetFlag = false; changed = true; }
+                    if (changed) {
+                        modified = true;
+                        console.log('[京东] 已清理新人红包弹窗');
+                    }
                 }
             } else if (url.includes('functionId=queryMessagesV1326')) {
                 if (body?.recommendShopData) {
@@ -1137,14 +1221,18 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
             if (url.includes('mtop.cogman.container.nologin') || url.includes('mtop.guge.guangguang.redpoint')) {
                 let kept = [];
                 if (body?.data && Array.isArray(body.data.topTabConfigs)) {
-                    kept = body.data.topTabConfigs.filter((item) => item?.id === 'newFollow');
+                    const orig = body.data.topTabConfigs;
+                    kept = orig.filter((item) => item?.id === 'newFollow');
                     if (kept.length > 0) {
-                        for (const item of kept) item.selected = 'true';
-                        body.data.topTabConfigs = kept;
-                        modified = true;
+                        const tabChanged = kept.length !== orig.length || kept.some((item) => item.selected !== 'true');
+                        if (tabChanged) {
+                            for (const item of kept) item.selected = 'true';
+                            body.data.topTabConfigs = kept;
+                            modified = true;
+                        }
                     }
                 }
-                if (body?.data?.tabIcon && typeof body.data.tabIcon === 'object') {
+                if (body?.data?.tabIcon && typeof body.data.tabIcon === 'object' && body.data.tabIcon.redPoint !== 'false') {
                     body.data.tabIcon.redPoint = 'false';
                     modified = true;
                 }
@@ -1155,11 +1243,14 @@ if (typeof $response === "undefined" && /^https?:\/\/[^\/]+\/c\/s\/(newlog|upCli
                 if (modified) console.log('[淘宝] 视频页顶部Tab白名单保留:' + kept.length);
             } else if (url.includes('mtop.cogman.container.center.login')) {
                 if (body?.data && Array.isArray(body.data.entranceList)) {
-                    body.data.entranceList = [];
-                    body.data.hidden = 'true';
-                    if (Array.isArray(body.data.timingRuleList)) body.data.timingRuleList = [];
-                    modified = true;
-                    console.log('[淘宝] 已清理视频页攒红包挂件');
+                    let changed = false;
+                    if (body.data.entranceList.length > 0) { body.data.entranceList = []; changed = true; }
+                    if (body.data.hidden !== 'true') { body.data.hidden = 'true'; changed = true; }
+                    if (Array.isArray(body.data.timingRuleList) && body.data.timingRuleList.length > 0) { body.data.timingRuleList = []; changed = true; }
+                    if (changed) {
+                        modified = true;
+                        console.log('[淘宝] 已清理视频页攒红包挂件');
+                    }
                 }
             }
         }

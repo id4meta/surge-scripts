@@ -23,7 +23,7 @@ DOMAIN,wreport1.meituan.net,广告拦截
 ^https?:\/\/gaea\.meituan\.com\/push\/tooltips - reject
 
 [Script]
-美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com

@@ -3,7 +3,7 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.m.jd.com,extended-matching), (DOMAIN,storage.360buyimg.com,extended-matching)))),REJECT-NO-DROP
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.m.jd.com,extended-matching), (DOMAIN,storage.360buyimg.com,extended-matching), (DOMAIN,apk.360buyimg.com,extended-matching)))),REJECT-NO-DROP
 AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (DOMAIN,api.m.jd.com)),REJECT-NO-DROP
 DOMAIN,dsp-x.jd.com,REJECT-NO-DROP
 DOMAIN,janapi.jd.com,REJECT-NO-DROP
@@ -37,7 +37,7 @@ DOMAIN-SUFFIX,jddebug.com,广告拦截
 ^https?:\/\/apk\.360buyimg\.com\/.*XJI-Video-Pop - reject
 
 [Script]
-京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% api.m.jd.com, storage.360buyimg.com, apk.360buyimg.com

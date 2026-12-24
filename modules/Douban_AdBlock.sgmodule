@@ -1,9 +1,8 @@
 #!name=豆瓣去广告
-#!desc=豆瓣界面精简、电影推荐去广告、Map Local 静默首页横幅与遥测拦截
+#!desc=零脚本原生 jq 豆瓣界面精简与电影推荐去广告、Map Local 静默首页横幅与遥测拦截
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.douban.com,extended-matching), (DOMAIN,frodo.douban.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,amonsul.douban.com,广告拦截
 
 [URL Rewrite]
@@ -13,9 +12,9 @@ DOMAIN,amonsul.douban.com,广告拦截
 [Map Local]
 ^https?:\/\/frodo\.douban\.com\/api\/v2\/(home_ads|home_banner) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
-[Script]
-豆瓣_界面精简 = type=http-response,pattern=^https?:\/\/frodo\.douban\.com\/api\/v2\/users\/grid,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
-豆瓣_电影推荐去广 = type=http-response,pattern=^https?:\/\/frodo\.douban\.com\/api\/v2\/movie\/recommend,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+[Body Rewrite]
+http-response-jq ^https?:\/\/frodo\.douban\.com\/api\/v2\/users\/grid 'if type == "object" and (.items | type) == "array" then .items |= map(select(type == "object" and .id != "cps_page" and .title != "每日福利")) else . end'
+http-response-jq ^https?:\/\/frodo\.douban\.com\/api\/v2\/movie\/recommend 'if type == "object" and (.items | type) == "array" then .items |= map(select(type == "object" and .type != "ad")) else . end'
 
 [MITM]
 hostname = %APPEND% api.douban.com, frodo.douban.com
