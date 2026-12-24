@@ -9,7 +9,6 @@ DOMAIN,dsp-x.jd.com,REJECT-NO-DROP
 DOMAIN,janapi.jd.com,REJECT-NO-DROP
 DOMAIN,dns.jd.com,REJECT-NO-DROP
 IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
-DOMAIN,wl.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,h5speed.m.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,mars.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,dgstatic.jd.com,REJECT-NO-DROP,extended-matching
