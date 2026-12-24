@@ -15,7 +15,7 @@ DOMAIN,datahub.zhihu.com,广告拦截
 ^https?:\/\/m-cloud\.zhihu\.com\/api\/(personal\/log\/hit\/target|app\/monitor\/sampling\/sync|apm\/sampling\/get) - reject
 
 [Map Local]
-^https?:\/\/(api\.zhihu\.com\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|zst\/events\/[sp])|www\.zhihu\.com\/(sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion))) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/(api\.zhihu\.com\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|zst\/events\/[isp])|www\.zhihu\.com\/(sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion))) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.zhihu\.com\/root\/tab\/v2 'if type == "object" and (.tab_list | type) == "array" then .tab_list |= map(select(type == "object" and (.tab_type != "activity") and (.tab_type != "vip") and (.tab_type != "live") and (((.tab_type | type) != "string") or (.tab_type | startswith("section_local_") | not)))) else . end'

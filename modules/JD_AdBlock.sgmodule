@@ -10,7 +10,7 @@ DOMAIN,janapi.jd.com,REJECT-NO-DROP
 DOMAIN,dns.jd.com,REJECT-NO-DROP
 IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
 DOMAIN,h5speed.m.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,mars.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,mars.jd.com,广告拦截,extended-matching
 DOMAIN,dgstatic.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,saturn.jd.com,广告拦截
 DOMAIN,perf.m.jd.com,广告拦截

@@ -4,20 +4,19 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.dianping.com,extended-matching), (DOMAIN,feedguess.meituan.com,extended-matching), (DOMAIN,wmapi-mt.meituan.com,extended-matching), (DOMAIN,w-quic.meituan.net,extended-matching), (DOMAIN,ddplus.meituan.net,extended-matching), (DOMAIN,gaea.meituan.com,extended-matching)))),REJECT-NO-DROP
-DOMAIN,httpdns.meituan.com,REJECT-NO-DROP
-DOMAIN,httpdnsmultiapi.meituan.com,REJECT-NO-DROP
-DOMAIN,httpdnsmultiapivip.meituan.com,REJECT-NO-DROP
+DOMAIN,httpdns.meituan.com,REJECT-NO-DROP,extended-matching
+DOMAIN,httpdnsmultiapi.meituan.com,REJECT-NO-DROP,extended-matching
+DOMAIN,httpdnsmultiapivip.meituan.com,REJECT-NO-DROP,extended-matching
 IP-CIDR,103.37.152.97/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.37.152.224/32,REJECT-NO-DROP,no-resolve
 DOMAIN-SUFFIX,d.meituan.net,广告拦截,extended-matching
-DOMAIN,catfront.dianping.com,REJECT-NO-DROP,extended-matching
-DOMAIN,catdot.dianping.com,REJECT-NO-DROP,extended-matching
-DOMAIN,r.dianping.com,REJECT-NO-DROP,extended-matching
-DOMAIN,r1.dianping.com,REJECT-NO-DROP,extended-matching
-DOMAIN,lx0.meituan.com,REJECT-NO-DROP,extended-matching
+DOMAIN,catdot.dianping.com,广告拦截,extended-matching
+DOMAIN,r.dianping.com,广告拦截,extended-matching
+DOMAIN,r1.dianping.com,广告拦截,extended-matching
+DOMAIN,lx0.meituan.com,广告拦截,extended-matching
 DOMAIN,hlx.meituan.com,广告拦截,extended-matching
-DOMAIN,logan.sankuai.com,广告拦截
-DOMAIN,wreport1.meituan.net,广告拦截
+DOMAIN,logan.sankuai.com,广告拦截,extended-matching
+DOMAIN,wreport1.meituan.net,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/(loadsplashconfig|indexopsmodules) - reject
