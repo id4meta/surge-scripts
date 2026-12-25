@@ -3,7 +3,7 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,acs.m.taobao.com,extended-matching), (DOMAIN,guide-acs.m.taobao.com,extended-matching), (DOMAIN,trade-acs.m.taobao.com,extended-matching), (DOMAIN,market.m.taobao.com,extended-matching)))),REJECT-NO-DROP
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,acs.m.taobao.com,extended-matching), (DOMAIN,guide-acs.m.taobao.com,extended-matching), (DOMAIN,market.m.taobao.com,extended-matching)))),REJECT-NO-DROP
 AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (OR,((DOMAIN,guide-acs.m.taobao.com), (DOMAIN,acs.m.taobao.com), (IP-CIDR,203.119.204.0/24,no-resolve), (IP-CIDR,203.119.213.0/24,no-resolve), (IP-CIDR,59.82.113.0/24,no-resolve), (IP-CIDR,59.82.133.0/24,no-resolve)))),REJECT-NO-DROP
 DOMAIN,tbexpand.alicdn.com,REJECT-NO-DROP
 DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP
@@ -19,11 +19,11 @@ DOMAIN,agoo-report.m.taobao.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/market\.m\.taobao\.com\/app\/trip\/h5-crm-poplayer\/ - reject
-^https?:\/\/(acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(fliggy\.crm\.(screen\.(allresource|predict)|popresource)|trip\.activity\.querytmsresources|alimama\.splash|taobao\.splash|o2o\.ad\.gateway\.get)\/ - reject
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(fliggy\.crm\.(screen\.(allresource|predict)|popresource)|trip\.activity\.querytmsresources|alimama\.splash|taobao\.splash|o2o\.ad\.gateway\.get)\/ - reject
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.(content\.(interaction\.gateway\.(wangzhuan|live)|log\.live\.heartbeat\.report)|tblive\.content\.activity\.queryactivities|iliad\.event\.report\.batch)|iliad\.(usertask\.tasks\.liveroom\.entry|interact\.reward\.(gift\.guide\.minicard|fansclub\.status)))\/ - reject
 
 [Script]
 淘宝_视频页精简 = type=http-response,pattern=^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(cogman\.container\.(nologin|center\.login)|guge\.guangguang\.redpoint)\/,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% acs.m.taobao.com, guide-acs.m.taobao.com, trade-acs.m.taobao.com, market.m.taobao.com
+hostname = %APPEND% acs.m.taobao.com, guide-acs.m.taobao.com, market.m.taobao.com

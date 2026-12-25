@@ -82,7 +82,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         console.log(`[12306] skipped: ${e.message || e}`);
         $done({});
     }
-} else if (typeof $response === 'undefined' && (url.includes('c.pc.qq.com/') || url.includes('cgi.connect.qq.com/') || url.includes('pingtas.qq.com/') || /^(c\.pc|cgi\.connect|pingtas)\.qq\.com$/.test(reqHost))) {
+} else if (typeof $response === 'undefined' && (url.includes('c.pc.qq.com/') || url.includes('cgi.connect.qq.com/') || /^(c\.pc|cgi\.connect)\.qq\.com$/.test(reqHost))) {
     try {
         const qIdx = url.indexOf('?');
         let target = '';
@@ -101,7 +101,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                             v = dec;
                         } catch (e) { break; }
                     }
-                    if (/^https?:\/\//i.test(v) && !/^https?:\/\/(c\.pc|cgi\.connect|pingtas)\.qq\.com(\/|$)/i.test(v)) { target = v; break; }
+                    if (/^https?:\/\//i.test(v) && !/^https?:\/\/(c\.pc|cgi\.connect)\.qq\.com(\/|$)/i.test(v)) { target = v; break; }
                 }
             }
         }
@@ -355,51 +355,18 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         notified = true;
                         $notification.post('微信外链解锁', '点击用系统浏览器打开', targetUrl, { url: targetUrl });
                     }
-                    $done({ status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body });
+                    $done({
+                        status: 200,
+                        headers: {
+                            'Content-Type': 'text/html; charset=utf-8',
+                            'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+                        },
+                        body,
+                    });
                 };
-                if (typeof $httpClient !== 'undefined' && $httpClient?.get && /^https?:\/\//.test(targetUrl)) {
-                    try {
-                        $httpClient.get({
-                            url: targetUrl,
-                            headers: {
-                                'User-Agent': ($request && $request.headers && ($request.headers['User-Agent'] || $request.headers['user-agent']))
-                                    || 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-                                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                                'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
-                            },
-                            timeout: 5
-                        }, (error, response, data) => {
-                            try {
-                                const headers = response?.headers || {};
-                                const contentType = String(headers['Content-Type'] || headers['content-type'] || '');
-                                const isHtml = /text\/html/i.test(contentType)
-                                    || (!contentType && typeof data === 'string' && /<html|<!doctype/i.test(data));
-                                const isCfBlock = response?.status === 403 || response?.status === 503
-                                    || (typeof data === 'string' && /cf-browser-verification|Just a moment\.\.\./.test(data));
-                                if (!error && response && response.status >= 200 && response.status < 400
-                                    && typeof data === 'string' && data.length > 0 && data.length <= 2 * 1024 * 1024
-                                    && isHtml && !isCfBlock) {
-                                    let patchedHtml = data;
-                                    if (!/<base[\s>]/i.test(patchedHtml)) {
-                                        const baseTag = '<base href="' + escHtml(targetUrl) + '">';
-                                        patchedHtml = /<head[^>]*>/i.test(patchedHtml)
-                                            ? patchedHtml.replace(/<head[^>]*>/i, (m) => m + baseTag)
-                                            : baseTag + patchedHtml;
-                                    }
-                                    finish(patchedHtml);
-                                } else {
-                                    finish(fallbackHtml, true);
-                                }
-                            } catch (e) {
-                                finish(fallbackHtml, true);
-                            }
-                        });
-                    } catch (e) {
-                        finish(fallbackHtml, true);
-                    }
-                } else {
-                    finish(fallbackHtml, true);
-                }
+                // 硬拦截链接不通过 $httpClient.get 拉取第三方 HTML 回注 weixin110.qq.com 同源，
+                // 彻底消除同源 XSS 与本机/局域网 SSRF，直接展示安全中转页并推送系统浏览器通知。
+                finish(fallbackHtml, true);
             }
         }
     } catch (e) {
@@ -408,10 +375,10 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
 } else try {
     const rawBody = typeof $response.body === 'string' ? $response.body : '';
     const skipJsonParse = !rawBody || rawBody.length < 2
-        // 高频大体积信息流 JSON 快速短路（无命中特征时跳过 500KB–2MB JSON.parse，小红书等干净信息流耗时由 ~318ms 降至 <2ms）
+        // 高频大体积信息流 JSON 快速短路（排除 false/0/null/""/{}/[]，无广告特征时跳过 500KB–2MB JSON.parse，小红书干净信息流耗时由 ~260ms 降至 <5ms）
         || (/\/api\/sns\/v\d+\/(homefeed|localfeed)/.test(url) && !/\/homefeed\/categories/.test(url)
             && !/"is_ads"\s*:\s*(?!false\b|0(?![.\deE])|null\b|"")/.test(rawBody)
-            && !/"ads_info"\s*:\s*(?!false\b|0(?![.\deE])|null\b|"")/.test(rawBody))
+            && !/"ads_info"\s*:\s*(?!false\b|0(?![.\deE])|null\b|""|\{\s*\}|\[\s*\])/.test(rawBody))
         || ((url.includes('/v6/main/indexV8') || url.includes('/v6/page/dataList'))
             && !rawBody.includes('sponsorCard'))
         || (url.includes('/group/v2/recommend/homepage/')
@@ -574,7 +541,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         } else if (/\/api\/sns\/v\d+\/(homefeed|localfeed)/.test(url)) {
             if (Array.isArray(body.data)) {
                 const before = body.data.length;
-                body.data = body.data.filter(item => item && !item.is_ads && !item.ads_info);
+                const hasNonEmptyAdsInfo = v => Boolean(v && (typeof v !== 'object' || (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0)));
+                body.data = body.data.filter(item => item && !item.is_ads && !hasNonEmptyAdsInfo(item.ads_info));
                 if (body.data.length !== before) {
                     modified = true;
                     console.log(`[小红书] 已过滤信息流广告:${before - body.data.length}`);
