@@ -1,5 +1,5 @@
 #!name=知乎去广告
-#!desc=知乎信息流/回答/热榜/评论/通知去广告、顶部Tab精简(jq)、拉长热启动自动刷新至24h、Map Local 静默埋点与专属遥测拦截
+#!desc=知乎信息流/回答/热榜/评论/通知去广告、顶部Tab精简(jq)、拉长热启动自动刷新至24h(1440min)、关闭热启动开屏云控与Map Local空开屏、静默埋点与专属遥测拦截
 #!category=App 去广告
 
 [Rule]
@@ -13,10 +13,11 @@ DOMAIN,duga.zhihu.com,广告拦截
 DOMAIN,datahub.zhihu.com,广告拦截
 
 [URL Rewrite]
-^https?:\/\/api\.zhihu\.com\/(commercial_api\/|ad-style-service\/request|event-center\/recommend\/window|slytherin\/(scene\/coupon_countdown|scenes\/material|cmcc\/activities)|topseller\/shop\/|log_collect\/analysis) - reject
+^https?:\/\/api\.zhihu\.com\/(commercial_api\/(?!(?:real_time_)?launch_v2\/?(?:\?|$))|ad-style-service\/request|event-center\/recommend\/window|slytherin\/(scene\/coupon_countdown|scenes\/material|cmcc\/activities)|topseller\/shop\/|log_collect\/analysis) - reject
 ^https?:\/\/m-cloud\.zhihu\.com\/api\/(personal\/log\/hit\/target|app\/monitor\/sampling\/sync|apm\/sampling\/get) - reject
 
 [Map Local]
+^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:real_time_)?launch_v2\/?(?:\?|$) data-type=base64 data="eyJsYXVuY2giOiJ7XCJhZHNcIjpbXSxcImxhdW5jaF90aW1lb3V0XCI6MCxcInNob3dfdGltZVwiOjB9In0=" header="Content-Type: application/json" status-code=200
 ^https?:\/\/(api\.zhihu\.com\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|zst\/events\/[isp])|www\.zhihu\.com\/(sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion))) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
