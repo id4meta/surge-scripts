@@ -406,7 +406,25 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         $done({});
     }
 } else try {
-    const body = JSON.parse($response.body);
+    const rawBody = typeof $response.body === 'string' ? $response.body : '';
+    const skipJsonParse = !rawBody || rawBody.length < 2
+        // 高频大体积信息流 JSON 快速短路（无命中特征时跳过 500KB–2MB JSON.parse，小红书等干净信息流耗时由 ~318ms 降至 <2ms）
+        || (/\/api\/sns\/v\d+\/(homefeed|localfeed)/.test(url) && !/\/homefeed\/categories/.test(url)
+            && !/"is_ads"\s*:\s*(?!false\b|0(?![.\deE])|null\b|"")/.test(rawBody)
+            && !/"ads_info"\s*:\s*(?!false\b|0(?![.\deE])|null\b|"")/.test(rawBody))
+        || ((url.includes('/v6/main/indexV8') || url.includes('/v6/page/dataList'))
+            && !rawBody.includes('sponsorCard'))
+        || (url.includes('/group/v2/recommend/homepage/')
+            && !rawBody.includes('adDoubleFeedStyle') && !rawBody.includes('CPM_AD') && !rawBody.includes('"cpm"') && !rawBody.includes('adCard'))
+        || (url.includes('/mtapi/v6/home/feeds/tabs')
+            && !rawBody.includes('creative_ad_card_') && !rawBody.includes('waimai-ad-') && !rawBody.includes('platinum_rocks'))
+        || ((url.includes('gql-fed.reddit.com/') || reqHost.includes('gql-fed.reddit.com'))
+            && !rawBody.includes('adPayload') && !rawBody.includes('AdPost') && !rawBody.includes('PromotedPost')
+            && !rawBody.includes('AdMetadataCell') && !rawBody.includes('ELIGIBLE') && !rawBody.includes('commentsPageAds'));
+    if (skipJsonParse) {
+        $done({});
+    } else {
+    const body = JSON.parse(rawBody);
     if (!body || typeof body !== 'object') {
         $done({});
     } else {
@@ -1262,6 +1280,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         }
 
         $done(modified ? { body: JSON.stringify(body) } : {});
+    }
     }
 } catch (e) {
     console.log(`[app-adblock] skipped: ${e.message || e} (${url})`);
