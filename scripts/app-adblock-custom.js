@@ -115,7 +115,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         $done({});
     }
 } else if (typeof $response === 'undefined' && url.includes('/api/cloud/') && url.includes('config/all')) {
-    // 知乎云控防 304 缓存：未打标(_nr3)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
+    // 知乎云控防 304 缓存：未打标(_nr4)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
     try {
         let nextUrl = url;
         let urlChanged = false;
@@ -131,8 +131,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     const v = eq >= 0 ? pair.slice(eq + 1) : '';
                     let dec = v;
                     try { dec = decodeURIComponent(v); } catch (e) {}
-                    if (dec.endsWith('_nr3')) {
-                        const stripped = v.replace(/(?:_|%5[fF])nr3$/, '');
+                    if (dec.endsWith('_nr4')) {
+                        const stripped = v.replace(/(?:_|%5[fF])nr4$/, '');
                         out.push(`${k}=${stripped}`);
                         urlChanged = true;
                     } else if (v) {
@@ -151,7 +151,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (hk.toLowerCase() === 'if-none-match') {
                     const hv = String($request.headers[hk] || '');
                     if (!nextHeaders) nextHeaders = { ...$request.headers };
-                    if (hv.endsWith('_nr3')) nextHeaders[hk] = hv.slice(0, -4);
+                    if (hv.endsWith('_nr4')) nextHeaders[hk] = hv.slice(0, -4);
                     else delete nextHeaders[hk];
                 }
             }
@@ -447,9 +447,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         }
 
-        // 2. 知乎：禁热启动自动刷新 + 关闭云控 HTTPDNS（防 182.61.194.7 风暴与 IPv6 直连绕过 MITM；ETag 打 _nr3 标触发旧缓存重拉）
+        // 2. 知乎：拉长热启动自动刷新至 24h (86400s，防 32 位毫秒溢出) + 关闭云控 HTTPDNS（ETag 打 _nr4 标触发旧缓存重拉）
         else if (url.includes('/api/cloud/') && url.includes('config/all')) {
-            const HUGE_TIMER = 99999999;
+            const REFRESH_TIMER = 86400;
             if (Array.isArray(body?.data?.configs)) {
                 let refreshPatched = false;
                 let httpdnsPatched = false;
@@ -462,7 +462,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                 const sub = item.configValue[key];
                                 if (sub && typeof sub === 'object') {
                                     for (const k of Object.keys(sub)) {
-                                        if (sub[k] !== HUGE_TIMER) { sub[k] = HUGE_TIMER; refreshPatched = true; }
+                                        if (sub[k] !== REFRESH_TIMER) { sub[k] = REFRESH_TIMER; refreshPatched = true; }
                                     }
                                 }
                             }
@@ -479,23 +479,23 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         }
                     }
                 }
-                if (refreshPatched) { modified = true; console.log('[知乎] 已拉高云控热启动刷新阈值至 99999999'); }
+                if (refreshPatched) { modified = true; console.log('[知乎] 已拉高云控热启动刷新阈值至 86400 (24h)'); }
                 if (httpdnsPatched) { modified = true; console.log('[知乎] 已关闭云控 HTTPDNS 与 IPv6 调度'); }
             }
-            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr3')
+            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr4')
                 && (body.data.statusCode === 304 || (Array.isArray(body.data.configs) && body.data.configs.length > 0))) {
-                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr3';
+                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr4';
                 modified = true;
             }
         } else if ((url.includes('appcloud2.zhihu.com/') || reqHost.includes('appcloud2.zhihu.com')) && /\/v\d+\/config/.test(url)) {
-            const HUGE_TIMER = 99999999;
+            const REFRESH_TIMER = 86400;
             if (body?.config && typeof body.config === 'object') {
                 const cfg = body.config;
                 if (cfg.ios_feed_refresh_214_timer && typeof cfg.ios_feed_refresh_214_timer === 'object') {
                     const bumpNums = (obj) => {
                         for (const k of Object.keys(obj)) {
-                            if (typeof obj[k] === 'number' && obj[k] !== HUGE_TIMER) {
-                                obj[k] = HUGE_TIMER;
+                            if (typeof obj[k] === 'number' && obj[k] !== REFRESH_TIMER) {
+                                obj[k] = REFRESH_TIMER;
                                 modified = true;
                             } else if (obj[k] && typeof obj[k] === 'object') {
                                 bumpNums(obj[k]);
@@ -505,12 +505,12 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     bumpNums(cfg.ios_feed_refresh_214_timer);
                 }
                 for (const tk of ['feed_load_timer_threshhold_one', 'feed_load_timer_threshhold_two']) {
-                    if (tk in cfg && cfg[tk] !== HUGE_TIMER) {
-                        cfg[tk] = HUGE_TIMER;
+                    if (tk in cfg && cfg[tk] !== REFRESH_TIMER) {
+                        cfg[tk] = REFRESH_TIMER;
                         modified = true;
                     }
                 }
-                if (modified) console.log('[知乎] 已拉高 appcloud2 后台刷新计时阈值');
+                if (modified) console.log('[知乎] 已拉高 appcloud2 后台刷新计时阈值至 86400 (24h)');
             }
         }
 
