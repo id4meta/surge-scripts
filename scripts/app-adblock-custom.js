@@ -412,51 +412,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
     } else {
         let modified = false;
 
-        // 1. 豆瓣：去掉「我的」页里的「每日福利」
-        if (url.includes('/api/v2/users/grid')) {
-            if (Array.isArray(body.items)) {
-                const before = body.items.length;
-                body.items = body.items.filter(x => x && x.id !== 'cps_page' && x.title !== '每日福利');
-                if (body.items.length !== before) {
-                    modified = true;
-                    console.log('[豆瓣] 已移除每日福利');
-                }
-            }
-        }
-
-        // 豆瓣：电影推荐过滤广告占位卡片
-        else if (url.includes('/api/v2/movie/recommend')) {
-            if (Array.isArray(body.items)) {
-                const before = body.items.length;
-                body.items = body.items.filter(item => item && item.type !== "ad");
-                if (body.items.length !== before) {
-                    modified = true;
-                    console.log('[豆瓣] 已过滤电影推荐广告');
-                }
-            }
-        }
-
-        // 微信公众号：去广告
-        else if (url.includes('/mp/getappmsgad')) {
-            if (Array.isArray(body.advertisement_info) && body.advertisement_info.length > 0) {
-                body.advertisement_info = [];
-                modified = true;
-            }
-            if ('advertisement_num' in body && body.advertisement_num !== 0) {
-                body.advertisement_num = 0;
-                modified = true;
-            }
-            for (const key of ['cpc_ad_info', 'insert_ad_info']) {
-                if (Array.isArray(body[key]) && body[key].length > 0) {
-                    body[key] = [];
-                    modified = true;
-                }
-            }
-            if (modified) console.log('[微信] 公众号广告已清空');
-        }
-
-        // 2. 酷安：纯去广告（开屏 / 信息流 / 帖子详情 / 评论区）
-        else if (url.includes('/v6/main/init')) {
+        // 1. 酷安：纯去广告（开屏 / 信息流；帖子详情与评论区已迁至原生 Body Rewrite）
+        if (url.includes('/v6/main/init')) {
             if (Array.isArray(body.data)) {
                 for (const item of body.data) {
                     if (item && item.entityId === 6390 && item.extraDataArr && typeof item.extraDataArr === 'object') {
@@ -488,39 +445,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     console.log(`[酷安] 已过滤信息流广告:${before - body.data.length}`);
                 }
             }
-        } else if (url.includes('/v6/feed/detail')) {
-            if (body.data && body.data.detailSponsorCard) {
-                body.data.detailSponsorCard = null;
-                modified = true;
-                console.log('[酷安] 已移除帖子详情底部推广卡');
-            }
-        } else if (url.includes('/v6/feed/replyList')) {
-            if (Array.isArray(body.data)) {
-                const before = body.data.length;
-                body.data = body.data.filter(item => item && item.entityTemplate !== 'feedDetailReplySponsorCard');
-                if (body.data.length !== before) {
-                    modified = true;
-                    console.log(`[酷安] 已过滤评论区广告:${before - body.data.length}`);
-                }
-            }
         }
 
-        // 3. 知乎：精简首页顶部多余 Tab（活动 / 会员 / 直播 / 同城）
-        else if (url.includes('/root/tab/v2')) {
-            if (Array.isArray(body.tab_list)) {
-                const dropTabs = ['activity', 'vip', 'live'];
-                const before = body.tab_list.length;
-                body.tab_list = body.tab_list.filter(
-                    t => t && !dropTabs.includes(t.tab_type) && !(t.tab_type && t.tab_type.startsWith('section_local_'))
-                );
-                if (body.tab_list.length !== before) {
-                    modified = true;
-                    console.log(`[知乎] 已精简顶部Tab:${before - body.tab_list.length}`);
-                }
-            }
-        }
-
-        // 知乎_禁热启动自动刷新 + 关闭云控 HTTPDNS（防 182.61.194.7 风暴与 IPv6 直连绕过 MITM；ETag 打 _nr3 标触发旧缓存重拉）
+        // 2. 知乎：禁热启动自动刷新 + 关闭云控 HTTPDNS（防 182.61.194.7 风暴与 IPv6 直连绕过 MITM；ETag 打 _nr3 标触发旧缓存重拉）
         else if (url.includes('/api/cloud/') && url.includes('config/all')) {
             const HUGE_TIMER = 99999999;
             if (Array.isArray(body?.data?.configs)) {
@@ -704,17 +631,6 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     modified = true;
                     console.log('[Reddit] 已清空评论页广告');
                 }
-            }
-        }
-
-
-        // 7. NGA：清空首页活动弹窗（返回合法 code:0 空数组，避免 reject 触发「服务器数据异常！」）
-        else if (url.includes('__lib=nga_index&__act=get_event_app')) {
-            if (body.code !== 0 || !Array.isArray(body.result) || body.result.length > 0) {
-                body.code = 0;
-                body.result = [];
-                modified = true;
-                console.log('[NGA] 已清空首页活动弹窗');
             }
         }
 
@@ -1103,35 +1019,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         }
 
 
-        // 11. 粉笔：清空开屏与弹窗列表（返回合法 code:1 空数组主动覆盖本地开屏缓存，不留首页横幅白框）
-        else if (url.includes('/app/iphone/position_resource/get_banners')) {
-            if (body && body.data && body.data.payload) {
-                let cleared = 0;
-                if (Array.isArray(body.data.payload.items) && body.data.payload.items.length > 0) {
-                    cleared += body.data.payload.items.length;
-                    body.data.payload.items = [];
-                }
-                if (body.data.payload.popupInfo) {
-                    cleared++;
-                    body.data.payload.popupInfo = null;
-                }
-                if (cleared > 0) {
-                    modified = true;
-                    console.log(`[粉笔] 已清空开屏/弹窗素材:${cleared}`);
-                }
-            }
-        }
-
-        // 什么值得买：开屏广告（兼容直连 IP）
-        else if ((url.includes('smzdm.com') || reqHost.includes('smzdm.com')) && url.includes('/util/loading')) {
-            if (Array.isArray(body?.data) && body.data.length > 0) {
-                body.data = [];
-                modified = true;
-                console.log('[值得买] 已清空开屏广告');
-            }
-        }
-
-        // 什么值得买：首页全屏弹窗与悬浮球（兼容直连 IP）
+        // 什么值得买：首页全屏弹窗与悬浮球（兼容直连 IP；开屏与粉笔已迁至原生 Body Rewrite）
         else if ((url.includes('smzdm.com') || reqHost.includes('smzdm.com')) && url.includes('/util/update')) {
             if (body?.data && typeof body.data === 'object') {
                 let changed = false;
