@@ -132,7 +132,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     let dec = v;
                     try { dec = decodeURIComponent(v); } catch (e) {}
                     if (dec.endsWith('_nr6')) {
-                        const stripped = v.replace(/(?:_|%5[fF])nr5$/, '');
+                        const stripped = v.replace(/(?:_|%5[fF])nr6$/, '');
                         out.push(`${k}=${stripped}`);
                         urlChanged = true;
                     } else if (v) {
