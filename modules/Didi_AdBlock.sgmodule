@@ -3,6 +3,7 @@
 #!category=App 去广告
 
 [Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,mapi.xiaojukeji.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,raven.xiaojukeji.com,广告拦截
 DOMAIN,tracker.didistatic.com,广告拦截
 DOMAIN,manhattan-market.xiaojukeji.com,广告拦截

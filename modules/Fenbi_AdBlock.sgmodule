@@ -3,6 +3,7 @@
 #!category=App 去广告
 
 [Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,keapi.fenbi.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,quicktracking-api.fenbi.com,广告拦截
 DOMAIN,algo.fenbi.com,广告拦截
 

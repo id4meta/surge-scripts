@@ -3,7 +3,7 @@
 #!category=App 去广告
 
 [Body Rewrite]
-http-response-jq ^https?:\/\/(ngabbs\.com|bbs\.nga\.cn)\/nuke\.php\?.*__lib=nga_index&__act=get_event_app 'if type == "object" then (.code = 0 | .result = []) else . end'
+http-response-jq ^https?:\/\/(ngabbs\.com|bbs\.nga\.cn)\/nuke\.php\?(?:[^#]*&)?__lib=nga_index&__act=get_event_app(?:&|$) 'if type == "object" then (.code = 0 | .result = []) else . end'
 
 [MITM]
 hostname = %APPEND% ngabbs.com, bbs.nga.cn

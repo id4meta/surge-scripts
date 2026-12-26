@@ -4,7 +4,7 @@
 
 ## 功能增强模块
 
-| 模块名称 | 文件 | 订阅链接（推送至 `id4meta/surge-scripts` 后可用） |
+| 模块名称 | 文件 | 订阅链接 |
 | :--- | :--- | :--- |
 | 微信外部链接解锁 | `modules/WeChat_Link_Unlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/WeChat_Link_Unlock.sgmodule` |
 | QQ 外部链接解锁 | `modules/QQ_Link_Unlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/QQ_Link_Unlock.sgmodule` |
@@ -12,7 +12,7 @@
 
 ## App 独立去广告模块（30 个）
 
-| App / 模块名称 | 文件 | 订阅链接（推送至 `id4meta/surge-scripts` 后可用） |
+| App / 模块名称 | 文件 | 订阅链接 |
 | :--- | :--- | :--- |
 | 高德地图去广告 | `modules/Amap_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Amap_AdBlock.sgmodule` |
 | 知乎去广告 | `modules/Zhihu_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Zhihu_AdBlock.sgmodule` |

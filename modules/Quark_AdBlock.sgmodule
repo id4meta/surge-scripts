@@ -3,6 +3,7 @@
 #!category=App 去广告
 
 [Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,open-cms-api.quark.cn,extended-matching), (DOMAIN,stars.shuqireader.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,applog-perf.lc.quark.cn,广告拦截
 DOMAIN,unpm-upaas.quark.cn,广告拦截
 DOMAIN,coral2.quark.cn,广告拦截

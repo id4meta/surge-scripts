@@ -1,5 +1,5 @@
 /**
- * 统一多 App 去广告与界面精简脚本（12306 / QQ外链 / 豆瓣 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / NGA / 高德 / 滴滴 / 粉笔 / 微信 / 京东 / 淘宝 / 拼多多 / 夸克 / 值得买）
+ * 统一多 App 去广告与界面精简脚本（12306 / QQ外链 / 酷安 / 知乎 / 小红书 / 美团 / Reddit / 高德 / 滴滴 / 微信 / 京东 / 淘宝 / 拼多多 / 夸克 / 值得买）
  * 托管仓库：id4meta/surge-scripts/scripts/app-adblock-custom.js
  * 说明：部分 App（如小红书）直连 IP 时 $request.url 为 https://<IP>/path，不含域名，
  * 因此统一按接口路径或 Host 头匹配，域名边界由 Surge [Script] pattern 负责约束。
@@ -151,7 +151,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (hk.toLowerCase() === 'if-none-match') {
                     const hv = String($request.headers[hk] || '');
                     if (!nextHeaders) nextHeaders = { ...$request.headers };
-                    if (hv.endsWith('_nr7')) nextHeaders[hk] = hv.slice(0, -4);
+                    const m = hv.match(/^(.*)_nr7("?)$/);
+                    if (m) nextHeaders[hk] = m[1] + m[2];
                     else delete nextHeaders[hk];
                 }
             }
@@ -500,7 +501,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (preloadPatched) { modified = true; console.log('[知乎] 已关闭云控视频/图文/RN预加载以降低内存占用'); }
             }
             if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr7')
-                && (body.data.statusCode === 304 || (Array.isArray(body.data.configs) && body.data.configs.length > 0))) {
+                && Array.isArray(body.data.configs) && body.data.configs.length > 0) {
                 body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr7';
                 modified = true;
             }
@@ -565,13 +566,6 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     modified = true;
                     console.log(`[小红书] 已过滤信息流广告:${before - body.data.length}`);
                 }
-            }
-        } else if (/\/api\/sns\/v\d+\/system_service\/splash_config/.test(url)) {
-            if (body.data && ((Array.isArray(body.data.ads_groups) && body.data.ads_groups.length > 0) || (Array.isArray(body.data.bidding_ads) && body.data.bidding_ads.length > 0))) {
-                body.data.ads_groups = [];
-                body.data.bidding_ads = [];
-                modified = true;
-                console.log('[小红书] 已清空开屏广告配置');
             }
         }
 
@@ -1146,11 +1140,11 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         // 夸克_去广告弹窗（兼容直连 IP）
         else if ((url.includes('quark.cn') || reqHost.includes('quark.cn')) && url.includes('/open-cms?')) {
             if (body?.result && typeof body.result === 'object' && !Array.isArray(body.result)) {
-                const adKeyRe = /(ad|splash|popup|pop_|banner|float|retain|welfare|lottery|activity|novel|book_ad|promo|recommend_ad|vip_pop|guide_pop)/i;
+                const adKeyRe = /(?:^|_)ad(?:s|_|$)|(?:splash|popup|pop_|banner|float|retain|welfare|lottery|activity|novel|book_ad|promo|recommend_ad|vip_pop|guide_pop)/i;
                 const coreKeyRe = /(play|share|transfer|upload|download|file|drive|cloud|player|video|audio|subtitle|speed|quality)/i;
                 for (const key of Object.keys(body.result)) {
                     if (!adKeyRe.test(key)) continue;
-                    if (coreKeyRe.test(key) && !/(ad|splash|popup|pop_|banner|float|promo)/i.test(key)) continue;
+                    if (coreKeyRe.test(key) && !/(?:^|_)ad(?:s|_|$)|(?:splash|popup|pop_|banner|float|promo)/i.test(key)) continue;
                     delete body.result[key];
                     modified = true;
                 }

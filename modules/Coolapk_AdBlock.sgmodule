@@ -2,6 +2,9 @@
 #!desc=酷安首页/动态去广告及详情/回复列表原生 jq 去广告
 #!category=App 去广告
 
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.coolapk.com,extended-matching)),REJECT-NO-DROP
+
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.coolapk\.com\/v6\/feed\/detail 'if type == "object" and (.data | type) == "object" and (.data | has("detailSponsorCard")) then .data.detailSponsorCard = null else . end'
 http-response-jq ^https?:\/\/api\.coolapk\.com\/v6\/feed\/replyList 'if type == "object" and (.data | type) == "array" then .data |= map(select(type == "object" and .entityTemplate != "feedDetailReplySponsorCard")) else . end'
