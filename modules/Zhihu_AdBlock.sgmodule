@@ -14,12 +14,13 @@ DOMAIN,datahub.zhihu.com,广告拦截
 
 [URL Rewrite]
 ^https?:\/\/api\.zhihu\.com\/(commercial_api\/(?!(?:real_time_)?launch_v2\/?(?:\?|$))|ad-style-service\/request|event-center\/recommend\/window|slytherin\/(scene\/coupon_countdown|scenes\/material|cmcc\/activities)|topseller\/shop\/|log_collect\/analysis) - reject
-^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?(?=(?:[^#]*&)?action=pull(?:&|$))(?=(?:[^#]*&)?refresh_scene=1(?:&|$))(?=(?:[^#]*&)?start_type=warm(?:&|$)) - reject
 ^https?:\/\/m-cloud\.zhihu\.com\/api\/(personal\/log\/hit\/target|app\/monitor\/sampling\/sync|apm\/sampling\/get) - reject
 
 [Map Local]
 ^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:real_time_)?launch_v2\/?(?:\?|$) data-type=base64 data="eyJsYXVuY2giOiJ7XCJhZHNcIjpbXSxcImxhdW5jaF90aW1lb3V0XCI6MCxcInNob3dfdGltZVwiOjB9In0=" header="Content-Type: application/json" status-code=200
 ^https?:\/\/(api\.zhihu\.com\/(metrics\/report|search\/preset_words_report|content-promotion\/super-coupon\/remind|zst\/events\/[isp])|www\.zhihu\.com\/(sc-profiler|api\/v4\/(community-ad\/article\/\d+\/recommend-reading-ad|creator\/people\/[^\/]+\/promotion))) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+
+^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?(?=(?:[^#]*&)?action=pull(?:&|$))(?=(?:[^#]*&)?refresh_scene=1(?:&|$))(?=(?:[^#]*&)?start_type=warm(?:&|$)) data-type=text data="{\"data\":[],\"dataV1\":[],\"paging\":{\"is_end\":false,\"is_start\":true,\"next\":\"\",\"previous\":\"\"},\"fresh_text\":\"\"}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.zhihu\.com\/root\/tab\/v2 'if type == "object" and (.tab_list | type) == "array" then .tab_list |= map(select(type == "object" and (.tab_type != "activity") and (.tab_type != "vip") and (.tab_type != "live") and (((.tab_type | type) != "string") or (.tab_type | startswith("section_local_") | not)))) else . end'
