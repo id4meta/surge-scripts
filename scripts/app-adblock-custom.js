@@ -533,7 +533,11 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         modified = true;
                     }
                 }
-                if (modified) console.log('[知乎] 已更新 appcloud2 刷新阈值(1440min)与开屏广告开关(launchad=0)');
+                if (cfg.ios_feed_refresh_214_timer && typeof cfg.ios_feed_refresh_214_timer === 'object' && Object.keys(cfg.ios_feed_refresh_214_timer).length > 0) {
+                    cfg.ios_feed_refresh_214_timer = {};
+                    modified = true;
+                }
+                if (modified) console.log('[知乎] 已更新 appcloud2 刷新阈值(1440min)、开屏广告开关(launchad=0)与 ios_feed_refresh_214_timer(清空)');
             }
         }
 
