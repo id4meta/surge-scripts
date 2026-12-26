@@ -115,7 +115,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         $done({});
     }
 } else if (typeof $response === 'undefined' && url.includes('/api/cloud/') && url.includes('config/all')) {
-    // 知乎云控防 304 缓存：未打标(_nr7)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
+    // 知乎云控防 304 缓存：未打标(_nr8)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
     try {
         let nextUrl = url;
         let urlChanged = false;
@@ -131,7 +131,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     const v = eq >= 0 ? pair.slice(eq + 1) : '';
                     let dec = v;
                     try { dec = decodeURIComponent(v); } catch (e) {}
-                    if (dec.endsWith('_nr7')) {
+                    if (dec.endsWith('_nr8')) {
                         const stripped = v.replace(/(?:_|%5[fF])nr7$/, '');
                         out.push(`${k}=${stripped}`);
                         urlChanged = true;
@@ -151,7 +151,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (hk.toLowerCase() === 'if-none-match') {
                     const hv = String($request.headers[hk] || '');
                     if (!nextHeaders) nextHeaders = { ...$request.headers };
-                    const m = hv.match(/^(.*)_nr7("?)$/);
+                    const m = hv.match(/^(.*)_nr8("?)$/);
                     if (m) nextHeaders[hk] = m[1] + m[2];
                     else delete nextHeaders[hk];
                 }
@@ -449,9 +449,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         }
 
-        // 2. 知乎：禁用热启动自动刷新（官方哨兵值 -1）+ 关闭热启动开屏云控 + 关闭云控 HTTPDNS（ETag 打 _nr7 标触发旧缓存重拉）
+        // 2. 知乎：拉长热启动自动刷新至 1440min+ 关闭热启动开屏云控 + 关闭云控 HTTPDNS（ETag 打 _nr8 标触发旧缓存重拉）
         else if (url.includes('/api/cloud/') && url.includes('config/all')) {
-            const REFRESH_DISABLED = -1; // 知乎官方禁用哨兵值
+            const REFRESH_MINUTES = 1440; // 24h 正数阈值，避免 -1 落回客户端 30 分钟默认兜底
             const LAUNCH_AFTER_TIME = 28800; // 秒制=8h、分钟制=20d，两种单位转 ms 均不溢出 32 位整型
             if (Array.isArray(body?.data?.configs)) {
                 let refreshPatched = false;
@@ -467,11 +467,14 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                 const sub = item.configValue[key];
                                 if (sub && typeof sub === 'object') {
                                     for (const k of Object.keys(sub)) {
-                                        if (sub[k] !== REFRESH_DISABLED) { sub[k] = REFRESH_DISABLED; refreshPatched = true; }
+                                        if (sub[k] !== REFRESH_MINUTES) { sub[k] = REFRESH_MINUTES; refreshPatched = true; }
                                     }
                                 }
                             }
                         }
+                    } else if (item.configKey === 'feed_load_timer_threshhold_one' || item.configKey === 'feed_load_timer_threshhold_two') {
+                        if (item.status !== true) { item.status = true; refreshPatched = true; }
+                        if (item.configValue !== REFRESH_MINUTES) { item.configValue = REFRESH_MINUTES; refreshPatched = true; }
                     } else if (item.configKey === 'iOS_launchStart_config') {
                         if (item.configValue && typeof item.configValue === 'object' && item.configValue.afterTime !== LAUNCH_AFTER_TIME) {
                             item.configValue.afterTime = LAUNCH_AFTER_TIME;
@@ -495,14 +498,14 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         if (item.status !== false) { item.status = false; preloadPatched = true; }
                     }
                 }
-                if (refreshPatched) { modified = true; console.log('[知乎] 已禁用云控热启动自动刷新 (topstory_in_fu_AutoRefresh = -1)'); }
+                if (refreshPatched) { modified = true; console.log('[知乎] 已拉长云控热启动自动刷新阈值至 1440min (topstory_in_fu_AutoRefresh/feed_load_timer_threshhold)'); }
                 if (launchPatched) { modified = true; console.log('[知乎] 已关闭云控热启动开屏与预载广告开关'); }
                 if (httpdnsPatched) { modified = true; console.log('[知乎] 已关闭云控 HTTPDNS 与 IPv6 调度'); }
                 if (preloadPatched) { modified = true; console.log('[知乎] 已关闭云控视频/图文/RN预加载以降低内存占用'); }
             }
-            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr7')
+            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr8')
                 && Array.isArray(body.data.configs) && body.data.configs.length > 0) {
-                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr7';
+                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr8';
                 modified = true;
             }
         } else if ((url.includes('appcloud2.zhihu.com/') || reqHost.includes('appcloud2.zhihu.com')) && /\/v\d+\/config/.test(url)) {
@@ -533,11 +536,13 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         modified = true;
                     }
                 }
-                if (cfg.ios_feed_refresh_214_timer && typeof cfg.ios_feed_refresh_214_timer === 'object' && Object.keys(cfg.ios_feed_refresh_214_timer).length > 0) {
-                    cfg.ios_feed_refresh_214_timer = {};
+                const timer214 = cfg.ios_feed_refresh_214_timer;
+                const timer214Ok = timer214 && typeof timer214 === 'object' && Object.keys(timer214).length === 1 && timer214['604800'] === 0;
+                if ('ios_feed_refresh_214_timer' in cfg && !timer214Ok) {
+                    cfg.ios_feed_refresh_214_timer = { '604800': 0 };
                     modified = true;
                 }
-                if (modified) console.log('[知乎] 已更新 appcloud2 刷新阈值(1440min)、开屏广告开关(launchad=0)与 ios_feed_refresh_214_timer(清空)');
+                if (modified) console.log('[知乎] 已更新 appcloud2 刷新阈值(1440min)、开屏广告开关(launchad=0)与 ios_feed_refresh_214_timer(604800)');
             }
         }
 
