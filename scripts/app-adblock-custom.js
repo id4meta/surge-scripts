@@ -115,7 +115,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         $done({});
     }
 } else if (typeof $response === 'undefined' && url.includes('/api/cloud/') && url.includes('config/all')) {
-    // 知乎云控防 304 缓存：未打标(_nr6)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
+    // 知乎云控防 304 缓存：未打标(_nr7)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
     try {
         let nextUrl = url;
         let urlChanged = false;
@@ -131,8 +131,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     const v = eq >= 0 ? pair.slice(eq + 1) : '';
                     let dec = v;
                     try { dec = decodeURIComponent(v); } catch (e) {}
-                    if (dec.endsWith('_nr6')) {
-                        const stripped = v.replace(/(?:_|%5[fF])nr6$/, '');
+                    if (dec.endsWith('_nr7')) {
+                        const stripped = v.replace(/(?:_|%5[fF])nr7$/, '');
                         out.push(`${k}=${stripped}`);
                         urlChanged = true;
                     } else if (v) {
@@ -151,7 +151,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (hk.toLowerCase() === 'if-none-match') {
                     const hv = String($request.headers[hk] || '');
                     if (!nextHeaders) nextHeaders = { ...$request.headers };
-                    if (hv.endsWith('_nr6')) nextHeaders[hk] = hv.slice(0, -4);
+                    if (hv.endsWith('_nr7')) nextHeaders[hk] = hv.slice(0, -4);
                     else delete nextHeaders[hk];
                 }
             }
@@ -448,7 +448,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         }
 
-        // 2. 知乎：禁用热启动自动刷新（官方哨兵值 -1）+ 关闭热启动开屏云控 + 关闭云控 HTTPDNS（ETag 打 _nr6 标触发旧缓存重拉）
+        // 2. 知乎：禁用热启动自动刷新（官方哨兵值 -1）+ 关闭热启动开屏云控 + 关闭云控 HTTPDNS（ETag 打 _nr7 标触发旧缓存重拉）
         else if (url.includes('/api/cloud/') && url.includes('config/all')) {
             const REFRESH_DISABLED = -1; // 知乎官方禁用哨兵值
             const LAUNCH_AFTER_TIME = 28800; // 秒制=8h、分钟制=20d，两种单位转 ms 均不溢出 32 位整型
@@ -456,6 +456,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 let refreshPatched = false;
                 let launchPatched = false;
                 let httpdnsPatched = false;
+                let preloadPatched = false;
                 for (const item of body.data.configs) {
                     if (!item || typeof item !== 'object') continue;
                     if (item.configKey === 'topstory_in_fu_AutoRefresh') {
@@ -489,15 +490,18 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                             if ('ipv6Enabled' in cv && cv.ipv6Enabled !== 0) { cv.ipv6Enabled = 0; httpdnsPatched = true; }
                             if (Array.isArray(cv.whiteHosts) && cv.whiteHosts.length > 0) { cv.whiteHosts = []; httpdnsPatched = true; }
                         }
+                    } else if (['is_enable_video_preload', 'is_enable_follow_video_preload', 'sc_video_preload_enable', 'videoentity_preload', 'ad_optimize_Preload', 'home_story_rn_preload', 'is_search_preload_rn', 'shortpin_preload', 'mix_short_card_preload', 'answer_preload', 'question_preload', 'article_preload'].includes(item.configKey)) {
+                        if (item.status !== false) { item.status = false; preloadPatched = true; }
                     }
                 }
                 if (refreshPatched) { modified = true; console.log('[知乎] 已禁用云控热启动自动刷新 (topstory_in_fu_AutoRefresh = -1)'); }
                 if (launchPatched) { modified = true; console.log('[知乎] 已关闭云控热启动开屏与预载广告开关'); }
                 if (httpdnsPatched) { modified = true; console.log('[知乎] 已关闭云控 HTTPDNS 与 IPv6 调度'); }
+                if (preloadPatched) { modified = true; console.log('[知乎] 已关闭云控视频/图文/RN预加载以降低内存占用'); }
             }
-            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr6')
+            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr7')
                 && (body.data.statusCode === 304 || (Array.isArray(body.data.configs) && body.data.configs.length > 0))) {
-                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr6';
+                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr7';
                 modified = true;
             }
         } else if ((url.includes('appcloud2.zhihu.com/') || reqHost.includes('appcloud2.zhihu.com')) && /\/v\d+\/config/.test(url)) {
@@ -513,6 +517,18 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 for (const ak of ['launchad', 'adpreloa', 'wait_ad']) {
                     if (ak in cfg && cfg[ak] !== 0) {
                         cfg[ak] = 0;
+                        modified = true;
+                    }
+                }
+                for (const pk of ['videoentity_preload', 'video_appcloud_preload', 'video_ABTest_preload', 'answer_preload', 'question_preload', 'article_preload', 'shortpin_preload']) {
+                    if (pk in cfg && cfg[pk] !== false) {
+                        cfg[pk] = false;
+                        modified = true;
+                    }
+                }
+                for (const pk of ['video_entity_html_preload_switch', 'book_preload']) {
+                    if (pk in cfg && cfg[pk] !== 0) {
+                        cfg[pk] = 0;
                         modified = true;
                     }
                 }
