@@ -2,13 +2,10 @@
 
 将本仓库的 `modules/` 目录推送至 `id4meta/surge-scripts` 的 `main` 分支后，可在 Surge iOS / iPadOS 的「模块 -> 安装新模块」中直接粘贴下方 Raw 链接订阅。
 
-> **安全提醒**：`local_only/WeatherKit.sgmodule` 包含你的自建 Workers 真实 `X-Proxy-Auth` 鉴权头，**请勿推送至公开 GitHub 仓库**，建议直接本地导入（或放入私有仓库）。
-
 ## 功能增强模块
 
 | 模块名称 | 文件 | 订阅链接（推送至 `id4meta/surge-scripts` 后可用） |
 | :--- | :--- | :--- |
-| WeatherKit 自建重写 | `local_only/WeatherKit.sgmodule` | **仅本地导入**（含私密 `X-Proxy-Auth`） |
 | 微信外部链接解锁 | `modules/WeChat_Link_Unlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/WeChat_Link_Unlock.sgmodule` |
 | QQ 外部链接解锁 | `modules/QQ_Link_Unlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/QQ_Link_Unlock.sgmodule` |
 | Google & Bing 国际版重定向 | `modules/Google_Bing_Redirect.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Google_Bing_Redirect.sgmodule` |
