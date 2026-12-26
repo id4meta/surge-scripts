@@ -4,9 +4,9 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,mp.weixin.qq.com,extended-matching)),REJECT-NO-DROP
-DOMAIN,apd-pcdnwxlogin.teg.tencent-cloud.net,REJECT-NO-DROP
+DOMAIN,apd-pcdnwxlogin.teg.tencent-cloud.net,REJECT-NO-DROP,extended-matching
 DOMAIN,log.wechatpay.cn,广告拦截,extended-matching
-DOMAIN,wetelemetry.weixin.qq.com,广告拦截
+DOMAIN,wetelemetry.weixin.qq.com,广告拦截,extended-matching
 DOMAIN,log.weixin.qq.com,广告拦截,extended-matching
 
 [Body Rewrite]

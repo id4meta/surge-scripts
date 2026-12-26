@@ -3,8 +3,8 @@
 #!category=App 去广告
 
 [Rule]
-DOMAIN,ubt2.fanli.com,广告拦截
-DOMAIN,ubt4.fanli.com,广告拦截
+DOMAIN,ubt2.fanli.com,广告拦截,extended-matching
+DOMAIN,ubt4.fanli.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/gw\.fanli\.com\/app\/v1\/(resource\/promotion|upload\/appinfo|apple\/ad)\.htm - reject

@@ -3,7 +3,7 @@
 #!category=App 去广告
 
 [Rule]
-DOMAIN,ad.12306.cn,DIRECT
+DOMAIN,ad.12306.cn,DIRECT,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/ad\.12306\.cn\/(res\/adfiles|ad\/mon)\/ - reject

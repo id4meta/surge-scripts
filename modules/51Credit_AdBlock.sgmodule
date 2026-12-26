@@ -3,7 +3,7 @@
 #!category=App 去广告
 
 [Rule]
-DOMAIN,report.51credit.com,广告拦截
+DOMAIN,report.51credit.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/api\.51credit\.com\/app\/popup\/appPopup - reject

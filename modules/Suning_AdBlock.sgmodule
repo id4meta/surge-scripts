@@ -3,9 +3,9 @@
 #!category=App 去广告
 
 [Rule]
-DOMAIN,click.suning.cn,广告拦截
-DOMAIN,apm.suning.cn,广告拦截
-DOMAIN,adexc.suning.com,广告拦截
+DOMAIN,click.suning.cn,广告拦截,extended-matching
+DOMAIN,apm.suning.cn,广告拦截,extended-matching
+DOMAIN,adexc.suning.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/mpcs\.suning\.com\/mpcs\/dm\/getDmInfo - reject

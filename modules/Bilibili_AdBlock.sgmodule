@@ -4,8 +4,8 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,app.bilibili.com,extended-matching)),REJECT-NO-DROP
-DOMAIN,cm.bilibili.com,REJECT-NO-DROP
-DOMAIN,live-trace.bilibili.com,广告拦截
+DOMAIN,cm.bilibili.com,REJECT-NO-DROP,extended-matching
+DOMAIN,live-trace.bilibili.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/app\.bilibili\.com\/x\/v2\/splash\/brand\/list - reject

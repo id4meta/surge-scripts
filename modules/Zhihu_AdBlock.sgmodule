@@ -8,9 +8,9 @@ DOMAIN,appcloud2.in.zhihu.com,REJECT-NO-DROP,extended-matching
 DOMAIN,httpdns.zhihu.com,REJECT-NO-DROP,extended-matching
 IP-CIDR,103.41.167.237/32,REJECT-NO-DROP,no-resolve
 IP-CIDR6,240c:409f:1000::4:0:a5/128,REJECT-NO-DROP,no-resolve
-DOMAIN,apm.zhihu.com,广告拦截
-DOMAIN,duga.zhihu.com,广告拦截
-DOMAIN,datahub.zhihu.com,广告拦截
+DOMAIN,apm.zhihu.com,广告拦截,extended-matching
+DOMAIN,duga.zhihu.com,广告拦截,extended-matching
+DOMAIN,datahub.zhihu.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/api\.zhihu\.com\/(commercial_api\/(?!(?:real_time_)?launch_v2\/?(?:\?|$))|ad-style-service\/request|event-center\/recommend\/window|slytherin\/(scene\/coupon_countdown|scenes\/material|cmcc\/activities)|topseller\/shop\/|log_collect\/analysis) - reject

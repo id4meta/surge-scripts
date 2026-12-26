@@ -5,27 +5,27 @@
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.m.jd.com,extended-matching), (DOMAIN,apk.360buyimg.com,extended-matching)))),REJECT-NO-DROP
 AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (DOMAIN,api.m.jd.com)),REJECT-NO-DROP
-DOMAIN,dsp-x.jd.com,REJECT-NO-DROP
-DOMAIN,janapi.jd.com,REJECT-NO-DROP
-DOMAIN,dns.jd.com,REJECT-NO-DROP
+DOMAIN,dsp-x.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,janapi.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,dns.jd.com,REJECT-NO-DROP,extended-matching
 IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
 DOMAIN,h5speed.m.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,mars.jd.com,广告拦截,extended-matching
 DOMAIN,dgstatic.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,saturn.jd.com,广告拦截
-DOMAIN,perf.m.jd.com,广告拦截
-DOMAIN,perf-lite.m.jd.com,广告拦截
-DOMAIN,ex.m.jd.com,广告拦截
-DOMAIN,anti-sdk-report.m.jd.com,广告拦截
-DOMAIN,wlmonitor.m.jd.com,广告拦截
+DOMAIN,saturn.jd.com,广告拦截,extended-matching
+DOMAIN,perf.m.jd.com,广告拦截,extended-matching
+DOMAIN,perf-lite.m.jd.com,广告拦截,extended-matching
+DOMAIN,ex.m.jd.com,广告拦截,extended-matching
+DOMAIN,anti-sdk-report.m.jd.com,广告拦截,extended-matching
+DOMAIN,wlmonitor.m.jd.com,广告拦截,extended-matching
 DOMAIN,dsap.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,policy.jd.com,广告拦截
-DOMAIN,sgm-m.jd.com,广告拦截
+DOMAIN,policy.jd.com,广告拦截,extended-matching
+DOMAIN,sgm-m.jd.com,广告拦截,extended-matching
 DOMAIN,sgm-static.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,cltm.jd.com,广告拦截
-DOMAIN,talos-transfer.jd.com,广告拦截
-DOMAIN,anti-sdk-ccs-pre.m.jd.com,广告拦截
-DOMAIN-SUFFIX,jddebug.com,广告拦截
+DOMAIN,cltm.jd.com,广告拦截,extended-matching
+DOMAIN,talos-transfer.jd.com,广告拦截,extended-matching
+DOMAIN,anti-sdk-ccs-pre.m.jd.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
 
 [URL Rewrite]
 "^https?:\/\/api\.m\.jd\.com\/client\.action\?([^#]*&)?functionId=start(&|$)" - reject

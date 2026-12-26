@@ -3,7 +3,7 @@
 #!category=App 去广告
 
 [Rule]
-DOMAIN,2bulu-analytics-v2.obs.cn-south-1.myhuaweicloud.com,广告拦截
+DOMAIN,2bulu-analytics-v2.obs.cn-south-1.myhuaweicloud.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/helper\.2bulu\.com\/(advert\/getAllAdInfo|adConfig\/get|getSplash|saveSplashFrequencyStatistics|getPopInfo|userBehavior\/api\/v1\/analytics\/collect\/single) - reject

@@ -4,7 +4,7 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,cf.gql-fed.reddit.com,extended-matching), (DOMAIN,gql-fed.reddit.com,extended-matching)))),REJECT-NO-DROP
-DOMAIN,pi.reddit.com,广告拦截
+DOMAIN,pi.reddit.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/(cf\.)?gql-fed\.reddit\.com\/v2p - reject

@@ -4,7 +4,7 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.douban.com,extended-matching), (DOMAIN,frodo.douban.com,extended-matching)))),REJECT-NO-DROP
-DOMAIN,amonsul.douban.com,广告拦截
+DOMAIN,amonsul.douban.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/api\.douban\.com\/v2\/app_ads\/ - reject

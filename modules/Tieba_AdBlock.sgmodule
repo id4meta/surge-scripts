@@ -4,7 +4,7 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,tiebac.baidu.com,extended-matching), (DOMAIN,c.tieba.baidu.com,extended-matching), (DOMAIN,gsp0.baidu.com,extended-matching)))),REJECT-NO-DROP
-DOMAIN,integralwall.baidu.com,广告拦截
+DOMAIN,integralwall.baidu.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/(nps\/global|loop)(\?|$) - reject

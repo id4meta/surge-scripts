@@ -5,8 +5,8 @@
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN-SUFFIX,amap.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,lnds.ossproxy.alibaba-inc.com,REJECT-NO-DROP,extended-matching
-DOMAIN,fp.amap.com,广告拦截
-DOMAIN,m5-x.amap.com,广告拦截
+DOMAIN,fp.amap.com,广告拦截,extended-matching
+DOMAIN,m5-x.amap.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^http:\/\/store\.is\.autonavi\.com\/showpic\/(.*) https://store.is.autonavi.com/showpic/$1 302
