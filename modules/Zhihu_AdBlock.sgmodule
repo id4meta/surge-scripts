@@ -15,7 +15,7 @@ DOMAIN,datahub.zhihu.com,广告拦截,extended-matching
 [URL Rewrite]
 ^https?:\/\/api\.zhihu\.com\/(commercial_api\/(?!(?:real_time_)?launch_v2\/?(?:\?|$))|ad-style-service\/request|event-center\/recommend\/window|slytherin\/(scene\/coupon_countdown|scenes\/material|cmcc\/activities)|topseller\/shop\/|log_collect\/analysis) - reject
 ^https?:\/\/m-cloud\.zhihu\.com\/api\/(personal\/log\/hit\/target|app\/monitor\/sampling\/sync|apm\/sampling\/get) - reject
-^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?.*refresh_scene=1 - reject
+"^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?([^#]*&)?refresh_scene=1(&|$)" - reject
 
 [Map Local]
 ^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:real_time_)?launch_v2\/?(?:\?|$) data-type=base64 data="eyJsYXVuY2giOiJ7XCJhZHNcIjpbXSxcImxhdW5jaF90aW1lb3V0XCI6MCxcInNob3dfdGltZVwiOjB9In0=" header="Content-Type: application/json" status-code=200
