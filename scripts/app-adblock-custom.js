@@ -114,6 +114,30 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
     } catch (e) {
         $done({});
     }
+} else if (typeof $response === 'undefined' && /^https?:\/\/api\.zhihu\.com\/root\/tab\/v2/.test(url)) {
+    // 知乎启动状态重置：每次启动 root/tab 拉取时清零热启动自动刷新拦截标记
+    try { $persistentStore.write("0", "zhihu_auto_blocked"); } catch (e) {}
+    $done({});
+} else if (typeof $response === 'undefined' && /^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?/.test(url)) {
+    // 知乎仅拦热启动首次自动刷新（refresh_scene=1），放行手动下拉；不拦截冷启动
+    try {
+        if (/(?:^|[?&])action=down(?:&|$)/.test(url) || /(?:^|[?&])is_click_recommend_request=true(?:&|$)/.test(url) || !/(?:^|[?&])refresh_scene=1(?:&|$)/.test(url)) {
+            $done({});
+        } else {
+            const blocked = $persistentStore.read("zhihu_auto_blocked") === "1";
+            const lastTs = Number($persistentStore.read("zhihu_auto_blocked_ts") || 0);
+            const now = Date.now();
+            if (blocked && (now - lastTs) < 15 * 60 * 1000) {
+                $done({});
+            } else {
+                $persistentStore.write("1", "zhihu_auto_blocked");
+                $persistentStore.write(String(now), "zhihu_auto_blocked_ts");
+                $done({ response: { status: 503, headers: { "Content-Type": "text/plain" }, body: "" } });
+            }
+        }
+    } catch (e) {
+        $done({});
+    }
 } else if (typeof $response === 'undefined' && url.includes('/api/cloud/') && url.includes('config/all')) {
     // 知乎云控防 304 缓存：未打标(_nr8)旧 ETag 强制清参数拉全量 200；已打标 ETag 去后缀保留 304 缓存零开销
     try {
