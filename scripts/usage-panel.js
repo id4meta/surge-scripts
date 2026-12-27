@@ -19,19 +19,24 @@ const nowHHMM = () => {
   const d = new Date();
   return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 };
-// 15 格细线进度条单独成行: ratio 0..1, 用量>0 至少 1 格
-const bar = (ratio) => {
+// 12 格细线进度条 + 空两格 + 重置/到期同一行
+const bar = (ratio, right) => {
   const r = Math.max(0, Math.min(1, ratio || 0));
-  let filled = Math.round(r * 15);
+  let filled = Math.round(r * 12);
   if (r > 0 && filled < 1) filled = 1;
-  return "━".repeat(filled) + "─".repeat(15 - filled);
+  return "━".repeat(filled) + "─".repeat(12 - filled) + (right ? "  " + right : "");
 };
-// 文字行右侧日期对齐: 视觉宽度 CJK 计 2, ASCII 计 1, 至少保留 2 格间距
-const vw = (str) => [...String(str)].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 2 : 1), 0);
-const row = (left, right) => {
-  if (!right) return left;
-  const gap = Math.max(2, 34 - vw(left) - vw(right));
-  return left + " ".repeat(gap) + right;
+// SF Pro 比例字体下按字符相对宽度 (em) 补齐名称, 使数值起始列对齐到 5.4em
+const CHAR_EM = { W:0.95, M:0.95, G:0.73, C:0.73, N:0.73, O:0.73, D:0.73,
+  P:0.60, A:0.60, B:0.60, E:0.60, F:0.60, H:0.60, K:0.60, R:0.60, S:0.60, U:0.60, V:0.60, X:0.60, Y:0.60,
+  f:0.35, r:0.35, t:0.35, i:0.24, j:0.24, l:0.24 };
+const nameEm = (name) => [...name].reduce((n, ch) => n + (CHAR_EM[ch] != null ? CHAR_EM[ch] : 0.56), 0);
+const padName = (name) => {
+  let need = 5.4 - nameEm(name);
+  let pad = "";
+  while (need >= 0.5) { pad += "\u2002"; need -= 0.5; }
+  while (need >= 0.14) { pad += " "; need -= 0.27; }
+  return name + pad;
 };
 // 到期时间戳 -> YY-MM-DD, 超过 10 年写长期
 const expireLabel = (ts) => {
@@ -82,12 +87,12 @@ async function cloudPanel() {
 function renderCloud(d, footer) {
   const g = d.gcp || {}, c = d.cloady || {}, f = d.cloudflare || {};
   const lines = [
-    row(`GCP ${Number(g.sentGB || 0).toFixed(1)}/${g.limitGB || 200} GB`, "1号重置"),
-    bar((g.sentGB || 0) / (g.limitGB || 200)),
-    row(`Cloady ${fmt(c.trafficOutMB || 0)}M/${Math.round((c.limitMB || 10240) / 1024)} GB`, "1号重置"),
-    bar((c.trafficOutMB || 0) / (c.limitMB || 10240)),
-    row(`Cloudflare ${fmt(f.requestsToday || 0)}/10万`, "8点重置"),
-    bar((f.requestsToday || 0) / (f.limit || 100000)),
+    padName("GCP") + `${Number(g.sentGB || 0).toFixed(2)} / ${g.limitGB || 200} GB`,
+    bar((g.sentGB || 0) / (g.limitGB || 200), "1号重置"),
+    padName("Cloady") + `${fmt(c.trafficOutMB || 0)} MB / ${Math.round((c.limitMB || 10240) / 1024)} GB`,
+    bar((c.trafficOutMB || 0) / (c.limitMB || 10240), "1号重置"),
+    padName("Cloudflare") + `${fmt(f.requestsToday || 0)} / 10万次`,
+    bar((f.requestsToday || 0) / (f.limit || 100000), "8点重置"),
     footer,
   ];
   const maxPct = Math.max(g.pct || 0, c.pct || 0, f.pct || 0);
@@ -144,7 +149,7 @@ async function subLine(name, url) {
     const usedGB = ((info.upload || 0) + (info.download || 0)) / 1073741824;
     const totalGB = info.total / 1073741824;
     return {
-      lines: [row(`${name} ${usedGB.toFixed(1)}/${totalGB.toFixed(0)} GB`, expireLabel(info.expire)), bar(usedGB / totalGB)],
+      lines: [padName(name) + `${usedGB.toFixed(1)} / ${totalGB.toFixed(0)} GB`, bar(usedGB / totalGB, expireLabel(info.expire))],
       remain: Math.max(0, 1 - usedGB / totalGB),
     };
   }
@@ -154,14 +159,14 @@ async function subLine(name, url) {
       : (body.used != null && body.remain != null ? body.used + body.remain : null);
     if (total && body.used != null) {
       return {
-        lines: [row(`${name} ${body.used.toFixed(1)}/${total.toFixed(0)} GB`, expireLabel(body.expireTs)), bar(body.used / total)],
+        lines: [padName(name) + `${body.used.toFixed(1)} / ${total.toFixed(0)} GB`, bar(body.used / total, expireLabel(body.expireTs))],
         remain: Math.max(0, 1 - body.used / total),
       };
     }
     if (body.remain != null) {
       // 无总量: 进度条留空, 数值行显示剩余量, 右侧到期日
       return {
-        lines: [row(`${name} ${body.remain.toFixed(0)} GB`, expireLabel(body.expireTs)), bar(0)],
+        lines: [padName(name) + `${body.remain.toFixed(0)} GB`, bar(0, expireLabel(body.expireTs))],
         remain: null,
       };
     }
@@ -180,7 +185,7 @@ async function subPanel() {
   const color = min == null ? SUB.gray : min <= 0.1 ? SUB.bad : min <= 0.3 ? SUB.warn : SUB.ok;
   $done({
     title: "订阅流量",
-    content: [...a.lines, ...b.lines, `更新于 ${nowHHMM()}`].join("\n"),
+    content: [...a.lines, ...b.lines, `同步于 ${nowHHMM()}`].join("\n"),
     icon: SUB.icon,
     "icon-color": color,
   });
