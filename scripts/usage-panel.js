@@ -42,11 +42,11 @@ const padEm = (need) => {
   while (need >= 0.14) { pad += " "; need -= 0.27; }
   return pad;
 };
-// 名称列对齐到 5.0em, 数值后补空白使右侧时间右对齐到整行 15.8em
-const padName = (name) => name + padEm(Math.max(0.27, 5.0 - emWidth(name)));
+// 名称列对齐到 5.4em, 数值后补空白使右侧时间右对齐到整行 16.5em
+const padName = (name) => name + padEm(Math.max(0.54, 5.4 - emWidth(name)));
 const row = (left, right) => {
   if (!right) return left;
-  const gap = Math.max(0.54, 15.8 - emWidth(left) - emWidth(right));
+  const gap = Math.max(0.54, 16.5 - emWidth(left) - emWidth(right));
   return left + padEm(gap) + right;
 };
 // 到期时间戳 -> YY-MM-DD, 超过 10 年写长期
