@@ -19,12 +19,19 @@ const nowHHMM = () => {
   const d = new Date();
   return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 };
-// 12 格细线进度条: ratio 0..1, 用量>0 至少 1 格; 右侧空两格接重置/到期
-const bar = (ratio, right) => {
+// 15 格细线进度条单独成行: ratio 0..1, 用量>0 至少 1 格
+const bar = (ratio) => {
   const r = Math.max(0, Math.min(1, ratio || 0));
-  let filled = Math.round(r * 12);
+  let filled = Math.round(r * 15);
   if (r > 0 && filled < 1) filled = 1;
-  return "━".repeat(filled) + "─".repeat(12 - filled) + (right ? "  " + right : "");
+  return "━".repeat(filled) + "─".repeat(15 - filled);
+};
+// 文字行右侧日期对齐: 视觉宽度 CJK 计 2, ASCII 计 1, 至少保留 2 格间距
+const vw = (str) => [...String(str)].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 2 : 1), 0);
+const row = (left, right) => {
+  if (!right) return left;
+  const gap = Math.max(2, 34 - vw(left) - vw(right));
+  return left + " ".repeat(gap) + right;
 };
 // 到期时间戳 -> YY-MM-DD, 超过 10 年写长期
 const expireLabel = (ts) => {
@@ -52,8 +59,8 @@ function get(opts) {
 async function cloudPanel() {
   const manual = typeof $trigger !== "undefined" && $trigger === "button";
   const r = await get({
-    url: "https://usage.zyhereis.dpdns.org/?t=" + Date.now(),
-    headers: { "X-Usage-Auth": args.auth || "", "Cache-Control": "no-cache" },
+    url: "https://usage.zyhereis.dpdns.org/",
+    headers: { "X-Usage-Auth": args.auth || "" },
     timeout: 5,
   });
   let d = null;
@@ -65,8 +72,8 @@ async function cloudPanel() {
     let cached = null;
     try { cached = JSON.parse($persistentStore.read("usage-panel-cloud") || "null"); } catch (e) {}
     if (cached) return renderCloud(cached, "刷新失败，显示 " + hhmm(cached.updatedAt) + " 缓存");
-    const why = r.error || ("HTTP " + (r.resp && r.resp.status));
-    return $done({ title: "云服务用量", content: "用量数据  " + why, icon: CLOUD.icon, "icon-color": CLOUD.gray });
+    const why = r.error === "超时" ? "请求超时" : r.error ? "异常" : "异常 (HTTP " + (r.resp && r.resp.status) + ")";
+    return $done({ title: "云服务用量", content: "用量数据  " + why, icon: CLOUD.icon, "icon-color": CLOUD.bad });
   }
   try { $persistentStore.write(JSON.stringify(d), "usage-panel-cloud"); } catch (e) {}
   renderCloud(d, "同步于 " + hhmm(d.updatedAt));
@@ -75,12 +82,12 @@ async function cloudPanel() {
 function renderCloud(d, footer) {
   const g = d.gcp || {}, c = d.cloady || {}, f = d.cloudflare || {};
   const lines = [
-    `GCP  ${Number(g.sentGB || 0).toFixed(2)} / ${g.limitGB || 200} GB`,
-    bar((g.sentGB || 0) / (g.limitGB || 200), "1号重置"),
-    `Cloady  ${fmt(c.trafficOutMB || 0)} MB / ${Math.round((c.limitMB || 10240) / 1024)} GB`,
-    bar((c.trafficOutMB || 0) / (c.limitMB || 10240), "1号重置"),
-    `Cloudflare  ${fmt(f.requestsToday || 0)} / 10万次`,
-    bar((f.requestsToday || 0) / (f.limit || 100000), "8点重置"),
+    row(`GCP ${Number(g.sentGB || 0).toFixed(1)}/${g.limitGB || 200} GB`, "1号重置"),
+    bar((g.sentGB || 0) / (g.limitGB || 200)),
+    row(`Cloady ${fmt(c.trafficOutMB || 0)}M/${Math.round((c.limitMB || 10240) / 1024)} GB`, "1号重置"),
+    bar((c.trafficOutMB || 0) / (c.limitMB || 10240)),
+    row(`Cloudflare ${fmt(f.requestsToday || 0)}/10万`, "8点重置"),
+    bar((f.requestsToday || 0) / (f.limit || 100000)),
     footer,
   ];
   const maxPct = Math.max(g.pct || 0, c.pct || 0, f.pct || 0);
@@ -137,7 +144,7 @@ async function subLine(name, url) {
     const usedGB = ((info.upload || 0) + (info.download || 0)) / 1073741824;
     const totalGB = info.total / 1073741824;
     return {
-      lines: [`${name}  ${usedGB.toFixed(1)} / ${totalGB.toFixed(0)} GB`, bar(usedGB / totalGB, expireLabel(info.expire))],
+      lines: [row(`${name} ${usedGB.toFixed(1)}/${totalGB.toFixed(0)} GB`, expireLabel(info.expire)), bar(usedGB / totalGB)],
       remain: Math.max(0, 1 - usedGB / totalGB),
     };
   }
@@ -147,14 +154,14 @@ async function subLine(name, url) {
       : (body.used != null && body.remain != null ? body.used + body.remain : null);
     if (total && body.used != null) {
       return {
-        lines: [`${name}  ${body.used.toFixed(1)} / ${total.toFixed(0)} GB`, bar(body.used / total, expireLabel(body.expireTs))],
+        lines: [row(`${name} ${body.used.toFixed(1)}/${total.toFixed(0)} GB`, expireLabel(body.expireTs)), bar(body.used / total)],
         remain: Math.max(0, 1 - body.used / total),
       };
     }
     if (body.remain != null) {
       // 无总量: 进度条留空, 数值行显示剩余量, 右侧到期日
       return {
-        lines: [`${name}  ${body.remain.toFixed(0)} GB`, bar(0, expireLabel(body.expireTs))],
+        lines: [row(`${name} ${body.remain.toFixed(0)} GB`, expireLabel(body.expireTs)), bar(0)],
         remain: null,
       };
     }
@@ -184,6 +191,6 @@ async function subPanel() {
     title: args.mode === "sub" ? "订阅流量" : "云服务用量",
     content: "异常",
     icon: args.mode === "sub" ? SUB.icon : CLOUD.icon,
-    "icon-color": CLOUD.gray,
+    "icon-color": CLOUD.bad,
   })
 );
