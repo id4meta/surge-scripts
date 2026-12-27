@@ -19,24 +19,35 @@ const nowHHMM = () => {
   const d = new Date();
   return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 };
-// 12 格细线进度条 + 空两格 + 重置/到期同一行
-const bar = (ratio, right) => {
+// 16 格细线进度条单独成行
+const bar = (ratio) => {
   const r = Math.max(0, Math.min(1, ratio || 0));
-  let filled = Math.round(r * 12);
+  let filled = Math.round(r * 16);
   if (r > 0 && filled < 1) filled = 1;
-  return "━".repeat(filled) + "─".repeat(12 - filled) + (right ? "  " + right : "");
+  return "━".repeat(filled) + "─".repeat(16 - filled);
 };
-// SF Pro 比例字体下按字符相对宽度 (em) 补齐名称, 使数值起始列对齐到 5.4em
+// SF Pro 比例字体下按字符相对宽度 (em) 计算视觉宽, 补齐空白对齐
 const CHAR_EM = { W:0.95, M:0.95, G:0.73, C:0.73, N:0.73, O:0.73, D:0.73,
   P:0.60, A:0.60, B:0.60, E:0.60, F:0.60, H:0.60, K:0.60, R:0.60, S:0.60, U:0.60, V:0.60, X:0.60, Y:0.60,
-  f:0.35, r:0.35, t:0.35, i:0.24, j:0.24, l:0.24 };
-const nameEm = (name) => [...name].reduce((n, ch) => n + (CHAR_EM[ch] != null ? CHAR_EM[ch] : 0.56), 0);
-const padName = (name) => {
-  let need = 5.4 - nameEm(name);
+  f:0.35, r:0.35, t:0.35, i:0.24, j:0.24, l:0.24, " ":0.27, "/":0.28, ".":0.28, ",":0.28, "\u2002":0.5 };
+const emWidth = (str) => [...String(str)].reduce((n, ch) => {
+  if (CHAR_EM[ch] != null) return n + CHAR_EM[ch];
+  if (ch >= "0" && ch <= "9") return n + 0.56;
+  if (ch.charCodeAt(0) > 255) return n + 1.0;
+  return n + 0.56;
+}, 0);
+const padEm = (need) => {
   let pad = "";
   while (need >= 0.5) { pad += "\u2002"; need -= 0.5; }
   while (need >= 0.14) { pad += " "; need -= 0.27; }
-  return name + pad;
+  return pad;
+};
+// 名称列对齐到 5.4em, 数值后补空白使右侧时间右对齐到整行 17.5em
+const padName = (name) => name + padEm(5.4 - emWidth(name));
+const row = (left, right) => {
+  if (!right) return left;
+  const gap = Math.max(0.54, 17.5 - emWidth(left) - emWidth(right));
+  return left + padEm(gap) + right;
 };
 // 到期时间戳 -> YY-MM-DD, 超过 10 年写长期
 const expireLabel = (ts) => {
@@ -87,12 +98,12 @@ async function cloudPanel() {
 function renderCloud(d, footer) {
   const g = d.gcp || {}, c = d.cloady || {}, f = d.cloudflare || {};
   const lines = [
-    padName("GCP") + `${Number(g.sentGB || 0).toFixed(2)} / ${g.limitGB || 200} GB`,
-    bar((g.sentGB || 0) / (g.limitGB || 200), "1号重置"),
-    padName("Cloady") + `${fmt(c.trafficOutMB || 0)} MB / ${Math.round((c.limitMB || 10240) / 1024)} GB`,
-    bar((c.trafficOutMB || 0) / (c.limitMB || 10240), "1号重置"),
-    padName("Cloudflare") + `${fmt(f.requestsToday || 0)} / 10万次`,
-    bar((f.requestsToday || 0) / (f.limit || 100000), "8点重置"),
+    row(padName("GCP") + `${Number(g.sentGB || 0).toFixed(2)}/${g.limitGB || 200} GB`, "1号"),
+    bar((g.sentGB || 0) / (g.limitGB || 200)),
+    row(padName("Cloady") + `${fmt(c.trafficOutMB || 0)} MB/${Math.round((c.limitMB || 10240) / 1024)} GB`, "1号"),
+    bar((c.trafficOutMB || 0) / (c.limitMB || 10240)),
+    row(padName("Cloudflare") + `${fmt(f.requestsToday || 0)}/10万次`, "8点"),
+    bar((f.requestsToday || 0) / (f.limit || 100000)),
     footer,
   ];
   const maxPct = Math.max(g.pct || 0, c.pct || 0, f.pct || 0);
@@ -149,7 +160,7 @@ async function subLine(name, url) {
     const usedGB = ((info.upload || 0) + (info.download || 0)) / 1073741824;
     const totalGB = info.total / 1073741824;
     return {
-      lines: [padName(name) + `${usedGB.toFixed(1)} / ${totalGB.toFixed(0)} GB`, bar(usedGB / totalGB, expireLabel(info.expire))],
+      lines: [row(padName(name) + `${usedGB.toFixed(1)}/${totalGB.toFixed(0)} GB`, expireLabel(info.expire)), bar(usedGB / totalGB)],
       remain: Math.max(0, 1 - usedGB / totalGB),
     };
   }
@@ -159,14 +170,14 @@ async function subLine(name, url) {
       : (body.used != null && body.remain != null ? body.used + body.remain : null);
     if (total && body.used != null) {
       return {
-        lines: [padName(name) + `${body.used.toFixed(1)} / ${total.toFixed(0)} GB`, bar(body.used / total, expireLabel(body.expireTs))],
+        lines: [row(padName(name) + `${body.used.toFixed(1)}/${total.toFixed(0)} GB`, expireLabel(body.expireTs)), bar(body.used / total)],
         remain: Math.max(0, 1 - body.used / total),
       };
     }
     if (body.remain != null) {
       // 无总量: 进度条留空, 数值行显示剩余量, 右侧到期日
       return {
-        lines: [padName(name) + `${body.remain.toFixed(0)} GB`, bar(0, expireLabel(body.expireTs))],
+        lines: [row(padName(name) + `${body.remain.toFixed(0)} GB`, expireLabel(body.expireTs)), bar(0)],
         remain: null,
       };
     }
