@@ -8,7 +8,8 @@ String($argument || "").split("&").forEach((pair) => {
   if (i > 0) args[pair.slice(0, i)] = decodeURIComponent(pair.slice(i + 1));
 });
 
-const GREEN = "#30D158", ORANGE = "#FF9F0A", RED = "#FF453A", GRAY = "#8E8E93";
+const CLOUD = { icon: "server.rack", ok: "#4A90D9", warn: "#DF8F44", bad: "#CD534C", gray: "#8E8E93" };
+const SUB = { icon: "gauge.with.dots.needle.67percent", ok: "#5B9E85", warn: "#DF8F44", bad: "#CD534C", gray: "#8E8E93" };
 const fmt = (n) => Number(n).toLocaleString("en-US");
 const hhmm = (iso) => {
   const m = String(iso || "").match(/T(\d{2}:\d{2})/);
@@ -18,12 +19,20 @@ const nowHHMM = () => {
   const d = new Date();
   return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 };
-// 20 格细线进度条: ratio 0..1, 用量>0 至少 1 格
-const bar = (ratio) => {
+// 12 格细线进度条: ratio 0..1, 用量>0 至少 1 格; 右侧空两格接重置/到期
+const bar = (ratio, right) => {
   const r = Math.max(0, Math.min(1, ratio || 0));
-  let filled = Math.round(r * 20);
+  let filled = Math.round(r * 12);
   if (r > 0 && filled < 1) filled = 1;
-  return "━".repeat(filled) + "─".repeat(20 - filled);
+  return "━".repeat(filled) + "─".repeat(12 - filled) + (right ? "  " + right : "");
+};
+// 到期时间戳 -> YY-MM-DD, 超过 10 年写长期
+const expireLabel = (ts) => {
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  if (d - Date.now() > 10 * 365.25 * 86400000) return "长期";
+  const p = (n) => String(n).padStart(2, "0");
+  return String(d.getFullYear()).slice(2) + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
 };
 
 function get(opts) {
@@ -41,32 +50,42 @@ function get(opts) {
 }
 
 async function cloudPanel() {
+  const manual = typeof $trigger !== "undefined" && $trigger === "button";
   const r = await get({
-    url: "https://usage.zyhereis.dpdns.org/",
-    headers: { "X-Usage-Auth": args.auth || "" },
+    url: "https://usage.zyhereis.dpdns.org/?t=" + Date.now(),
+    headers: { "X-Usage-Auth": args.auth || "", "Cache-Control": "no-cache" },
     timeout: 5,
   });
-  if (r.error || !r.resp || r.resp.status !== 200) {
+  let d = null;
+  if (!r.error && r.resp && r.resp.status === 200) {
+    try { d = JSON.parse(r.data); } catch (e) {}
+  }
+  if (!d) {
+    // 拉取失败: 读上次缓存渲染, 末行注明
+    let cached = null;
+    try { cached = JSON.parse($persistentStore.read("usage-panel-cloud") || "null"); } catch (e) {}
+    if (cached) return renderCloud(cached, "刷新失败，显示 " + hhmm(cached.updatedAt) + " 缓存");
     const why = r.error || ("HTTP " + (r.resp && r.resp.status));
-    return $done({ title: "云服务用量", content: "用量数据: " + why, icon: "cloud.fill", "icon-color": GRAY });
+    return $done({ title: "云服务用量", content: "用量数据  " + why, icon: CLOUD.icon, "icon-color": CLOUD.gray });
   }
-  let d;
-  try { d = JSON.parse(r.data); } catch (e) {
-    return $done({ title: "云服务用量", content: "用量数据: 异常", icon: "cloud.fill", "icon-color": GRAY });
-  }
+  try { $persistentStore.write(JSON.stringify(d), "usage-panel-cloud"); } catch (e) {}
+  renderCloud(d, "同步于 " + hhmm(d.updatedAt));
+}
+
+function renderCloud(d, footer) {
   const g = d.gcp || {}, c = d.cloady || {}, f = d.cloudflare || {};
   const lines = [
-    `GCP: ${Number(g.sentGB || 0).toFixed(2)} / ${g.limitGB || 200} GB (1号重置)`,
-    bar((g.sentGB || 0) / (g.limitGB || 200)),
-    `Cloady: ${fmt(c.trafficOutMB || 0)} MB / ${Math.round((c.limitMB || 10240) / 1024)} GB (1号重置)`,
-    bar((c.trafficOutMB || 0) / (c.limitMB || 10240)),
-    `Cloudflare: ${fmt(f.requestsToday || 0)} / 10万次 (8点重置)`,
-    bar((f.requestsToday || 0) / (f.limit || 100000)),
-    `更新于 ${hhmm(d.updatedAt)}`,
+    `GCP  ${Number(g.sentGB || 0).toFixed(2)} / ${g.limitGB || 200} GB`,
+    bar((g.sentGB || 0) / (g.limitGB || 200), "1号重置"),
+    `Cloady  ${fmt(c.trafficOutMB || 0)} MB / ${Math.round((c.limitMB || 10240) / 1024)} GB`,
+    bar((c.trafficOutMB || 0) / (c.limitMB || 10240), "1号重置"),
+    `Cloudflare  ${fmt(f.requestsToday || 0)} / 10万次`,
+    bar((f.requestsToday || 0) / (f.limit || 100000), "8点重置"),
+    footer,
   ];
   const maxPct = Math.max(g.pct || 0, c.pct || 0, f.pct || 0);
-  const color = maxPct >= 90 ? RED : maxPct >= 70 ? ORANGE : GREEN;
-  $done({ title: "云服务用量", content: lines.join("\n"), icon: "cloud.fill", "icon-color": color });
+  const color = maxPct >= 90 ? CLOUD.bad : maxPct >= 70 ? CLOUD.warn : CLOUD.ok;
+  $done({ title: "云服务用量", content: lines.join("\n"), icon: CLOUD.icon, "icon-color": color });
 }
 
 function parseUserinfo(headers) {
@@ -84,62 +103,64 @@ function parseUserinfo(headers) {
   return out.total ? out : null;
 }
 
-// 正文回退: 提取剩余流量/已用/总量/重置天数/到期
+// 正文回退: 节点名含剩余流量/天数时提取 (无总量则进度条留空)
 function parseBody(data) {
   if (!data) return null;
   let text = String(data);
   try { text = decodeURIComponent(escape(atob(text.replace(/\s/g, "")))); } catch (e) {}
-  const num = (re) => { const m = text.match(re); return m ? parseFloat(m[1]) : null; };
-  const toGB = (v, unit) => v == null ? null : (unit && /TB/i.test(unit) ? v * 1024 : /MB/i.test(unit || "") ? v / 1024 : v);
-  const grab = (re) => { const m = text.match(re); return m ? toGB(parseFloat(m[1]), m[2]) : null; };
+  const grab = (re) => {
+    const m = text.match(re);
+    if (!m) return null;
+    const v = parseFloat(m[1]);
+    return /TB/i.test(m[2]) ? v * 1024 : /MB/i.test(m[2]) ? v / 1024 : v;
+  };
   const remain = grab(/剩余流量[:：]?\s*([\d.]+)\s*(TB|GB|MB)/i);
   const used = grab(/已用(?:流量)?[:：]?\s*([\d.]+)\s*(TB|GB|MB)/i);
   const total = grab(/(?:总流量|套餐流量|流量上限)[:：]?\s*([\d.]+)\s*(TB|GB|MB)/i);
-  const resetDays = num(/距离下次重置[:：]?\s*(\d+)\s*天/);
-  let expireDays = num(/套餐到期[:：]?\s*(\d+)\s*天/);
-  if (expireDays == null) {
-    const m = text.match(/套餐到期[:：]?\s*(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (m) expireDays = Math.max(0, Math.ceil((new Date(+m[1], +m[2] - 1, +m[3]) - Date.now()) / 86400000));
-  }
+  const daysM = text.match(/(?:距离下次重置|剩余天数|到期)[:：]?\s*(\d+)\s*天/);
+  const dateM = text.match(/(?:套餐到期|到期日期)[:：]?\s*(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  let expireTs = null;
+  if (dateM) expireTs = Math.floor(new Date(+dateM[1], +dateM[2] - 1, +dateM[3]) / 1000);
+  else if (daysM) expireTs = Math.floor(Date.now() / 1000) + Number(daysM[1]) * 86400;
   if (remain == null && used == null) return null;
-  return { remain, used, total, resetDays, expireDays };
+  return { remain, used, total, expireTs };
 }
 
 async function subLine(name, url) {
-  if (!url) return { lines: [`${name}: 未配置`], remain: null };
-  const r = await get({ url, headers: { "User-Agent": "Surge/2670" }, timeout: 5 });
-  if (r.error) return { lines: [`${name}: ${r.error}`], remain: null };
+  if (!url) return { lines: [`${name}  未配置`], remain: null };
+  // 机场对 Surge UA 不下发流量头, 用 Clash UA 获取 Subscription-Userinfo
+  const r = await get({ url, headers: { "User-Agent": "Clash/1.0" }, timeout: 8 });
+  if (r.error) return { lines: [`${name}  ${r.error}`], remain: null };
   const status = r.resp && r.resp.status;
   const info = parseUserinfo(r.resp && r.resp.headers);
   if (info) {
     const usedGB = ((info.upload || 0) + (info.download || 0)) / 1073741824;
     const totalGB = info.total / 1073741824;
-    let text = `${name}: ${usedGB.toFixed(1)} / ${totalGB.toFixed(0)} GB`;
-    if (info.expire) {
-      const days = Math.max(0, Math.ceil((info.expire * 1000 - Date.now()) / 86400000));
-      text += ` (余${days}天)`;
-    }
-    return { lines: [text, bar(usedGB / totalGB)], remain: Math.max(0, 1 - usedGB / totalGB) };
+    return {
+      lines: [`${name}  ${usedGB.toFixed(1)} / ${totalGB.toFixed(0)} GB`, bar(usedGB / totalGB, expireLabel(info.expire))],
+      remain: Math.max(0, 1 - usedGB / totalGB),
+    };
   }
   const body = parseBody(r.data);
   if (body) {
     const total = body.total != null ? body.total
       : (body.used != null && body.remain != null ? body.used + body.remain : null);
     if (total && body.used != null) {
-      let text = `${name}: ${body.used.toFixed(1)} / ${total.toFixed(0)} GB`;
-      const days = body.expireDays != null ? body.expireDays : body.resetDays;
-      if (days != null) text += ` (余${days}天)`;
-      return { lines: [text, bar(body.used / total)], remain: Math.max(0, 1 - body.used / total) };
+      return {
+        lines: [`${name}  ${body.used.toFixed(1)} / ${total.toFixed(0)} GB`, bar(body.used / total, expireLabel(body.expireTs))],
+        remain: Math.max(0, 1 - body.used / total),
+      };
     }
     if (body.remain != null) {
-      let text = `${name}: 余 ${body.remain.toFixed(0)} GB`;
-      if (body.resetDays != null) text += ` (${body.resetDays}天重置)`;
-      else if (body.expireDays != null) text += ` (余${body.expireDays}天)`;
-      return { lines: [text], remain: null };
+      // 无总量: 进度条留空, 数值行显示剩余量, 右侧到期日
+      return {
+        lines: [`${name}  ${body.remain.toFixed(0)} GB`, bar(0, expireLabel(body.expireTs))],
+        remain: null,
+      };
     }
   }
   const why = status && status !== 200 ? "HTTP " + status : "无流量头";
-  return { lines: [`${name}: ${why}`], remain: null };
+  return { lines: [`${name}  ${why}`], remain: null };
 }
 
 async function subPanel() {
@@ -149,15 +170,20 @@ async function subPanel() {
   ]);
   const remains = [a.remain, b.remain].filter((v) => v != null);
   const min = remains.length ? Math.min(...remains) : null;
-  const color = min == null ? GRAY : min <= 0.1 ? RED : min <= 0.3 ? ORANGE : GREEN;
+  const color = min == null ? SUB.gray : min <= 0.1 ? SUB.bad : min <= 0.3 ? SUB.warn : SUB.ok;
   $done({
     title: "订阅流量",
     content: [...a.lines, ...b.lines, `更新于 ${nowHHMM()}`].join("\n"),
-    icon: "arrow.up.arrow.down.circle.fill",
+    icon: SUB.icon,
     "icon-color": color,
   });
 }
 
 (args.mode === "sub" ? subPanel() : cloudPanel()).catch(() =>
-  $done({ title: args.mode === "sub" ? "订阅流量" : "云服务用量", content: "异常", icon: "cloud.fill", "icon-color": GRAY })
+  $done({
+    title: args.mode === "sub" ? "订阅流量" : "云服务用量",
+    content: "异常",
+    icon: args.mode === "sub" ? SUB.icon : CLOUD.icon,
+    "icon-color": CLOUD.gray,
+  })
 );
