@@ -8,8 +8,8 @@ String($argument || "").split("&").forEach((pair) => {
   if (i > 0) args[pair.slice(0, i)] = decodeURIComponent(pair.slice(i + 1));
 });
 
-const CLOUD = { icon: "server.rack", ok: "#4A90D9", warn: "#DF8F44", bad: "#CD534C", gray: "#8E8E93" };
-const SUB = { icon: "gauge.with.dots.needle.67percent", ok: "#5B9E85", warn: "#DF8F44", bad: "#CD534C", gray: "#8E8E93" };
+const CLOUD = { icon: "server.rack", ok: "#5C8DC9", warn: "#DF8F44", bad: "#CD534C", gray: "#8E8E93" };
+const SUB = { icon: "speedometer", ok: "#56B4E9", warn: "#DF8F44", bad: "#CD534C", gray: "#8E8E93" };
 const fmt = (n) => Number(n).toLocaleString("en-US");
 const hhmm = (iso) => {
   const m = String(iso || "").match(/T(\d{2}:\d{2})/);
