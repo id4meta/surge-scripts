@@ -85,13 +85,16 @@ try {
         // 分支 A：冷启动缓存回放，无缓存放行
         const cached = $persistentStore.read(CACHE_KEY);
         if (cached) {
-            $done({
-                response: {
-                    status: 200,
-                    headers: { "Content-Type": "application/json; charset=utf-8" },
-                    body: cached
-                }
-            });
+            // 延迟回放，避开客户端冷启动初始化锁竞态
+            setTimeout(() => {
+                $done({
+                    response: {
+                        status: 200,
+                        headers: { "Content-Type": "application/json; charset=utf-8" },
+                        body: cached
+                    }
+                });
+            }, 800);
         } else {
             $done({});
         }
