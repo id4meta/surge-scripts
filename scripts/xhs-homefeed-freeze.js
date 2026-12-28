@@ -1,5 +1,5 @@
 // 小红书冷启动自动刷新冻结：缓存手动下拉（refresh_type=1）与下滑加载更多（refresh_type=3）的首页推荐，
-// 冷启动自动刷新（refresh_type=2）时在 http-response 阶段仅替换响应体为缓存；
+// 冷启动自动刷新（refresh_type=2）时在 http-request 阶段零延迟本地短路返回缓存；
 // 用户点「不喜欢」时同步剔除缓存中对应帖子。同一脚本供 http-request 与 http-response 调用。
 const CACHE_KEY = "xhs_homefeed_recommend_v1";
 const MAX_ITEMS = 30;
@@ -43,21 +43,18 @@ try {
         (oid === undefined || oid === "homefeed_recommend");
 
     if (typeof $response !== "undefined") {
-        if (isHomefeed && refreshType === "2" && $response.status === 200) {
-            // 冷启动自动刷新：保留服务端状态码与响应头，仅替换响应体为缓存
-            const cached = $persistentStore.read(CACHE_KEY);
-            if (cached) {
-                $done({ body: cached });
-            } else {
-                $done({});
-            }
-        } else if (isHomefeed && $response.status === 200 && $response.body) {
+        if (isHomefeed && $response.status === 200 && $response.body) {
             // 手动下拉重置缓存，下滑加载更多去重追加（锁头截断），原样放行
             try {
                 const obj = JSON.parse($response.body);
                 if (obj && Array.isArray(obj.data) && obj.data.length > 0) {
                     if (refreshType === "1") {
                         $persistentStore.write($response.body, CACHE_KEY);
+                    } else if (refreshType === "2") {
+                        // 仅无缓存首次放行走到这里：建初始缓存
+                        if (!$persistentStore.read(CACHE_KEY)) {
+                            $persistentStore.write($response.body, CACHE_KEY);
+                        }
                     } else if (refreshType === "3") {
                         const cached = $persistentStore.read(CACHE_KEY);
                         let cachedObj = null;
@@ -88,6 +85,14 @@ try {
                 }
             } catch (e) {}
             $done({});
+        } else {
+            $done({});
+        }
+    } else if (isHomefeed && refreshType === "2") {
+        // 冷启动瞬间回放：零延迟本地短路，无缓存放行交给 http-response 建初始缓存
+        const cached = $persistentStore.read(CACHE_KEY);
+        if (cached) {
+            $done({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: cached } });
         } else {
             $done({});
         }

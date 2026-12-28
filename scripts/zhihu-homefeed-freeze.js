@@ -1,5 +1,5 @@
 // 知乎冷/热启动首页自动刷新冻结：缓存手动下拉（action=pull, refresh_scene=0）的推荐响应，
-// 冷/热启动自动刷新（start_type=cold 或 refresh_scene=1）时以缓存替换响应体（保留最新 paging）；
+// 冷/热启动自动刷新（start_type=cold 或 refresh_scene=1）时在 http-request 阶段零延迟本地短路返回缓存；
 // 用户点「不感兴趣」时同步剔除缓存中对应卡片。同一脚本供 http-request 与 http-response 调用。
 const CACHE_KEY = "zhihu_topstory_recommend_v1";
 const MAX_ITEMS = 18;
@@ -63,16 +63,12 @@ try {
                             $done({});
                         }
                     } else if (params.start_type === "cold" || params.refresh_scene === "1") {
-                        const cachedObj = readCache();
-                        if (cachedObj && Array.isArray(cachedObj.data) && cachedObj.data.length > 0) {
-                            if (liveObj && liveObj.paging) cachedObj.paging = liveObj.paging;
-                            $done({ body: JSON.stringify(cachedObj) });
-                        } else if (liveObj && Array.isArray(liveObj.data) && liveObj.data.length > 0) {
+                        // 仅无缓存首次放行走到这里：建初始缓存
+                        if (!$persistentStore.read(CACHE_KEY) &&
+                            liveObj && Array.isArray(liveObj.data) && liveObj.data.length > 0) {
                             $persistentStore.write(JSON.stringify(liveObj), CACHE_KEY);
-                            $done({ body: JSON.stringify(liveObj) });
-                        } else {
-                            $done({});
                         }
+                        $done({ body: JSON.stringify(liveObj) });
                     } else if (params.action === "down") {
                         const cachedObj = readCache();
                         if (cachedObj && Array.isArray(cachedObj.data) && cachedObj.data.length < MAX_ITEMS &&
@@ -110,6 +106,16 @@ try {
                     $done({});
                 }
             }
+        } else {
+            $done({});
+        }
+    } else if (/\/topstory\/recommend\?/.test(url) &&
+        (params.start_type === "cold" || params.refresh_scene === "1") &&
+        params.is_click_recommend_request !== "true") {
+        // 冷/热启动瞬间回放：零延迟本地短路，无缓存放行交给 http-response 建初始缓存
+        const cached = $persistentStore.read(CACHE_KEY);
+        if (cached) {
+            $done({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: cached } });
         } else {
             $done({});
         }
