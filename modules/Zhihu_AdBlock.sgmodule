@@ -1,5 +1,5 @@
 #!name=知乎去广告
-#!desc=知乎信息流/回答/热榜/评论/通知去广告、顶部Tab精简(jq)、拉长热启动自动刷新至24h(1440min)、仅拦热启动首次自动刷新并放行手动下拉、个人页会员卡净化、关闭热启动开屏云控与Map Local空开屏、静默埋点与专属遥测拦截
+#!desc=知乎信息流/回答/热榜/评论/通知去广告、顶部Tab精简(jq)、拉长热启动自动刷新至24h(1440min)、个人页会员卡净化、关闭热启动开屏云控与Map Local空开屏、静默埋点与专属遥测拦截
 #!category=App 去广告
 
 [Rule]
@@ -28,7 +28,6 @@ http-response-jq ^https?:\/\/api\.zhihu\.com\/root\/tab\/v2 'if type == "object"
 知乎_回答列表 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/questions\/\d+\/feeds,requires-body=true,max-size=2097152,script-path=https://gist.githubusercontent.com/blackmatrix7/f5f780d0f56b319b6ad9848fd080bb18/raw/e2f0646ba9b3bb72b025395b7d2d255c3b241286/zheye.min.js
 知乎_回答文章去广 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/(answers\/v2|articles\/v\d)\/\d+,requires-body=true,max-size=2097152,script-path=https://gist.githubusercontent.com/blackmatrix7/f5f780d0f56b319b6ad9848fd080bb18/raw/e2f0646ba9b3bb72b025395b7d2d255c3b241286/zheye.min.js
 知乎_热榜优化 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/topstory\/hot-lists,requires-body=true,max-size=2097152,script-path=https://gist.githubusercontent.com/blackmatrix7/f5f780d0f56b319b6ad9848fd080bb18/raw/e2f0646ba9b3bb72b025395b7d2d255c3b241286/zheye.min.js
-知乎_推荐列表 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/topstory\/recommend,requires-body=true,max-size=2097152,script-path=https://gist.githubusercontent.com/blackmatrix7/f5f780d0f56b319b6ad9848fd080bb18/raw/e2f0646ba9b3bb72b025395b7d2d255c3b241286/zheye.min.js
 知乎_推荐翻页 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/next-render\?,requires-body=true,max-size=2097152,script-path=https://gist.githubusercontent.com/blackmatrix7/f5f780d0f56b319b6ad9848fd080bb18/raw/e2f0646ba9b3bb72b025395b7d2d255c3b241286/zheye.min.js
 知乎_推荐动态 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/moments_v3\?,requires-body=true,max-size=2097152,script-path=https://gist.githubusercontent.com/blackmatrix7/f5f780d0f56b319b6ad9848fd080bb18/raw/e2f0646ba9b3bb72b025395b7d2d255c3b241286/zheye.min.js
 知乎_评论优化 = type=http-response,pattern=^https?:\/\/api\.zhihu\.com\/comment_v5\/(answers|pins|comments?|articles)\/\d+\/(root|child)_comment,requires-body=true,max-size=2097152,script-path=https://gist.githubusercontent.com/blackmatrix7/f5f780d0f56b319b6ad9848fd080bb18/raw/e2f0646ba9b3bb72b025395b7d2d255c3b241286/zheye.min.js
@@ -37,7 +36,6 @@ http-response-jq ^https?:\/\/api\.zhihu\.com\/root\/tab\/v2 'if type == "object"
 知乎_云控防304 = type=http-request,pattern=^https?:\/\/(m-cloud\.zhihu\.com\/api\/cloud\/(zhihu\/)?config\/all|appcloud2\.zhihu\.com\/v\d+\/config),requires-body=false,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 知乎_禁热启动自动刷新 = type=http-response,pattern=^https?:\/\/(m-cloud\.zhihu\.com\/api\/cloud\/(zhihu\/)?config\/all|appcloud2\.zhihu\.com\/v\d+\/config),requires-body=true,max-size=1048576,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 知乎_启动状态重置 = type=http-request,pattern=^https?:\/\/api\.zhihu\.com\/root\/tab\/v2,requires-body=false,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
-知乎_拦截热启动自动刷新 = type=http-request,pattern=^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?([^#]*&)?refresh_scene=1(&|$),requires-body=false,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% api.zhihu.com, www.zhihu.com, appcloud2.zhihu.com, m-cloud.zhihu.com
