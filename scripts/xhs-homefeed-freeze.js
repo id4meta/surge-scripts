@@ -1,8 +1,8 @@
-// 小红书冷启动自动刷新冻结：缓存手动下拉（refresh_type=1）的首页推荐响应，
-// 冷启动自动刷新（refresh_type=2）时短路返回缓存；用户点「不喜欢」时同步剔除缓存中对应帖子。
-// 同一脚本供 http-request 与 http-response 调用。
+// 小红书冷启动自动刷新冻结：缓存手动下拉（refresh_type=1）与下滑加载更多（refresh_type=3）的首页推荐，
+// 冷启动自动刷新（refresh_type=2）时在 http-response 阶段仅替换响应体为缓存；
+// 用户点「不喜欢」时同步剔除缓存中对应帖子。同一脚本供 http-request 与 http-response 调用。
 const CACHE_KEY = "xhs_homefeed_recommend_v1";
-const MAX_ITEMS = 20;
+const MAX_ITEMS = 30;
 
 function parseQuery(url) {
     const params = {};
@@ -43,8 +43,16 @@ try {
         (oid === undefined || oid === "homefeed_recommend");
 
     if (typeof $response !== "undefined") {
-        // http-response：手动下拉重置缓存，下滑加载更多去重追加，原样放行
-        if (isHomefeed && $response.status === 200 && $response.body) {
+        if (isHomefeed && refreshType === "2" && $response.status === 200) {
+            // 冷启动自动刷新：保留服务端状态码与响应头，仅替换响应体为缓存
+            const cached = $persistentStore.read(CACHE_KEY);
+            if (cached) {
+                $done({ body: cached });
+            } else {
+                $done({});
+            }
+        } else if (isHomefeed && $response.status === 200 && $response.body) {
+            // 手动下拉重置缓存，下滑加载更多去重追加（锁头截断），原样放行
             try {
                 const obj = JSON.parse($response.body);
                 if (obj && Array.isArray(obj.data) && obj.data.length > 0) {
@@ -65,7 +73,7 @@ try {
                                 }
                             }
                             if (cachedObj.data.length > MAX_ITEMS) {
-                                cachedObj.data = cachedObj.data.slice(-MAX_ITEMS);
+                                cachedObj.data = cachedObj.data.slice(0, MAX_ITEMS);
                             }
                             cachedObj.data.forEach((item, index) => {
                                 if (item && "generate_item_index" in item) {
@@ -79,27 +87,12 @@ try {
                     }
                 }
             } catch (e) {}
-        }
-        $done({});
-    } else if (isHomefeed && refreshType === "2") {
-        // 分支 A：冷启动缓存回放，无缓存放行
-        const cached = $persistentStore.read(CACHE_KEY);
-        if (cached) {
-            // 延迟回放，避开客户端冷启动初始化锁竞态
-            setTimeout(() => {
-                $done({
-                    response: {
-                        status: 200,
-                        headers: { "Content-Type": "application/json; charset=utf-8" },
-                        body: cached
-                    }
-                });
-            }, 800);
+            $done({});
         } else {
             $done({});
         }
     } else if (/\/api\/sns\/v\d+\/content\/dislike\/report(?:_reason)?(?:\?|$)/.test(url)) {
-        // 分支 B：不喜欢同步剔除缓存，原请求绝不拦截
+        // 不喜欢同步剔除缓存，原请求绝不拦截
         try {
             const body = $request.body || "";
             let noteId = "";
