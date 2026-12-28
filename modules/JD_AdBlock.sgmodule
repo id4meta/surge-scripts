@@ -1,9 +1,10 @@
 #!name=京东去广告
-#!desc=京东开屏/浮窗/逛页精简与专属广告/遥测/HTTPDNS 拦截
+#!desc=京东开屏/浮窗/逛页精简、私有二进制 TCP 隧道阻断与专属广告/遥测/HTTPDNS 拦截
 #!category=App 去广告
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.m.jd.com,extended-matching), (DOMAIN,apk.360buyimg.com,extended-matching)))),REJECT-NO-DROP
+AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (DOMAIN,api.m.jd.com)),REJECT-NO-DROP
 DOMAIN,dsp-x.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,janapi.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,dns.jd.com,REJECT-NO-DROP,extended-matching
