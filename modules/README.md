@@ -32,7 +32,7 @@
 | 滴滴出行去广告 | `modules/Didi_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Didi_AdBlock.sgmodule` |
 | NGA 去活动弹窗 | `modules/NGA_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/NGA_AdBlock.sgmodule` |
 | Reddit 去广告 | `modules/Reddit_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Reddit_AdBlock.sgmodule` |
-| 哔哩哔哩去广告 | `modules/Bilibili_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Bilibili_AdBlock.sgmodule` |
+| Bilibili Global AdBlock | `modules/Bilibili_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Bilibili_AdBlock.sgmodule` |
 | 抖音去广告与遥测 | `modules/Douyin_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Douyin_AdBlock.sgmodule` |
 | 闲鱼去广告 | `modules/Goofish_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Goofish_AdBlock.sgmodule` |
 | 苏宁易购去广告 | `modules/Suning_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Suning_AdBlock.sgmodule` |
