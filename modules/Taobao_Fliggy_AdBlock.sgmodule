@@ -8,6 +8,7 @@ AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (OR,((DO
 DOMAIN,tbexpand.alicdn.com,REJECT-NO-DROP,extended-matching
 DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,alimama.cloudvideocdn.taobao.com,广告拦截,extended-matching
+DOMAIN,guangguang.cloudvideocdn.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,adashxgc.ut.taobao.com,广告拦截,extended-matching
 DOMAIN,h5.wapa.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,sjarvis.taobao.com,REJECT-NO-DROP,extended-matching
