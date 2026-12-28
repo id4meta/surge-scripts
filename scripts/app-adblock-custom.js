@@ -415,6 +415,57 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
     }
 } else try {
     const rawBody = typeof $response.body === 'string' ? $response.body : '';
+    // 小红书首页推荐缓存维护（与 xhs-homefeed-freeze.js 同键同上限；Surge 同 URL 仅执行一个 http-response 脚本，故合并于此）
+    const maintainXhsHomefeedCache = (finalBody) => {
+        try {
+            if (!/\/api\/sns\/v\d+\/homefeed\?/.test(url) || $response.status !== 200 || !finalBody) return;
+            const q = {};
+            const qi = url.indexOf('?');
+            if (qi >= 0) {
+                for (const pair of url.slice(qi + 1).split('&')) {
+                    const eq = pair.indexOf('=');
+                    if (eq > 0) {
+                        try { q[decodeURIComponent(pair.slice(0, eq))] = decodeURIComponent(pair.slice(eq + 1)); }
+                        catch (e) { q[pair.slice(0, eq)] = pair.slice(eq + 1); }
+                    }
+                }
+            }
+            if (q.oid && q.oid !== 'homefeed_recommend') return;
+            const CACHE_KEY = "xhs_homefeed_recommend_v1";
+            const MAX_ITEMS = 30;
+            if (q.refresh_type === "1") {
+                $persistentStore.write(finalBody, CACHE_KEY);
+            } else if (q.refresh_type === "2") {
+                if (!$persistentStore.read(CACHE_KEY)) $persistentStore.write(finalBody, CACHE_KEY);
+            } else if (q.refresh_type === "3") {
+                const obj = JSON.parse(finalBody);
+                if (!obj || !Array.isArray(obj.data) || obj.data.length === 0) return;
+                const cached = $persistentStore.read(CACHE_KEY);
+                let cachedObj = null;
+                if (cached) {
+                    try { cachedObj = JSON.parse(cached); } catch (e) {}
+                }
+                if (cachedObj && Array.isArray(cachedObj.data)) {
+                    const seen = new Set(cachedObj.data.map((item) => item && item.id));
+                    for (const item of obj.data) {
+                        if (item && !seen.has(item.id)) {
+                            cachedObj.data.push(item);
+                            seen.add(item.id);
+                        }
+                    }
+                    if (cachedObj.data.length > MAX_ITEMS) {
+                        cachedObj.data = cachedObj.data.slice(0, MAX_ITEMS);
+                    }
+                    cachedObj.data.forEach((item, index) => {
+                        if (item && "generate_item_index" in item) item.generate_item_index = index;
+                    });
+                    $persistentStore.write(JSON.stringify(cachedObj), CACHE_KEY);
+                } else {
+                    $persistentStore.write(finalBody, CACHE_KEY);
+                }
+            }
+        } catch (e) {}
+    };
     const skipJsonParse = !rawBody || rawBody.length < 2
         // 高频大体积信息流 JSON 快速短路（排除 false/0/null/""/{}/[]，无广告特征时跳过 500KB–2MB JSON.parse，小红书干净信息流耗时由 ~260ms 降至 <5ms）
         || (/\/api\/sns\/v\d+\/(homefeed|localfeed)/.test(url) && !/\/homefeed\/categories/.test(url)
@@ -430,6 +481,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             && !rawBody.includes('adPayload') && !rawBody.includes('AdPost') && !rawBody.includes('PromotedPost')
             && !rawBody.includes('AdMetadataCell') && !rawBody.includes('ELIGIBLE') && !rawBody.includes('commentsPageAds'));
     if (skipJsonParse) {
+        maintainXhsHomefeedCache(rawBody);
         $done({});
     } else {
     const body = JSON.parse(rawBody);
@@ -599,6 +651,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     modified = true;
                     console.log(`[小红书] 已过滤信息流广告:${before - body.data.length}`);
                 }
+                maintainXhsHomefeedCache(modified ? JSON.stringify(body) : rawBody);
             }
         }
 
