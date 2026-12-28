@@ -2,6 +2,7 @@
 // 冷启动自动刷新（refresh_type=2）时短路返回缓存；用户点「不喜欢」时同步剔除缓存中对应帖子。
 // 同一脚本供 http-request 与 http-response 调用。
 const CACHE_KEY = "xhs_homefeed_recommend_v1";
+const MAX_ITEMS = 50;
 
 function parseQuery(url) {
     const params = {};
@@ -42,12 +43,35 @@ try {
         (oid === undefined || oid === "homefeed_recommend");
 
     if (typeof $response !== "undefined") {
-        // http-response：仅缓存手动下拉的成功非空响应，原样放行
-        if (isHomefeed && refreshType === "1" && $response.status === 200 && $response.body) {
+        // http-response：手动下拉重置缓存，下滑加载更多去重追加，原样放行
+        if (isHomefeed && $response.status === 200 && $response.body) {
             try {
                 const obj = JSON.parse($response.body);
                 if (obj && Array.isArray(obj.data) && obj.data.length > 0) {
-                    $persistentStore.write($response.body, CACHE_KEY);
+                    if (refreshType === "1") {
+                        $persistentStore.write($response.body, CACHE_KEY);
+                    } else if (refreshType === "3") {
+                        const cached = $persistentStore.read(CACHE_KEY);
+                        let cachedObj = null;
+                        if (cached) {
+                            try { cachedObj = JSON.parse(cached); } catch (e) {}
+                        }
+                        if (cachedObj && Array.isArray(cachedObj.data)) {
+                            const seen = new Set(cachedObj.data.map((item) => item && item.id));
+                            for (const item of obj.data) {
+                                if (item && !seen.has(item.id)) {
+                                    cachedObj.data.push(item);
+                                    seen.add(item.id);
+                                }
+                            }
+                            if (cachedObj.data.length > MAX_ITEMS) {
+                                cachedObj.data = cachedObj.data.slice(-MAX_ITEMS);
+                            }
+                            $persistentStore.write(JSON.stringify(cachedObj), CACHE_KEY);
+                        } else {
+                            $persistentStore.write($response.body, CACHE_KEY);
+                        }
+                    }
                 }
             } catch (e) {}
         }
