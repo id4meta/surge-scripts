@@ -28,10 +28,12 @@ DOMAIN,anti-sdk-ccs-pre.m.jd.com,广告拦截,extended-matching
 DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
 
 [URL Rewrite]
-"^https?:\/\/api\.m\.jd\.com\/client\.action\?([^#]*&)?functionId=start(&|$)" - reject-dict
-"^https?:\/\/api\.m\.jd\.com\/api\?([^#]*&)?functionId=weGameIcon(&|$)" - reject-dict
-"^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)([^#]*&)?functionId=(ads_theup_survey_query|yinliu_service_display|logConfig|queryPagePopWindow|babelGetGuideTips|discoverCorner\w*|bottomNavigationCorner\w*|videoRedPacket|getWidgetV1052)(&|$)" - reject-dict
 ^https?:\/\/apk\.360buyimg\.com\/.*XJI-Video-Pop - reject
+
+[Map Local]
+^https?:\/\/api\.m\.jd\.com\/client\.action\?([^#]*&)?functionId=start(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/api\?([^#]*&)?functionId=weGameIcon(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)([^#]*&)?functionId=(ads_theup_survey_query|yinliu_service_display|logConfig|queryPagePopWindow|babelGetGuideTips|discoverCorner\w*|bottomNavigationCorner\w*|videoRedPacket|getWidgetV1052)(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
 [Script]
 京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
