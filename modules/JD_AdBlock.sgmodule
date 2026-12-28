@@ -16,15 +16,12 @@ DOMAIN,saturn.jd.com,广告拦截,extended-matching
 DOMAIN,perf.m.jd.com,广告拦截,extended-matching
 DOMAIN,perf-lite.m.jd.com,广告拦截,extended-matching
 DOMAIN,ex.m.jd.com,广告拦截,extended-matching
-DOMAIN,anti-sdk-report.m.jd.com,广告拦截,extended-matching
 DOMAIN,wlmonitor.m.jd.com,广告拦截,extended-matching
 DOMAIN,dsap.jd.com,广告拦截,extended-matching
-DOMAIN,policy.jd.com,广告拦截,extended-matching
 DOMAIN,sgm-m.jd.com,广告拦截,extended-matching
 DOMAIN,sgm-static.jd.com,广告拦截,extended-matching
 DOMAIN,cltm.jd.com,广告拦截,extended-matching
 DOMAIN,talos-transfer.jd.com,广告拦截,extended-matching
-DOMAIN,anti-sdk-ccs-pre.m.jd.com,广告拦截,extended-matching
 DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
 
 [URL Rewrite]
