@@ -4,7 +4,7 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.pinduoduo.com,extended-matching)),REJECT-NO-DROP
-AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (OR,((IP-CIDR6,2409:8c1e:75b0::/48,no-resolve), (IP-CIDR6,2409:8c20:5022::/48,no-resolve), (IP-CIDR6,2409:8c1e:8ff0::/48,no-resolve)))),REJECT-NO-DROP
+AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (OR,((IP-CIDR6,2409:8c1e:75b0::/48,no-resolve), (IP-CIDR6,2409:8c20:5022::/48,no-resolve), (IP-CIDR6,2409:8c1e:8ff0::/48,no-resolve), (IP-CIDR6,2408:80f1:21::/48,no-resolve), (IP-CIDR6,2408:870c:3010::/48,no-resolve), (IP-CIDR6,2408:873d:1022::/48,no-resolve), (IP-CIDR6,240c:409f::/48,no-resolve)))),REJECT-NO-DROP
 DOMAIN,apm-a.pinduoduo.com,广告拦截,extended-matching
 DOMAIN,duotk.pinduoduo.com,广告拦截,extended-matching
 DOMAIN,titan.pinduoduo.com,广告拦截,extended-matching
