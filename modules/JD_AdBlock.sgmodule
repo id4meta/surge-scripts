@@ -4,7 +4,7 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.m.jd.com,extended-matching), (DOMAIN,apk.360buyimg.com,extended-matching)))),REJECT-NO-DROP
-AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (DOMAIN,api.m.jd.com)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (DOMAIN,api.m.jd.com)),REJECT
 DOMAIN,dsp-x.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,janapi.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,dns.jd.com,REJECT-NO-DROP,extended-matching
