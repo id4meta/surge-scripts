@@ -1,0 +1,37 @@
+#!name=爱奇艺去广告
+#!desc=爱奇艺/爱奇艺PAD 开屏、信息流、播放页、评论与弹窗净化（纯原生 jq/Map Local，零脚本）
+#!category=App 去广告
+
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,cards.iqiyi.com,extended-matching), (DOMAIN,iface2.iqiyi.com,extended-matching), (DOMAIN,comment-card.iqiyi.com,extended-matching), (DOMAIN,search.video.iqiyi.com,extended-matching), (DOMAIN,act.vip.iqiyi.com,extended-matching), (DOMAIN,t7z.cupid.iqiyi.com,extended-matching), (DOMAIN,kjp.cupid.iqiyi.com,extended-matching)))),REJECT-NO-DROP
+IP-CIDR,103.44.59.54/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,111.63.147.158/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,116.211.198.237/32,REJECT-NO-DROP,no-resolve
+DOMAIN,t7z.cupid.iqiyi.com,DIRECT,extended-matching
+DOMAIN,kjp.cupid.iqiyi.com,DIRECT,extended-matching
+DOMAIN,api.iqiyi.com,REJECT-NO-DROP,extended-matching
+DOMAIN,access.if.iqiyi.com,REJECT-NO-DROP,extended-matching
+
+[Map Local]
+^https?:\/\/iface2\.iqiyi\.com\/control\/3\.0\/init_proxy\? data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/act\.vip\.iqiyi\.com\/interact\/api\/v2\/show\? data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/iface2\.iqiyi\.com\/ivos\/interact\/video\/data\? data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/iface2\.iqiyi\.com\/video\/3\.0\/v_interface_proxy\? data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/iface2\.iqiyi\.com\/views_pop\/3\.0\/pop_control\? data-type=text data="{}" header="Content-Type: application/json" status-code=200
+
+[Body Rewrite]
+http-response-jq ^https:\/\/cards\.iqiyi\.com\/views_home\/3\.0\/qy_home\? 'if type == "object" then del(.base.statistics) | (if .cards | type == "array" then .cards |= map(select((.alias_name? // "") | IN("focus", "ad_mobile_flow", "ad_trueview") | not)) else . end) else . end'
+http-response-jq ^https:\/\/cards\.iqiyi\.com\/views_category\/3\.0\/category_home\? 'if type == "object" then (if .base.statistics.ad_str? then del(.base.statistics) else . end) | (if .cards | type == "array" then .cards |= map(select((.alias_name? // "") | IN("entrence_focus", "ad_trueview") | not)) else . end) else . end'
+http-response-jq ^https:\/\/cards\.iqiyi\.com\/waterfall(-plt)?\/3\.0\/feed\? 'if type == "object" then (if .base.statistics.ad_str? then del(.base.statistics) else . end) | (if .cards | type == "array" then .cards |= map(if .blocks | type == "array" then .blocks |= map(select(.block_class? == null)) else . end) else . end) else . end'
+http-response-jq ^https:\/\/cards\.iqiyi\.com\/views_plt\/3\.0\/player_tabs_v2\? 'if type == "object" then del(.kv_pair.activity_tab) | (if .cards | type == "array" then .cards |= map(select((.alias_name? // "") | IN("play_vip_promotion", "play_detail_tag", "play_chat_entrance", "play_ad_no_vip", "play_vertical_short_video", "play_rap_custom", "play_topical_tab", "play_vertical", "play_water_fall_like") | not) | if .blocks | type == "array" then .blocks |= map(select(.block_class? == null)) else . end) else . end) else . end'
+http-response-jq ^https:\/\/cards\.iqiyi\.com\/views_search\/3\.0\/hot_query_search\? 'if type == "object" then (if .base.statistics.ad_str? then del(.base.statistics) else . end) | (if .cards | type == "array" then .cards |= map(select((.alias_name? // "") | IN("ad_trueview", "ad_mobile_flow", "search_mid_text_ad") | not)) else . end) else . end'
+http-response-jq ^https:\/\/comment-card\.iqiyi\.com\/views_comment\/3\.0\/long_video_comments\? 'if type == "object" and (.cards | type == "array") then .cards |= map(select(has("alias_name"))) else . end'
+http-response-jq ^https?:\/\/iface2\.iqiyi\.com\/views_menus\/3\.0\/bottom_theme\? 'if type == "object" then del(.theme_list) | (if .cards | type == "array" then .cards |= map(if .items | type == "array" then .items |= map(select((.other.bottom_tab_type? // "") | IN("rec", "my"))) else . end) else . end) else . end'
+http-response-jq ^https?:\/\/iface2\.iqiyi\.com\/views_menus\/3\.0\/home_top_menu\? 'if type == "object" and (.nav_group_data | type == "array") then .nav_group_data |= map(if .nav_list | type == "array" then .nav_list |= map(select(IN("0", "2", "1007", "1", "6", "3"))) else . end) else . end'
+http-response-jq ^https?:\/\/iface2\.iqiyi\.com\/fusion\/3\.0\/common_switch\? 'if type == "object" then del(.content.resource.cast_device_ad) | (if .content.switchs.app_ad | type == "object" then .content.switchs.app_ad.app_ad_enable = 0 | .content.switchs.app_ad.app_ad_duration = 0 else . end) | (if .content.switchs.ios_tech | type == "object" then .content.switchs.ios_tech.kPreadAdHintSwitch = 0 | .content.switchs.ios_tech.ad_download = 0 else . end) | (if .content.switchs.m_qiyi_ios_tech | type == "object" then .content.switchs.m_qiyi_ios_tech.KFocusAdVideoPlayTimesIn4G = 0 else . end) else . end'
+http-response-jq ^https?:\/\/(kjp|t7z)\.cupid\.iqiyi\.com\/mixer\? 'if type == "object" then del(.adSlots) else . end'
+http-response-jq ^https?:\/\/search\.video\.iqiyi\.com\/q\? 'if type == "object" then del(.data) else . end'
+http-response-jq ^https?:\/\/iface2\.iqiyi\.com\/aggregate\/3\.0\/getMyMenus\? 'if type == "object" and (.data | type == "array") then .data |= map(select((.statistic.block? // "") != "wd_liebiao_2") | select(all(.menuList[]?.statistic2.block?; . != "wd_liebiao_3"))) else . end'
+
+[MITM]
+hostname = %APPEND% cards.iqiyi.com, iface2.iqiyi.com, comment-card.iqiyi.com, search.video.iqiyi.com, act.vip.iqiyi.com, t7z.cupid.iqiyi.com, kjp.cupid.iqiyi.com

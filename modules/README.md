@@ -44,3 +44,4 @@
 | 51信用卡去弹窗 | `modules/51Credit_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/51Credit_AdBlock.sgmodule` |
 | 飞客去广告 | `modules/Flyert_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Flyert_AdBlock.sgmodule` |
 | X (Twitter) 零 MITM 去广告 | `modules/Twitter_X_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Twitter_X_AdBlock.sgmodule` |
+| 爱奇艺去广告 | `modules/iQIYI_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/iQIYI_AdBlock.sgmodule` |
