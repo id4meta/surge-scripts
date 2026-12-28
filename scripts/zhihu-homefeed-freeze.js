@@ -58,9 +58,10 @@ try {
                     if (cachedObj && Array.isArray(cachedObj.data) && cachedObj.data.length > 0) {
                         if (liveObj && liveObj.paging) cachedObj.paging = liveObj.paging;
                         $done({ body: JSON.stringify(cachedObj) });
-                    } else if (liveObj && Array.isArray(liveObj.data)) {
+                    } else if (liveObj && Array.isArray(liveObj.data) && liveObj.data.length > 0) {
                         liveObj.data = filterAds(liveObj.data);
                         if (Array.isArray(liveObj.dataV1)) liveObj.dataV1 = filterAds(liveObj.dataV1);
+                        $persistentStore.write(JSON.stringify(liveObj), CACHE_KEY);
                         $done({ body: JSON.stringify(liveObj) });
                     } else {
                         $done({});
