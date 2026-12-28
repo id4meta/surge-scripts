@@ -2,7 +2,7 @@
 // 冷启动自动刷新（refresh_type=2）时短路返回缓存；用户点「不喜欢」时同步剔除缓存中对应帖子。
 // 同一脚本供 http-request 与 http-response 调用。
 const CACHE_KEY = "xhs_homefeed_recommend_v1";
-const MAX_ITEMS = 50;
+const MAX_ITEMS = 20;
 
 function parseQuery(url) {
     const params = {};
@@ -67,6 +67,11 @@ try {
                             if (cachedObj.data.length > MAX_ITEMS) {
                                 cachedObj.data = cachedObj.data.slice(-MAX_ITEMS);
                             }
+                            cachedObj.data.forEach((item, index) => {
+                                if (item && "generate_item_index" in item) {
+                                    item.generate_item_index = index;
+                                }
+                            });
                             $persistentStore.write(JSON.stringify(cachedObj), CACHE_KEY);
                         } else {
                             $persistentStore.write($response.body, CACHE_KEY);
