@@ -12,7 +12,7 @@ AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN-SUFFIX,xiaohongshu.com,extended-ma
 
 [Script]
 小红书冷启瞬间回放 = type=http-request,pattern=^https?:\/\/((rec|edith)\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/sns\/v\d+\/homefeed\?(?:[^&]*&)*refresh_type=2(&|$),timeout=10,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/xhs-homefeed-freeze.js
-小红书不喜欢同步删缓存 = type=http-request,pattern=^https?:\/\/(edith\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/sns\/v\d+\/content\/dislike\/report(_reason)?(\?|$),requires-body=true,timeout=10,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/xhs-homefeed-freeze.js
+小红书不喜欢同步删缓存 = type=http-request,pattern=^https?:\/\/(edith\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/sns\/v\d+\/content\/dislike\/report(_reason)?(\?|$),requires-body=true,max-size=65536,timeout=10,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/xhs-homefeed-freeze.js
 
 [MITM]
 hostname = %APPEND% rec.xiaohongshu.com, edith.xiaohongshu.com, fe.xiaohongshu.com
