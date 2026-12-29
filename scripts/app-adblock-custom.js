@@ -509,7 +509,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             && !xhsBlockedContentRe.test(rawBody)
             && !/"model_type"\s*:\s*"(?!note")/.test(rawBody)
             && !rawBody.includes('"hot_query"')
-            && !rawBody.includes('"rec_query"'))
+            && !rawBody.includes('"rec_query"')
+            && !/flash_news|hot_event|hot_spot|breaking_news|hotEventId/i.test(rawBody))
         || ((url.includes('/v6/main/indexV8') || url.includes('/v6/page/dataList'))
             && !rawBody.includes('sponsorCard'))
         || (url.includes('/group/v2/recommend/homepage/')
@@ -690,6 +691,11 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 const removedAds = before - noAdsData.length;
                 const filteredData = noAdsData.filter(item => {
                     if ((item.model_type && item.model_type !== 'note') || Boolean(item.hot_query || item.rec_query)) return false;
+                    const recDesc = String(item?.recommend?.desc || '');
+                    const recType = String(item?.recommend?.type || '');
+                    if (/快讯|热点/.test(recDesc) || /flash_news|hot_event|hot_spot|breaking_news/i.test(recType)) return false;
+                    if (/"breaking_news"\s*:\s*true/.test(String(item?.widgets_context || ''))) return false;
+                    if (/"hotEventId"\s*:\s*"[1-9]\d*"/.test(String(item?.rec_extra_info || ''))) return false;
                     const nick = String(item?.user?.nickname || item?.user?.nick_name || item?.user_info?.nickname || '');
                     if (!/澎湃新闻|界面新闻|中国新闻周刊|蓝鲸新闻/.test(nick) && xhsBlockedAuthorRe.test(nick)) return false;
                     const contentText = [item?.display_title, item?.title, item?.desc].filter(Boolean).join(' ');
