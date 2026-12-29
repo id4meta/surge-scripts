@@ -691,7 +691,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 const filteredData = noAdsData.filter(item => {
                     if ((item.model_type && item.model_type !== 'note') || Boolean(item.hot_query || item.rec_query)) return false;
                     const nick = String(item?.user?.nickname || item?.user?.nick_name || item?.user_info?.nickname || '');
-                    if (!/澎湃新闻/.test(nick) && xhsBlockedAuthorRe.test(nick)) return false;
+                    if (!/澎湃新闻|界面新闻|中国新闻周刊|蓝鲸新闻/.test(nick) && xhsBlockedAuthorRe.test(nick)) return false;
                     const contentText = [item?.display_title, item?.title, item?.desc].filter(Boolean).join(' ');
                     return !xhsBlockedContentRe.test(contentText);
                 });
