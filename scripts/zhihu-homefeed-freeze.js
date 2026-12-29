@@ -75,12 +75,20 @@ function hasNonEmptyObj(v) {
     return Boolean(v && typeof v === "object" && Object.keys(v).length > 0);
 }
 
+function hasPromotionPayload(v) {
+    if (!v) return false;
+    if (typeof v === "string") {
+        const t = v.trim();
+        return t.length > 0 && t !== "{}" && t !== "null";
+    }
+    return hasNonEmptyObj(v);
+}
+
 function isPaidOrSaltStory(item) {
     if (!item || typeof item !== "object") return false;
     const ci = item.unify_content && item.unify_content.content_info;
     const bm = item.extra && item.extra.business_ext_map;
     if (hasNonEmptyObj(item.paid_info) || (item.target && (hasNonEmptyObj(item.target.paid_info) || item.target.is_paid === true)) || (ci && (hasNonEmptyObj(ci.paid_info) || ci.is_paid === true))) return true;
-    if (item.extra && hasNonEmptyObj(item.extra.promotion)) return true;
     const types = [
         item.type,
         item.biz_type,
@@ -154,6 +162,14 @@ function filterAds(arr) {
         if (item.type === "feed_advert" || item.type === "market_card") return false;
         if (item.card_type === "slot_event_card") return false;
         if (item.biz_type === "ad" || item.biz_type === "commercial") return false;
+        const bm = item.extra && item.extra.business_ext_map;
+        const uc = item.unify_content;
+        const ucRec = uc && uc.rec;
+        const ucBiz = uc && uc.biz_ext;
+        if (item.extra && hasPromotionPayload(item.extra.promotion)) return false;
+        if (ucBiz && hasPromotionPayload(ucBiz.promotion)) return false;
+        if ((bm && bm.deliver_type === "ZPlus") || (ucRec && (ucRec.deliver_type === "ZPlus" || ucRec.source_type === "TS_SOURCE_EXTRA_PROMOTION"))) return false;
+        if (uc && Array.isArray(uc.tags) && uc.tags.some((t) => t && (t.code === "zhiplus_commercial_label" || t.code === "new_zhiplus_commercial_label" || t.code === "commercial_content_plugin_ad_tag"))) return false;
         return true;
     });
     const filtered = noAdsList.filter((item) => {
