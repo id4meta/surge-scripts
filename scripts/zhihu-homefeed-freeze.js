@@ -66,9 +66,62 @@ function getCardKey(item) {
     try { return JSON.stringify(item).slice(0, 200); } catch (e) { return ""; }
 }
 
+const ZHIHU_BLOCKED_RE = /(?:^|[^a-zA-Z])deep\s?seek|(?:^|[^a-zA-Z])ds[-\s]?[rv]\d|(?:^|[^a-zA-Z])huawei(?![a-zA-Z])|深度求索|梁文锋|梁文峰|幻方量化|罗福莉|华为|余承东|鸿蒙|问界|智界|享界|尊界|遥遥领先|海思|麒麟芯片|花粉|顶级思维|强者思维|富人思维|穷人思维|底层思维|社会底层|底层人|底层互害|底层逻辑|认知觉醒|认知差|降维打击|阶层跨越|阶级跃迁|向上社交|普通人逆袭|人性的恶|人性的弱点|乌合之众/i;
+const ZHIHU_PAID_TYPE_RE = /^(?:paid_column|paid_magazine|paid_story|ebook|remix_album|km_paid|yanxuan|salt_story)$/i;
+const ZHIHU_PAID_URL_RE = /\/(?:xen\/)?market\/|\/paid_column\/|\/pub\//i;
+const ZHIHU_PAID_BRIEF_RE = /盐选|paid_column|paid_story|km_paid/i;
+
+function isPaidOrSaltStory(item) {
+    if (!item || typeof item !== "object") return false;
+    const ci = item.unify_content && item.unify_content.content_info;
+    if (item.paid_info || (item.target && (item.target.paid_info || item.target.is_paid)) || (ci && ci.is_paid)) return true;
+    const types = [
+        item.type,
+        item.biz_type,
+        item.extra && item.extra.type,
+        item.target && item.target.type,
+        ci && ci.content_type,
+    ];
+    for (const t of types) {
+        if (typeof t === "string" && ZHIHU_PAID_TYPE_RE.test(t)) return true;
+    }
+    const urls = [
+        item.action && item.action.intent_url,
+        item.common_card && item.common_card.action && item.common_card.action.intent_url,
+    ];
+    for (const u of urls) {
+        if (typeof u === "string" && ZHIHU_PAID_URL_RE.test(u)) return true;
+    }
+    if (typeof item.brief === "string" && ZHIHU_PAID_BRIEF_RE.test(item.brief)) return true;
+    return false;
+}
+
+function extractCardText(item) {
+    if (!item || typeof item !== "object") return "";
+    const parts = [];
+    const fc = item.common_card && item.common_card.feed_content;
+    if (fc) {
+        if (fc.title && typeof fc.title.panel_text === "string") parts.push(fc.title.panel_text);
+        if (fc.content && typeof fc.content.panel_text === "string") parts.push(fc.content.panel_text);
+        if (fc.source_line && Array.isArray(fc.source_line.elements)) {
+            for (const el of fc.source_line.elements) {
+                if (el && el.text && typeof el.text.panel_text === "string") parts.push(el.text.panel_text);
+            }
+        }
+    }
+    if (item.target) {
+        if (typeof item.target.title === "string") parts.push(item.target.title);
+        if (item.target.question && typeof item.target.question.title === "string") parts.push(item.target.question.title);
+        if (typeof item.target.excerpt === "string") parts.push(item.target.excerpt);
+        if (item.target.author && typeof item.target.author.name === "string") parts.push(item.target.author.name);
+    }
+    if (item.extra && typeof item.extra.title === "string") parts.push(item.extra.title);
+    return parts.join(" ");
+}
+
 function filterAds(arr) {
     if (!Array.isArray(arr)) return { list: arr, removed: 0 };
-    const filtered = arr.filter((item) => {
+    const noAdsList = arr.filter((item) => {
         if (!item || typeof item !== "object") return true;
         if (item.ad || item.ad_json || item.ad_info || item.advert || item.promotion_extra) return false;
         if (item.extra && (item.extra.ad_json || item.extra.ad_info || item.extra.promotion_extra)) return false;
@@ -78,7 +131,19 @@ function filterAds(arr) {
         if (item.biz_type === "ad" || item.biz_type === "commercial") return false;
         return true;
     });
-    return { list: filtered, removed: arr.length - filtered.length };
+    const filtered = noAdsList.filter((item) => {
+        if (!item || typeof item !== "object") return true;
+        if (isPaidOrSaltStory(item)) return false;
+        const text = extractCardText(item);
+        return !text || !ZHIHU_BLOCKED_RE.test(text);
+    });
+    const finalList = (filtered.length > 0 || noAdsList.length === 0) ? filtered : noAdsList;
+    const removedAds = arr.length - noAdsList.length;
+    const removedNoise = noAdsList.length - finalList.length;
+    if (removedAds > 0 || removedNoise > 0) {
+        console.log("[知乎] 已过滤广告:" + removedAds + " 盐选/关键词:" + removedNoise);
+    }
+    return { list: finalList, removed: arr.length - finalList.length };
 }
 
 function cardMatchesToken(item, token) {
