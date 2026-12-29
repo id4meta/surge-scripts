@@ -1,6 +1,6 @@
-// 知乎冷/热启动首页自动刷新冻结：缓存手动下拉（action=pull, refresh_scene=0）与点底栏刷新的推荐响应，
-// 冷/热启动自动刷新（start_type=cold、refresh_scene>=1 或 action=auto）时在 http-request 阶段零延迟本地短路返回缓存；
-// 用户点「不感兴趣」时同步剔除缓存中对应卡片。同一脚本供 http-request 与 http-response 调用。
+// 知乎冷/热启动首页自动刷新冻结：缓存手动下拉（action=pull, refresh_scene=0）的推荐响应并随上滑补齐至 18 条，
+// 冷/热启动自动刷新（start_type=cold、refresh_scene=1 后台切回、refresh_scene=2 详情页返回）时在 http-request 阶段零延迟本地短路返回缓存；
+// is_click_recommend_request=true 仅做去广告不覆写主缓存；用户点「不感兴趣」时同步剔除缓存中对应卡片。同一脚本供 http-request 与 http-response 调用。
 const CACHE_KEY = "zhihu_topstory_recommend_v1";
 const MAX_ITEMS = 18;
 
@@ -129,8 +129,8 @@ try {
     const url = ($request && $request.url) || "";
     const params = parseQuery(url);
     const isAutoRefresh = params.start_type === "cold"
-        || /^[1-9]\d*$/.test(params.refresh_scene || "")
-        || params.action === "auto";
+        || params.refresh_scene === "1"
+        || params.refresh_scene === "2";
 
     if (typeof $response !== "undefined") {
         if (/\/topstory\/recommend/.test(url) && $response.status === 200 && $response.body) {
@@ -160,9 +160,7 @@ try {
                     };
 
                     if (params.is_click_recommend_request === "true") {
-                        if (params.action !== "down" && Array.isArray(liveObj.data) && liveObj.data.length > 0) {
-                            $persistentStore.write(capFeedForCache(liveObj, serializeLive()), CACHE_KEY);
-                        }
+                        // 抓包无样本验证其为完整首页流，防点击卡片触发的少量相关推荐插卡洗掉 18 条首页主缓存：仅去广告，不写缓存
                         $done(adsRemoved ? { body: serializeLive() } : {});
                     } else if (params.action === "pull" && params.refresh_scene === "0") {
                         if (Array.isArray(liveObj.data) && liveObj.data.length > 0) {
