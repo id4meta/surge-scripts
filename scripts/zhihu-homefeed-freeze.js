@@ -66,7 +66,7 @@ function getCardKey(item) {
     try { return JSON.stringify(item).slice(0, 200); } catch (e) { return ""; }
 }
 
-const ZHIHU_BLOCKED_RE = /(?:^|[^a-zA-Z])deep\s?seek|(?:^|[^a-zA-Z])ds[-\s]?[rv]\d|(?:^|[^a-zA-Z])huawei(?![a-zA-Z])|(?:^|[^a-zA-Z])doubao(?![a-zA-Z])|(?:^|[^a-zA-Z])douyin(?![a-zA-Z])|(?:^|[^a-zA-Z])tiktok(?![a-zA-Z])|深度求索|梁文锋|梁文峰|幻方量化|罗福莉|华为|余承东|鸿蒙|问界|智界|享界|尊界|遥遥领先|海思|麒麟芯片|花粉|豆包|抖音|即梦|顶级思维|强者思维|富人思维|穷人思维|底层思维|社会底层|底层人|底层互害|认知觉醒|认知差|降维打击|阶层跨越|阶级跃迁|向上社交|普通人逆袭|人性的恶|人性的弱点|乌合之众/i;
+const ZHIHU_BLOCKED_RE = /(?:^|[^a-zA-Z])deep\s?seek|(?:^|[^a-zA-Z])ds[-\s]?[rv]\d|(?:^|[^a-zA-Z])huawei(?![a-zA-Z])|(?:^|[^a-zA-Z])harmonyos(?![a-zA-Z])|(?:^|[^a-zA-Z])doubao(?![a-zA-Z])|(?:^|[^a-zA-Z])douyin(?![a-zA-Z])|(?:^|[^a-zA-Z])tiktok(?![a-zA-Z])|深度求索|梁文锋|梁文峰|幻方量化|罗福莉|华为|余承东|鸿蒙|问界|智界|享界|尊界|遥遥领先|麒麟芯片|花粉|豆包|抖音|即梦|顶级思维|强者思维|富人思维|穷人思维|底层思维|社会底层|底层人|底层互害|认知觉醒|认知差|降维打击|阶层跨越|阶级跃迁|向上社交|普通人逆袭|人性的恶|人性的弱点|乌合之众/i;
 const ZHIHU_PAID_TYPE_RE = /^(?:paid_column|paid_magazine|paid_story|ebook|remix_album|km_paid|yanxuan|salt_story)$/i;
 const ZHIHU_PAID_URL_RE = /\/(?:xen\/)?market\/|\/paid_column\/|\/pub\//i;
 const ZHIHU_PAID_BRIEF_RE = /盐选|paid_column|paid_story|km_paid/i;
