@@ -498,11 +498,15 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         } catch (e) {}
     };
+    const xhsBlockedAuthorRe = /(?:^|[^a-zA-Z])ai(?![a-zA-Z])|明星|网红|热点|热搜|新闻|头条|速报|播报|快讯|娱乐|八卦|吃瓜|星闻|娱记|娱评|追星|饭圈|狗仔|内娱|爱豆|顶流|搞钱|副业|变现|种草|好物/i;
+    const xhsBlockedContentRe = /明星|网红|热点|热搜|八卦|吃瓜|内娱|爱豆|顶流|饭圈|塌房|恋情曝光|狗仔|综艺|红毯|路透|私生饭/;
     const skipJsonParse = !rawBody || rawBody.length < 2
         // 高频大体积信息流 JSON 快速短路（排除 false/0/null/""/{}/[]，无广告特征时跳过 500KB–2MB JSON.parse，小红书干净信息流耗时由 ~260ms 降至 <5ms）
         || (/\/api\/sns\/v\d+\/(homefeed|localfeed)/.test(url) && !/\/homefeed\/categories/.test(url)
             && !/"is_ads"\s*:\s*(?!\s|false\b|0(?![.\deE])|null\b|"")/.test(rawBody)
-            && !/"ads_info"\s*:\s*(?!\s|false\b|0(?![.\deE])|null\b|""|\{\s*\}|\[\s*\])/.test(rawBody))
+            && !/"ads_info"\s*:\s*(?!\s|false\b|0(?![.\deE])|null\b|""|\{\s*\}|\[\s*\])/.test(rawBody)
+            && !xhsBlockedAuthorRe.test(rawBody)
+            && !xhsBlockedContentRe.test(rawBody))
         || ((url.includes('/v6/main/indexV8') || url.includes('/v6/page/dataList'))
             && !rawBody.includes('sponsorCard'))
         || (url.includes('/group/v2/recommend/homepage/')
@@ -679,12 +683,29 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             if (Array.isArray(body.data)) {
                 const before = body.data.length;
                 const hasNonEmptyAdsInfo = v => Boolean(v && (typeof v !== 'object' || (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0)));
-                body.data = body.data.filter(item => item && !item.is_ads && !hasNonEmptyAdsInfo(item.ads_info));
-                if (body.data.length !== before) {
-                    modified = true;
-                    console.log(`[小红书] 已过滤信息流广告:${before - body.data.length}`);
+                const noAdsData = body.data.filter(item => item && !item.is_ads && !hasNonEmptyAdsInfo(item.ads_info));
+                const removedAds = before - noAdsData.length;
+                const filteredData = noAdsData.filter(item => {
+                    const nick = String(item?.user?.nickname || item?.user?.nick_name || item?.user_info?.nickname || '');
+                    if (xhsBlockedAuthorRe.test(nick)) return false;
+                    const contentText = [item?.display_title, item?.title, item?.desc].filter(Boolean).join(' ');
+                    return !xhsBlockedContentRe.test(contentText);
+                });
+                let removedNoise = 0;
+                if (filteredData.length > 0) {
+                    removedNoise = noAdsData.length - filteredData.length;
+                    body.data = filteredData;
+                } else {
+                    body.data = noAdsData;
                 }
-                if (modified) preSerializedBody = JSON.stringify(body);
+                if (removedAds > 0 || removedNoise > 0) {
+                    modified = true;
+                    body.data.forEach((item, index) => {
+                        if (item && "generate_item_index" in item) item.generate_item_index = index;
+                    });
+                    console.log(`[小红书] 已过滤广告:${removedAds} 营销/泛娱乐:${removedNoise}`);
+                    preSerializedBody = JSON.stringify(body);
+                }
                 maintainXhsHomefeedCache(modified ? preSerializedBody : rawBody, body);
             }
         }
