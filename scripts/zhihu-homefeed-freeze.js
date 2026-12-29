@@ -66,19 +66,27 @@ function getCardKey(item) {
     try { return JSON.stringify(item).slice(0, 200); } catch (e) { return ""; }
 }
 
-const ZHIHU_BLOCKED_RE = /(?:^|[^a-zA-Z])deep\s?seek|(?:^|[^a-zA-Z])ds[-\s]?[rv]\d|(?:^|[^a-zA-Z])huawei(?![a-zA-Z])|深度求索|梁文锋|梁文峰|幻方量化|罗福莉|华为|余承东|鸿蒙|问界|智界|享界|尊界|遥遥领先|海思|麒麟芯片|花粉|顶级思维|强者思维|富人思维|穷人思维|底层思维|社会底层|底层人|底层互害|底层逻辑|认知觉醒|认知差|降维打击|阶层跨越|阶级跃迁|向上社交|普通人逆袭|人性的恶|人性的弱点|乌合之众/i;
+const ZHIHU_BLOCKED_RE = /(?:^|[^a-zA-Z])deep\s?seek|(?:^|[^a-zA-Z])ds[-\s]?[rv]\d|(?:^|[^a-zA-Z])huawei(?![a-zA-Z])|(?:^|[^a-zA-Z])doubao(?![a-zA-Z])|(?:^|[^a-zA-Z])douyin(?![a-zA-Z])|(?:^|[^a-zA-Z])tiktok(?![a-zA-Z])|深度求索|梁文锋|梁文峰|幻方量化|罗福莉|华为|余承东|鸿蒙|问界|智界|享界|尊界|遥遥领先|海思|麒麟芯片|花粉|豆包|抖音|即梦|顶级思维|强者思维|富人思维|穷人思维|底层思维|社会底层|底层人|底层互害|认知觉醒|认知差|降维打击|阶层跨越|阶级跃迁|向上社交|普通人逆袭|人性的恶|人性的弱点|乌合之众/i;
 const ZHIHU_PAID_TYPE_RE = /^(?:paid_column|paid_magazine|paid_story|ebook|remix_album|km_paid|yanxuan|salt_story)$/i;
 const ZHIHU_PAID_URL_RE = /\/(?:xen\/)?market\/|\/paid_column\/|\/pub\//i;
 const ZHIHU_PAID_BRIEF_RE = /盐选|paid_column|paid_story|km_paid/i;
 
+function hasNonEmptyObj(v) {
+    return Boolean(v && typeof v === "object" && Object.keys(v).length > 0);
+}
+
 function isPaidOrSaltStory(item) {
     if (!item || typeof item !== "object") return false;
     const ci = item.unify_content && item.unify_content.content_info;
-    if (item.paid_info || (item.target && (item.target.paid_info || item.target.is_paid)) || (ci && ci.is_paid)) return true;
+    const bm = item.extra && item.extra.business_ext_map;
+    if (hasNonEmptyObj(item.paid_info) || (item.target && (hasNonEmptyObj(item.target.paid_info) || item.target.is_paid === true)) || (ci && (hasNonEmptyObj(ci.paid_info) || ci.is_paid === true))) return true;
+    if (item.extra && hasNonEmptyObj(item.extra.promotion)) return true;
     const types = [
         item.type,
         item.biz_type,
         item.extra && item.extra.type,
+        item.extra && item.extra.content_type,
+        bm && bm.contentType,
         item.target && item.target.type,
         ci && ci.content_type,
     ];
@@ -87,10 +95,14 @@ function isPaidOrSaltStory(item) {
     }
     const urls = [
         item.action && item.action.intent_url,
+        item.action && item.action.parameter,
         item.common_card && item.common_card.action && item.common_card.action.intent_url,
     ];
-    for (const u of urls) {
-        if (typeof u === "string" && ZHIHU_PAID_URL_RE.test(u)) return true;
+    for (const rawUrl of urls) {
+        if (typeof rawUrl !== "string" || !rawUrl) continue;
+        let u = rawUrl;
+        try { u = decodeURIComponent(rawUrl); } catch (e) {}
+        if (ZHIHU_PAID_URL_RE.test(u)) return true;
     }
     if (typeof item.brief === "string" && ZHIHU_PAID_BRIEF_RE.test(item.brief)) return true;
     return false;
@@ -99,21 +111,34 @@ function isPaidOrSaltStory(item) {
 function extractCardText(item) {
     if (!item || typeof item !== "object") return "";
     const parts = [];
+    // 1. 新版 ComponentCard (data[])
+    const ptContent = item.extra && item.extra.business_ext_map && item.extra.business_ext_map.passthrough_info && item.extra.business_ext_map.passthrough_info.content;
+    if (ptContent) {
+        if (typeof ptContent.title === "string") parts.push(ptContent.title);
+        if (typeof ptContent.summary === "string") parts.push(ptContent.summary);
+    } else if (Array.isArray(item.children)) {
+        for (const ch of item.children) {
+            if (ch && ch.type === "Text" && ch.style !== "text_recommend_author" && typeof ch.text === "string") {
+                parts.push(ch.text);
+            }
+        }
+    }
+    // 2. 新版 SDUI (dataV1[])
+    const detail = item.unify_content && item.unify_content.content_info && item.unify_content.content_info.detail;
+    if (detail) {
+        if (typeof detail.title === "string") parts.push(detail.title);
+        if (typeof detail.summary === "string") parts.push(detail.summary);
+    }
+    // 3. 旧版模板兜底（仅标题与摘要，不匹配用户名）
     const fc = item.common_card && item.common_card.feed_content;
     if (fc) {
         if (fc.title && typeof fc.title.panel_text === "string") parts.push(fc.title.panel_text);
         if (fc.content && typeof fc.content.panel_text === "string") parts.push(fc.content.panel_text);
-        if (fc.source_line && Array.isArray(fc.source_line.elements)) {
-            for (const el of fc.source_line.elements) {
-                if (el && el.text && typeof el.text.panel_text === "string") parts.push(el.text.panel_text);
-            }
-        }
     }
     if (item.target) {
         if (typeof item.target.title === "string") parts.push(item.target.title);
         if (item.target.question && typeof item.target.question.title === "string") parts.push(item.target.question.title);
         if (typeof item.target.excerpt === "string") parts.push(item.target.excerpt);
-        if (item.target.author && typeof item.target.author.name === "string") parts.push(item.target.author.name);
     }
     if (item.extra && typeof item.extra.title === "string") parts.push(item.extra.title);
     return parts.join(" ");
