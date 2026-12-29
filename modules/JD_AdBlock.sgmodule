@@ -19,7 +19,7 @@ DOMAIN,ex.m.jd.com,广告拦截,extended-matching
 DOMAIN,wlmonitor.m.jd.com,广告拦截,extended-matching
 DOMAIN,dsap.jd.com,广告拦截,extended-matching
 DOMAIN,sgm-m.jd.com,广告拦截,extended-matching
-DOMAIN,sgm-static.jd.com,广告拦截,extended-matching
+DOMAIN,sgm-static.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,cltm.jd.com,广告拦截,extended-matching
 DOMAIN,talos-transfer.jd.com,广告拦截,extended-matching
 DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
@@ -28,19 +28,19 @@ DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
 ^https?:\/\/apk\.360buyimg\.com\/.*XJI-Video-Pop - reject
 
 [Map Local]
-^https?:\/\/api\.m\.jd\.com\/client\.action\?([^#]*&)?functionId=start(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
-^https?:\/\/api\.m\.jd\.com\/api\?([^#]*&)?functionId=weGameIcon(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
-^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)([^#]*&)?functionId=(ads_theup_survey_query|yinliu_service_display|logConfig|queryPagePopWindow|babelGetGuideTips|discoverCorner\w*|bottomNavigationCorner\w*|videoRedPacket|getWidgetV1052)(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=start(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/api\?(?:[^&]*&)*functionId=weGameIcon(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(ads_theup_survey_query|yinliu_service_display|logConfig|queryPagePopWindow|babelGetGuideTips|discoverCorner\w*|bottomNavigationCorner\w*|videoRedPacket|getWidgetV1052)(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
-^https?:\/\/api\.m\.jd\.com\/client\.action\?([^#]*&)?functionId=cornerCarousel(&|$) data-type=text data="{\"code\":\"0\",\"bizCode\":\"0\",\"success\":true,\"data\":{\"cornerInfoList\":[]}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=cornerCarousel(&|$) data-type=text data="{\"code\":\"0\",\"bizCode\":\"0\",\"success\":true,\"data\":{\"cornerInfoList\":[]}}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=delivery_component(&|$) 'if type == "object" and (.data?.compInfoList | type) == "array" then .data.compInfoList |= map(select(.compCode != "jutou_ad_dialog")) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=getShopHomeExtendInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.liveInfo) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=getShopHomeActivityInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.popType, .result.IsvRedUrl, .result.isvImgUrl, .result.giftsToast) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=delivery_component(&|$) 'if type == "object" and (.data | type) == "object" and (.data.compInfoList | type) == "array" then .data.compInfoList |= map(select(type != "object" or .compCode != "jutou_ad_dialog")) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=getShopHomeExtendInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.liveInfo) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=getShopHomeActivityInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.popType, .result.IsvRedUrl, .result.isvImgUrl, .result.giftsToast) else . end'
 
 [Script]
-京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% api.m.jd.com, apk.360buyimg.com

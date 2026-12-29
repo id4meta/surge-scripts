@@ -4,6 +4,8 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN-SUFFIX,amap.com,extended-matching)),REJECT-NO-DROP
+DOMAIN,awaken.amap.com,DIRECT,extended-matching
+URL-REGEX,^https?:\/\/optimus-ads\.amap\.com\/uploadimg\/,DIRECT
 DOMAIN,lnds.ossproxy.alibaba-inc.com,REJECT-NO-DROP,extended-matching
 DOMAIN,fp.amap.com,广告拦截,extended-matching
 DOMAIN,m5-x.amap.com,广告拦截,extended-matching

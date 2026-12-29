@@ -4,12 +4,17 @@
  */
 const url = ($request && $request.url) || '';
 const method = ($request && $request.method) || '';
+const safeLogUrl = (u) => {
+    const s = String(u || '');
+    const m = s.match(/^(https?:\/\/[^/?#]+[^?#]*)/i);
+    return m ? m[1] : s.split(/[?#]/)[0];
+};
 const BLOCKED_FORUM_RE = /大学|学院|米哈游|mihoyo|hoyoverse|米游社|原神|genshin|提瓦特|崩坏|honkai|崩铁|星铁|星穹铁道|崩三|绝区零|zenless|未定事件簿|星布谷地|varsapura/i;
 
 // 路由预判：非目标接口直接放行，避免无意义 JSON.parse
 const getRoute = (u, m) => {
     if (u.includes('c/f/ad/getSplashAd')) return 'splash';
-    if (u.includes('tiebaads/commonbatch') && m === 'POST') return 'commonbatch';
+    if (u.includes('tiebaads/commonbatch') && m.toUpperCase() === 'POST') return 'commonbatch';
     if (u.includes('c/u/user/profile')) return 'profile';
     if (u.includes('c/f/sidebar/home')) return 'sidebar';
     if (u.includes('c/f/pb/picpage')) return 'picpage';
@@ -52,7 +57,7 @@ if (!route || typeof $response === 'undefined' || typeof $response.body !== 'str
             };
 
             if (route === 'splash') {
-                if (body.error_code === 0) {
+                if (body.error_code === 0 || body.error_code === '0') {
                     body.error_code = 2230209;
                     body.data = null;
                     modified = true;
@@ -60,7 +65,7 @@ if (!route || typeof $response === 'undefined' || typeof $response.body !== 'str
                 }
             } else if (route === 'commonbatch') {
                 const adCmd = getUrlParamValue(url, 'adcmd');
-                if (adCmd && body.error_code === 0 && Array.isArray(body.res?.ad) && body.res.ad.length > 0) {
+                if (adCmd && (body.error_code === 0 || body.error_code === '0') && Array.isArray(body.res?.ad) && body.res.ad.length > 0) {
                     body.res.ad = [];
                     modified = true;
                     console.log(`[贴吧JSON] 清空commonbatch:${adCmd}`);
@@ -295,7 +300,7 @@ if (!route || typeof $response === 'undefined' || typeof $response.body !== 'str
             $done(modified ? { body: JSON.stringify(body) } : {});
         }
     } catch (e) {
-        console.log(`[tieba-json] skipped: ${e.message || e} (${url})`);
+        console.log(`[tieba-json] skipped: ${e.message || e} (${safeLogUrl(url)})`);
         $done({});
     }
 }

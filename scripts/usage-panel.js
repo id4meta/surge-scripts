@@ -2,14 +2,22 @@
 // argument 示例（密钥与订阅链接只经 argument 传入，勿硬编码）：
 //   mode=cloud&auth=<X-Usage-Auth 密钥>
 //   mode=sub&crosswall=<URL 编码后的订阅链接>&niaodi=<URL 编码后的订阅链接>
-const args = {};
-String($argument || "").split("&").forEach((pair) => {
-  const i = pair.indexOf("=");
-  if (i > 0) args[pair.slice(0, i)] = decodeURIComponent(pair.slice(i + 1));
-});
-
 const CLOUD = { icon: "server.rack", ok: "#5C8DC9", warn: "#DF8F44", bad: "#CD534C", gray: "#8E8E93" };
 const SUB = { icon: "speedometer", ok: "#56B4E9", warn: "#DF8F44", bad: "#CD534C", gray: "#8E8E93" };
+
+const args = {};
+try {
+  const rawArg = typeof $argument !== "undefined" && $argument != null ? String($argument) : "";
+  for (const pair of rawArg.split("&")) {
+    const i = pair.indexOf("=");
+    if (i > 0) {
+      const k = pair.slice(0, i);
+      const rawV = pair.slice(i + 1);
+      try { args[k] = decodeURIComponent(rawV); } catch (e) { args[k] = rawV; }
+    }
+  }
+} catch (e) {}
+
 const fmt = (n) => Number(n).toLocaleString("en-US");
 const hhmm = (iso) => {
   const m = String(iso || "").match(/T(\d{2}:\d{2})/);
@@ -21,7 +29,7 @@ const nowHHMM = () => {
 };
 // 16 格细线进度条单独成行
 const bar = (ratio) => {
-  const r = Math.max(0, Math.min(1, ratio || 0));
+  const r = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
   let filled = Math.round(r * 16);
   if (r > 0 && filled < 1) filled = 1;
   return "━".repeat(filled) + "─".repeat(16 - filled);
@@ -49,14 +57,42 @@ const row = (left, right) => {
   const gap = Math.max(0.54, 16.5 - emWidth(left) - emWidth(right));
   return left + padEm(gap) + right;
 };
-// 到期时间戳 -> YY-MM-DD, 超过 10 年写长期
+// 到期时间戳 -> YY-MM-DD, 超过 10 年写长期, 异常溢出时间戳忽略
 const expireLabel = (ts) => {
-  if (!ts) return "";
+  if (!Number.isFinite(ts) || ts <= 0) return "";
   const d = new Date(ts * 1000);
-  if (d - Date.now() > 10 * 365.25 * 86400000) return "长期";
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  if (y < 1970 || y > 2999) return "";
+  if (d.getTime() - Date.now() > 10 * 365.25 * 86400000) return "长期";
   const p = (n) => String(n).padStart(2, "0");
-  return String(d.getFullYear()).slice(2) + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  return String(y).slice(-2) + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
 };
+
+function decodeBase64Utf8(str) {
+  const clean = String(str).replace(/\s/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!clean || clean.length % 4 === 1 || /[^A-Za-z0-9+/=]/.test(clean)) return null;
+  const padded = clean.length % 4 ? clean + "=".repeat(4 - (clean.length % 4)) : clean;
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const bytes = [];
+  for (let i = 0; i < padded.length; i += 4) {
+    const c0 = chars.indexOf(padded[i]);
+    const c1 = chars.indexOf(padded[i + 1]);
+    const c2 = padded[i + 2] === "=" ? 0 : chars.indexOf(padded[i + 2]);
+    const c3 = padded[i + 3] === "=" ? 0 : chars.indexOf(padded[i + 3]);
+    if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) return null;
+    const n = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;
+    bytes.push((n >> 16) & 255);
+    if (padded[i + 2] !== "=") bytes.push((n >> 8) & 255);
+    if (padded[i + 3] !== "=") bytes.push(n & 255);
+  }
+  if (typeof TextDecoder !== "undefined") {
+    return new TextDecoder("utf-8").decode(new Uint8Array(bytes));
+  }
+  let pct = "";
+  for (const b of bytes) pct += "%" + b.toString(16).padStart(2, "0");
+  return decodeURIComponent(pct);
+}
 
 function get(opts) {
   return new Promise((resolve) => {
@@ -72,8 +108,11 @@ function get(opts) {
   });
 }
 
+function isValidCloudData(v) {
+  return Boolean(v && typeof v === "object" && !Array.isArray(v) && (v.gcp || v.cloady || v.cloudflare));
+}
+
 async function cloudPanel() {
-  const manual = typeof $trigger !== "undefined" && $trigger === "button";
   const r = await get({
     url: "https://usage.zyhereis.dpdns.org/",
     headers: { "X-Usage-Auth": args.auth || "" },
@@ -81,12 +120,18 @@ async function cloudPanel() {
   });
   let d = null;
   if (!r.error && r.resp && r.resp.status === 200) {
-    try { d = JSON.parse(r.data); } catch (e) {}
+    try {
+      const parsed = JSON.parse(r.data);
+      if (isValidCloudData(parsed)) d = parsed;
+    } catch (e) {}
   }
   if (!d) {
     // 拉取失败: 读上次缓存渲染, 末行注明
     let cached = null;
-    try { cached = JSON.parse($persistentStore.read("usage-panel-cloud") || "null"); } catch (e) {}
+    try {
+      const parsedCache = JSON.parse($persistentStore.read("usage-panel-cloud") || "null");
+      if (isValidCloudData(parsedCache)) cached = parsedCache;
+    } catch (e) {}
     if (cached) return renderCloud(cached, "刷新失败，显示 " + hhmm(cached.updatedAt) + " 缓存");
     const why = r.error === "超时" ? "请求超时" : r.error ? "异常" : "异常 (HTTP " + (r.resp && r.resp.status) + ")";
     return $done({ title: "云服务用量", content: "用量数据  " + why, icon: CLOUD.icon, "icon-color": CLOUD.bad });
@@ -96,14 +141,20 @@ async function cloudPanel() {
 }
 
 function renderCloud(d, footer) {
-  const g = d.gcp || {}, c = d.cloady || {}, f = d.cloudflare || {};
+  const g = (d.gcp && typeof d.gcp === "object") ? d.gcp : {};
+  const c = (d.cloady && typeof d.cloady === "object") ? d.cloady : {};
+  const f = (d.cloudflare && typeof d.cloudflare === "object") ? d.cloudflare : {};
+  const cfLimit = Number(f.limit) > 0 ? Number(f.limit) : 100000;
+  const cfLimitLabel = cfLimit >= 10000
+    ? `${(cfLimit / 10000).toFixed(1).replace(/\.0$/, "")}万`
+    : fmt(cfLimit);
   const lines = [
     row(padName("GCP") + `${Number(g.sentGB || 0).toFixed(1)}/${g.limitGB || 200}GB`, "1号"),
     bar((g.sentGB || 0) / (g.limitGB || 200)),
     row(padName("Cloady") + `${fmt(c.trafficOutMB || 0)}MB/${Math.round((c.limitMB || 10240) / 1024)}GB`, "1号"),
     bar((c.trafficOutMB || 0) / (c.limitMB || 10240)),
-    row(padName("Cloudflare") + `${fmt(f.requestsToday || 0)}/10万`, "8点"),
-    bar((f.requestsToday || 0) / (f.limit || 100000)),
+    row(padName("Cloudflare") + `${fmt(f.requestsToday || 0)}/${cfLimitLabel}`, "8点"),
+    bar((f.requestsToday || 0) / cfLimit),
     footer,
   ];
   const maxPct = Math.max(g.pct || 0, c.pct || 0, f.pct || 0);
@@ -112,7 +163,7 @@ function renderCloud(d, footer) {
 }
 
 function parseUserinfo(headers) {
-  if (!headers) return null;
+  if (!headers || typeof headers !== "object") return null;
   let raw = null;
   for (const k of Object.keys(headers)) {
     if (k.toLowerCase() === "subscription-userinfo") { raw = headers[k]; break; }
@@ -121,29 +172,33 @@ function parseUserinfo(headers) {
   const out = {};
   String(raw).split(";").forEach((p) => {
     const i = p.indexOf("=");
-    if (i > 0) out[p.slice(0, i).trim()] = Number(p.slice(i + 1).trim());
+    if (i > 0) out[p.slice(0, i).trim().toLowerCase()] = Number(p.slice(i + 1).trim());
   });
-  return out.total ? out : null;
+  return Number.isFinite(out.total) && out.total > 0 ? out : null;
 }
 
 // 正文回退: 节点名含剩余流量/天数时提取 (无总量则进度条留空)
 function parseBody(data) {
   if (!data) return null;
   let text = String(data);
-  try { text = decodeURIComponent(escape(atob(text.replace(/\s/g, "")))); } catch (e) {}
+  try {
+    const decoded = decodeBase64Utf8(text);
+    if (decoded && /[^\x00-\x08\x0e-\x1f]/.test(decoded)) text = decoded;
+  } catch (e) {}
   const grab = (re) => {
     const m = text.match(re);
     if (!m) return null;
     const v = parseFloat(m[1]);
+    if (!Number.isFinite(v)) return null;
     return /TB/i.test(m[2]) ? v * 1024 : /MB/i.test(m[2]) ? v / 1024 : v;
   };
-  const remain = grab(/剩余流量[:：]?\s*([\d.]+)\s*(TB|GB|MB)/i);
-  const used = grab(/已用(?:流量)?[:：]?\s*([\d.]+)\s*(TB|GB|MB)/i);
-  const total = grab(/(?:总流量|套餐流量|流量上限)[:：]?\s*([\d.]+)\s*(TB|GB|MB)/i);
+  const remain = grab(/剩余流量[:：]?\s*(\d+(?:\.\d+)?)\s*(TB|GB|MB)/i);
+  const used = grab(/已用(?:流量)?[:：]?\s*(\d+(?:\.\d+)?)\s*(TB|GB|MB)/i);
+  const total = grab(/(?:总流量|套餐流量|流量上限)[:：]?\s*(\d+(?:\.\d+)?)\s*(TB|GB|MB)/i);
   const daysM = text.match(/(?:距离下次重置|剩余天数|到期)[:：]?\s*(\d+)\s*天/);
   const dateM = text.match(/(?:套餐到期|到期日期)[:：]?\s*(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   let expireTs = null;
-  if (dateM) expireTs = Math.floor(new Date(+dateM[1], +dateM[2] - 1, +dateM[3]) / 1000);
+  if (dateM) expireTs = Math.floor(new Date(+dateM[1], +dateM[2] - 1, +dateM[3]).getTime() / 1000);
   else if (daysM) expireTs = Math.floor(Date.now() / 1000) + Number(daysM[1]) * 86400;
   if (remain == null && used == null) return null;
   return { remain, used, total, expireTs };
@@ -157,7 +212,9 @@ async function subLine(name, url) {
   const status = r.resp && r.resp.status;
   const info = parseUserinfo(r.resp && r.resp.headers);
   if (info) {
-    const usedGB = ((info.upload || 0) + (info.download || 0)) / 1073741824;
+    const up = Number.isFinite(info.upload) && info.upload > 0 ? info.upload : 0;
+    const down = Number.isFinite(info.download) && info.download > 0 ? info.download : 0;
+    const usedGB = (up + down) / 1073741824;
     const totalGB = info.total / 1073741824;
     return {
       lines: [row(padName(name) + `${totalGB >= 1000 ? usedGB.toFixed(0) : usedGB.toFixed(1)}/${totalGB.toFixed(0)}GB`, expireLabel(info.expire)), bar(usedGB / totalGB)],
@@ -166,12 +223,14 @@ async function subLine(name, url) {
   }
   const body = parseBody(r.data);
   if (body) {
-    const total = body.total != null ? body.total
-      : (body.used != null && body.remain != null ? body.used + body.remain : null);
-    if (total && body.used != null) {
+    const total = body.total != null && body.total > 0 ? body.total
+      : (body.used != null && body.remain != null && (body.used + body.remain) > 0 ? body.used + body.remain : null);
+    const used = body.used != null ? body.used
+      : (total != null && body.remain != null ? Math.max(0, total - body.remain) : null);
+    if (total && used != null) {
       return {
-        lines: [row(padName(name) + `${total >= 1000 ? body.used.toFixed(0) : body.used.toFixed(1)}/${total.toFixed(0)}GB`, expireLabel(body.expireTs)), bar(body.used / total)],
-        remain: Math.max(0, 1 - body.used / total),
+        lines: [row(padName(name) + `${total >= 1000 ? used.toFixed(0) : used.toFixed(1)}/${total.toFixed(0)}GB`, expireLabel(body.expireTs)), bar(used / total)],
+        remain: Math.max(0, 1 - used / total),
       };
     }
     if (body.remain != null) {
@@ -202,11 +261,18 @@ async function subPanel() {
   });
 }
 
-(args.mode === "sub" ? subPanel() : cloudPanel()).catch(() =>
+const fallbackError = () =>
   $done({
     title: args.mode === "sub" ? "订阅流量" : "云服务用量",
     content: "异常",
     icon: args.mode === "sub" ? SUB.icon : CLOUD.icon,
     "icon-color": CLOUD.bad,
-  })
-);
+  });
+
+try {
+  Promise.resolve()
+    .then(() => (args.mode === "sub" ? subPanel() : cloudPanel()))
+    .catch(fallbackError);
+} catch (e) {
+  fallbackError();
+}

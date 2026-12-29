@@ -6,7 +6,7 @@
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,mapi.xiaojukeji.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,raven.xiaojukeji.com,广告拦截,extended-matching
 DOMAIN,tracker.didistatic.com,广告拦截,extended-matching
-DOMAIN,manhattan-market.xiaojukeji.com,广告拦截,extended-matching
+DOMAIN,manhattan-market.xiaojukeji.com,REJECT-NO-DROP,extended-matching
 DOMAIN,apm.xiaojukeji.com,广告拦截,extended-matching
 
 [URL Rewrite]

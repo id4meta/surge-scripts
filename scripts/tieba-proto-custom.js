@@ -145,9 +145,9 @@ if(resStatus !== 200) {
         }
         if (modified) body = AdBidResIdl.toBinary(adBidResIdlObj);
     } else if (url.includes("pb/page") || url.includes("pb/firstPage")) {
-        const isOldPbPage = url.includes("302001");
+        const isOldPbPage = /(?:[?&])cmd=302001(?:&|$)/.test(url);
         if(!isOldPbPage){
-            if(url.includes("309751")){
+            if(/(?:[?&])cmd=309751(?:&|$)/.test(url)){
                 const pbListResIdlObj = PbListResIdl.fromBinary(binaryBody,{readUnknownField: true});
                 if (!pbListResIdlObj?.data) { $done({}); return; }
                 let eggCount = 0;
@@ -357,7 +357,6 @@ function removeGameFeedCards(dataObj) {
                         const text = UTF8_DECODER.decode(bytes);
                         if (text.includes('game_card') || text.includes('game_dsp') || text.includes('gamedelivery') || text.includes('banner_card')) {
                             localRemoved++;
-                            removed++;
                             continue;
                         }
                         writer.tag(fieldNo, wireType).bytes(bytes);
@@ -367,7 +366,9 @@ function removeGameFeedCards(dataObj) {
                     }
                 }
                 if (localRemoved > 0) {
-                    ufs[i].data = new BinaryWriter().bytes(writer.finish()).finish();
+                    const rebuilt = new BinaryWriter().bytes(writer.finish()).finish();
+                    ufs[i].data = rebuilt;
+                    removed += localRemoved;
                 }
             } catch (e) {
                 console.log('[贴吧Proto] 过滤field27游戏卡片异常:' + e);

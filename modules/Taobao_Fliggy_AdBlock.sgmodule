@@ -7,7 +7,7 @@ AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,acs.m.taobao.com,extended-mat
 AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (OR,((DOMAIN,guide-acs.m.taobao.com), (DOMAIN,acs.m.taobao.com), (IP-CIDR,203.119.204.0/24,no-resolve), (IP-CIDR,203.119.213.0/24,no-resolve), (IP-CIDR,59.82.113.0/24,no-resolve), (IP-CIDR,59.82.133.0/24,no-resolve)))),REJECT-NO-DROP
 DOMAIN,tbexpand.alicdn.com,REJECT-NO-DROP,extended-matching
 DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP,extended-matching
-DOMAIN,alimama.cloudvideocdn.taobao.com,广告拦截,extended-matching
+DOMAIN,alimama.cloudvideocdn.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,guangguang.cloudvideocdn.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,adashxgc.ut.taobao.com,广告拦截,extended-matching
 DOMAIN,h5.wapa.taobao.com,REJECT-NO-DROP,extended-matching

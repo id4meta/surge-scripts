@@ -6,6 +6,15 @@
  */
 const url = ($request && $request.url) || '';
 const reqHost = String($request?.headers?.Host || $request?.headers?.host || '').toLowerCase();
+const ZHIHU_ETAG_TAG = 'nr8';
+const ZHIHU_ETAG_SUFFIX = '_' + ZHIHU_ETAG_TAG;
+const ZHIHU_ETAG_QUERY_RE = new RegExp(`(?:_|%5[fF])${ZHIHU_ETAG_TAG}$`);
+const ZHIHU_ETAG_HEADER_RE = new RegExp(`^(.*)${ZHIHU_ETAG_SUFFIX}("?)$`);
+const safeLogUrl = (u) => {
+    const s = String(u || '');
+    const m = s.match(/^(https?:\/\/[^/?#]+[^?#]*)/i);
+    return m ? m[1] : s.split(/[?#]/)[0];
+};
 const safeJsString = (str) => JSON.stringify(String(str)).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const hasObjectKey = (obj, targetKey, depth = 0) => {
     if (!obj || typeof obj !== 'object' || depth > 8) return false;
@@ -101,39 +110,16 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                             v = dec;
                         } catch (e) { break; }
                     }
+                    v = v.replace(/[\r\n\x00-\x1f]/g, '').trim();
                     if (/^https?:\/\//i.test(v) && !/^https?:\/\/(c\.pc|cgi\.connect)\.qq\.com(\/|$)/i.test(v)) { target = v; break; }
                 }
             }
         }
         if (target) {
-            console.log('[QQ] 外链直跳:' + target);
+            console.log('[QQ] 外链直跳:' + safeLogUrl(target));
             $done({ response: { status: 302, headers: { Location: target }, body: '' } });
         } else {
             $done({});
-        }
-    } catch (e) {
-        $done({});
-    }
-} else if (typeof $response === 'undefined' && /^https?:\/\/api\.zhihu\.com\/root\/tab\/v2/.test(url)) {
-    // 知乎启动状态重置：每次启动 root/tab 拉取时清零热启动自动刷新拦截标记
-    try { $persistentStore.write("0", "zhihu_auto_blocked"); } catch (e) {}
-    $done({});
-} else if (typeof $response === 'undefined' && /^https?:\/\/api\.zhihu\.com\/topstory\/recommend\?/.test(url)) {
-    // 知乎仅拦热启动首次自动刷新（refresh_scene=1），放行手动下拉；不拦截冷启动
-    try {
-        if (/(?:^|[?&])action=down(?:&|$)/.test(url) || /(?:^|[?&])is_click_recommend_request=true(?:&|$)/.test(url) || !/(?:^|[?&])refresh_scene=1(?:&|$)/.test(url)) {
-            $done({});
-        } else {
-            const blocked = $persistentStore.read("zhihu_auto_blocked") === "1";
-            const lastTs = Number($persistentStore.read("zhihu_auto_blocked_ts") || 0);
-            const now = Date.now();
-            if (blocked && (now - lastTs) < 15 * 60 * 1000) {
-                $done({});
-            } else {
-                $persistentStore.write("1", "zhihu_auto_blocked");
-                $persistentStore.write(String(now), "zhihu_auto_blocked_ts");
-                $done({ response: { status: 503, headers: { "Content-Type": "text/plain" }, body: "" } });
-            }
         }
     } catch (e) {
         $done({});
@@ -155,8 +141,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     const v = eq >= 0 ? pair.slice(eq + 1) : '';
                     let dec = v;
                     try { dec = decodeURIComponent(v); } catch (e) {}
-                    if (dec.endsWith('_nr8')) {
-                        const stripped = v.replace(/(?:_|%5[fF])nr7$/, '');
+                    if (dec.endsWith(ZHIHU_ETAG_SUFFIX)) {
+                        const stripped = v.replace(ZHIHU_ETAG_QUERY_RE, '');
                         out.push(`${k}=${stripped}`);
                         urlChanged = true;
                     } else if (v) {
@@ -175,7 +161,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (hk.toLowerCase() === 'if-none-match') {
                     const hv = String($request.headers[hk] || '');
                     if (!nextHeaders) nextHeaders = { ...$request.headers };
-                    const m = hv.match(/^(.*)_nr8("?)$/);
+                    const m = hv.match(ZHIHU_ETAG_HEADER_RE);
                     if (m) nextHeaders[hk] = m[1] + m[2];
                     else delete nextHeaders[hk];
                 }
@@ -280,9 +266,10 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
     // 微信外部链接解锁：拦截页 HTML 提取真实目标（须在 JSON.parse 之前处理）
     try {
         const html = typeof $response.body === 'string' ? $response.body : '';
+        const safeFromCodePoint = (cp, fallback) => (Number.isInteger(cp) && cp >= 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : fallback);
         const decodeEntities = (str) => String(str)
-            .replace(/&#x([0-9a-fA-F]+);/g, (m, hex) => String.fromCodePoint(parseInt(hex, 16)))
-            .replace(/&#(\d+);/g, (m, dec) => String.fromCodePoint(parseInt(dec, 10)))
+            .replace(/&#x([0-9a-fA-F]+);/g, (m, hex) => safeFromCodePoint(parseInt(hex, 16), m))
+            .replace(/&#(\d+);/g, (m, dec) => safeFromCodePoint(parseInt(dec, 10), m))
             .replace(/&amp;/gi, '&')
             .replace(/&quot;/gi, '"')
             .replace(/&apos;/gi, "'")
@@ -294,12 +281,19 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             .replace(/\\x26/gi, '&'))
             .trim();
         const isExternalUrl = (u) => /^https?:\/\//.test(u) && !/^https?:\/\/(weixin110\.qq\.com|security\.wechat\.com)(\/|$)/.test(u);
-        const extractFromText = (text) => {
+        const isStaticAssetUrl = (u) => {
+            if (/^https?:\/\/(?:res\.wx\.qq\.com|res2\.wx\.qq\.com|wx\.gtimg\.com|imgcache\.qq\.com|mmbiz\.qpic\.cn)(?:\/|$)/i.test(u)) return true;
+            const clean = u.split(/[?#]/)[0];
+            return /\.(?:css|js|mjs|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|eot|otf|map)$/i.test(clean);
+        };
+        const extractFromText = (text, skipStatic = false) => {
             if (!text) return '';
             const decoded = unescapeUrl(text);
-            if (isExternalUrl(decoded)) return decoded;
+            if (isExternalUrl(decoded) && (!skipStatic || !isStaticAssetUrl(decoded))) return decoded;
             const urls = decoded.match(/https?:\/\/[^\s"'<>\\]+/g) || [];
-            for (const u of urls) if (isExternalUrl(u)) return u;
+            for (const u of urls) {
+                if (isExternalUrl(u) && (!skipStatic || !isStaticAssetUrl(u))) return u;
+            }
             return '';
         };
         // 解析 var cgiData = {...};
@@ -350,10 +344,10 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         }
         if (!targetUrl) {
-            // 正则兜底：先 cgiData 风格字段，再全文非风控域名链接
+            // 正则兜底：先 cgiData 风格字段，再全文非风控域名非静态资源链接
             const fieldMatch = html.match(/"url"\s*:\s*"([^"]+)"/) || html.match(/url\s*:\s*['"]([^'"]+)['"]/);
             if (fieldMatch) targetUrl = extractFromText(fieldMatch[1]);
-            if (!targetUrl) targetUrl = extractFromText(html);
+            if (!targetUrl) targetUrl = extractFromText(html, true);
         }
         if (!targetUrl) {
             $done({});
@@ -363,7 +357,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 || /生成违规内容|谨慎识别及访问|已停止访问该网页|如需浏览，请长按网址复制/.test(String(cgiData?.title || '') + html);
             const escHtml = (str) => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
             const escaped = escHtml(targetUrl);
-            console.log('[微信] 外链解锁' + (hardBlocked ? '(硬封禁)' : '') + ':' + targetUrl);
+            console.log('[微信] 外链解锁' + (hardBlocked ? '(硬封禁)' : '') + ':' + safeLogUrl(targetUrl));
             if (!hardBlocked) {
                 const htmlOut = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + escaped + '"><title>正在跳转</title></head><body><script>window.location.replace(' + safeJsString(targetUrl) + ');</script><p>正在跳转，如未自动打开请<a href="' + escaped + '">点击这里</a></p></body></html>';
                 $done({ status: 200, headers: { "Content-Type": "text/html; charset=utf-8" }, body: htmlOut });
@@ -416,9 +410,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
 } else try {
     const rawBody = typeof $response.body === 'string' ? $response.body : '';
     // 小红书首页推荐缓存维护（与 xhs-homefeed-freeze.js 同键同上限；Surge 同 URL 仅执行一个 http-response 脚本，故合并于此）
-    const maintainXhsHomefeedCache = (finalBody) => {
+    const maintainXhsHomefeedCache = (finalBody, parsedObj) => {
         try {
-            if (!/\/api\/sns\/v\d+\/homefeed\?/.test(url) || $response.status !== 200 || !finalBody) return;
+            if (!/\/api\/sns\/v\d+\/homefeed\?/.test(url) || $response.status !== 200 || (!finalBody && !parsedObj)) return;
             const q = {};
             const qi = url.indexOf('?');
             if (qi >= 0) {
@@ -432,20 +426,53 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
             if (q.oid && q.oid !== 'homefeed_recommend') return;
             const CACHE_KEY = "xhs_homefeed_recommend_v1";
+            const COUNT_KEY = "xhs_homefeed_count_v1";
             const MAX_ITEMS = 30;
+            const writeValidated = (obj, fallbackBody) => {
+                if (!obj || typeof obj !== 'object' || !Array.isArray(obj.data) || obj.data.length === 0) return false;
+                if (obj.data.length > MAX_ITEMS) {
+                    const capped = { ...obj, data: obj.data.slice(0, MAX_ITEMS) };
+                    $persistentStore.write(JSON.stringify(capped), CACHE_KEY);
+                    $persistentStore.write(String(capped.data.length), COUNT_KEY);
+                } else {
+                    $persistentStore.write(fallbackBody || JSON.stringify(obj), CACHE_KEY);
+                    $persistentStore.write(String(obj.data.length), COUNT_KEY);
+                }
+                return true;
+            };
             if (q.refresh_type === "1") {
-                $persistentStore.write(finalBody, CACHE_KEY);
+                const obj = parsedObj || JSON.parse(finalBody);
+                writeValidated(obj, finalBody);
             } else if (q.refresh_type === "2") {
-                if (!$persistentStore.read(CACHE_KEY)) $persistentStore.write(finalBody, CACHE_KEY);
+                const existing = $persistentStore.read(CACHE_KEY);
+                let hasValidExisting = false;
+                if (existing) {
+                    try {
+                        const exObj = JSON.parse(existing);
+                        hasValidExisting = Boolean(exObj && typeof exObj === 'object' && Array.isArray(exObj.data) && exObj.data.length > 0);
+                    } catch (e) {}
+                }
+                if (!hasValidExisting) {
+                    const obj = parsedObj || JSON.parse(finalBody);
+                    if (!writeValidated(obj, finalBody) && existing) {
+                        $persistentStore.write("", CACHE_KEY);
+                        $persistentStore.write("0", COUNT_KEY);
+                    }
+                }
             } else if (q.refresh_type === "3") {
-                const obj = JSON.parse(finalBody);
-                if (!obj || !Array.isArray(obj.data) || obj.data.length === 0) return;
+                if (Number($persistentStore.read(COUNT_KEY) || 0) >= MAX_ITEMS) return;
+                const obj = parsedObj || JSON.parse(finalBody);
+                if (!obj || typeof obj !== 'object' || !Array.isArray(obj.data) || obj.data.length === 0) return;
                 const cached = $persistentStore.read(CACHE_KEY);
                 let cachedObj = null;
                 if (cached) {
                     try { cachedObj = JSON.parse(cached); } catch (e) {}
                 }
-                if (cachedObj && Array.isArray(cachedObj.data)) {
+                if (cachedObj && typeof cachedObj === 'object' && Array.isArray(cachedObj.data) && cachedObj.data.length > 0) {
+                    if (cachedObj.data.length >= MAX_ITEMS) {
+                        $persistentStore.write(String(cachedObj.data.length), COUNT_KEY);
+                        return;
+                    }
                     const seen = new Set(cachedObj.data.map((item) => item && item.id));
                     for (const item of obj.data) {
                         if (item && !seen.has(item.id)) {
@@ -460,8 +487,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         if (item && "generate_item_index" in item) item.generate_item_index = index;
                     });
                     $persistentStore.write(JSON.stringify(cachedObj), CACHE_KEY);
+                    $persistentStore.write(String(cachedObj.data.length), COUNT_KEY);
                 } else {
-                    $persistentStore.write(finalBody, CACHE_KEY);
+                    writeValidated(obj, finalBody);
                 }
             }
         } catch (e) {}
@@ -489,6 +517,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         $done({});
     } else {
         let modified = false;
+        let preSerializedBody = null;
 
         // 1. 酷安：纯去广告（开屏 / 信息流；帖子详情与评论区已迁至原生 Body Rewrite）
         if (url.includes('/v6/main/init')) {
@@ -579,9 +608,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (httpdnsPatched) { modified = true; console.log('[知乎] 已关闭云控 HTTPDNS 与 IPv6 调度'); }
                 if (preloadPatched) { modified = true; console.log('[知乎] 已关闭云控视频/图文/RN预加载以降低内存占用'); }
             }
-            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith('_nr8')
+            if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith(ZHIHU_ETAG_SUFFIX)
                 && Array.isArray(body.data.configs) && body.data.configs.length > 0) {
-                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + '_nr8';
+                body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + ZHIHU_ETAG_SUFFIX;
                 modified = true;
             }
         } else if ((url.includes('appcloud2.zhihu.com/') || reqHost.includes('appcloud2.zhihu.com')) && /\/v\d+\/config/.test(url)) {
@@ -651,7 +680,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     modified = true;
                     console.log(`[小红书] 已过滤信息流广告:${before - body.data.length}`);
                 }
-                maintainXhsHomefeedCache(modified ? JSON.stringify(body) : rawBody);
+                if (modified) preSerializedBody = JSON.stringify(body);
+                maintainXhsHomefeedCache(modified ? preSerializedBody : rawBody, body);
             }
         }
 
@@ -1253,7 +1283,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                             for (const tab of kept) tab.redPointStatus = 0;
                             body.indexBanner = kept;
                             const defaultTab = kept.find((b) => String(b?.title || '').trim() === '关注') || kept[0];
-                            body.defaultTabId = String(defaultTab.id);
+                            if (defaultTab?.id != null && defaultTab.id !== '') body.defaultTabId = String(defaultTab.id);
                             body.redShowTabId = '';
                             modified = true;
                             console.log('[京东] 逛页顶部Tab白名单保留:' + kept.length);
@@ -1345,10 +1375,10 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         }
 
-        $done(modified ? { body: JSON.stringify(body) } : {});
+        $done(modified ? { body: preSerializedBody !== null ? preSerializedBody : JSON.stringify(body) } : {});
     }
     }
 } catch (e) {
-    console.log(`[app-adblock] skipped: ${e.message || e} (${url})`);
+    console.log(`[app-adblock] skipped: ${e.message || e} (${safeLogUrl(url)})`);
     $done({});
 }

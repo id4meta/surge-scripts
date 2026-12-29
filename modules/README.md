@@ -1,21 +1,30 @@
-# Omni_Proxy Surge 6.1 模块清单
+# Omni_Proxy Surge 6.1 模块清单（共 35 个）
 
 将本仓库的 `modules/` 目录推送至 `id4meta/surge-scripts` 的 `main` 分支后，可在 Surge iOS / iPadOS 的「模块 -> 安装新模块」中直接粘贴下方 Raw 链接订阅。
 
-## 功能增强模块
+> **前置策略组说明**：
+> - **`广告拦截`**：22 个去广告模块（共 79 条纯日志/遥测域名规则）依赖主配置中的 `广告拦截` 策略组；活跃网关/CDN/嵌入域已在模块内独立使用 `REJECT-NO-DROP`。
+> - **`节点选择`**：`Google_Bing_Redirect.sgmodule`（`www.bing.com`、`bing.com` 共 2 条规则）依赖主配置中的 `节点选择` 策略组。
+>
+> **冻结模块配合说明**：
+> - **知乎**：`Zhihu_AdBlock.sgmodule` 已内置首页冷/热启动刷新冻结与去广告，无需额外安装独立知乎冻结模块。
+> - **小红书**：`Xiaohongshu_Homefeed_Freeze.sgmodule` 需配合 `Xiaohongshu_AdBlock.sgmodule` 使用。为避免 Surge 同 URL 仅执行一个 `http-response` 脚本导致冲突，冻结模块**不包含 `http-response` 脚本**，首页响应去广告与缓存写入统一由 `Xiaohongshu_AdBlock.sgmodule` 调用 `app-adblock-custom.js` 完成。
+
+## 功能增强模块（4 个）
 
 | 模块名称 | 文件 | 订阅链接 |
 | :--- | :--- | :--- |
 | 微信外部链接解锁 | `modules/WeChat_Link_Unlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/WeChat_Link_Unlock.sgmodule` |
 | QQ 外部链接解锁 | `modules/QQ_Link_Unlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/QQ_Link_Unlock.sgmodule` |
 | Google & Bing 国际版重定向 | `modules/Google_Bing_Redirect.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Google_Bing_Redirect.sgmodule` |
+| 小红书禁止冷启动自动刷新 | `modules/Xiaohongshu_Homefeed_Freeze.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Xiaohongshu_Homefeed_Freeze.sgmodule` |
 
-## App 独立去广告模块（30 个）
+## App 独立去广告模块（31 个）
 
 | App / 模块名称 | 文件 | 订阅链接 |
 | :--- | :--- | :--- |
 | 高德地图去广告 | `modules/Amap_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Amap_AdBlock.sgmodule` |
-| 知乎去广告 | `modules/Zhihu_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Zhihu_AdBlock.sgmodule` |
+| 知乎去广告（含首页冷/热启冻结） | `modules/Zhihu_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Zhihu_AdBlock.sgmodule` |
 | 百度贴吧去广告 | `modules/Tieba_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Tieba_AdBlock.sgmodule` |
 | 拼多多去广告 | `modules/Pinduoduo_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Pinduoduo_AdBlock.sgmodule` |
 | 京东去广告 | `modules/JD_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/JD_AdBlock.sgmodule` |
@@ -45,3 +54,14 @@
 | 飞客去广告 | `modules/Flyert_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Flyert_AdBlock.sgmodule` |
 | X (Twitter) 零 MITM 去广告 | `modules/Twitter_X_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/Twitter_X_AdBlock.sgmodule` |
 | 爱奇艺去广告 | `modules/iQIYI_AdBlock.sgmodule` | `https://raw.githubusercontent.com/id4meta/surge-scripts/main/modules/iQIYI_AdBlock.sgmodule` |
+
+## 配套脚本（`scripts/`，共 6 个）
+
+| 脚本文件 | 功能简介 |
+| :--- | :--- |
+| `scripts/app-adblock-custom.js` | 多 App 去广告精简、微信/QQ 外链解锁、知乎云控 304 ETag 改写、小红书首页响应去广告与冻结缓存维护 |
+| `scripts/zhihu-homefeed-freeze.js` | 知乎首页冷/热启动刷新冻结、首页信息流去广告、`styles`/`paging` 合并与不感兴趣同步删缓存 |
+| `scripts/xhs-homefeed-freeze.js` | 小红书首页冷启动缓存回放与不喜欢/不喜欢作者同步删缓存 |
+| `scripts/tieba-json-custom.js` | 百度贴吧 JSON 接口去广告、云控净化与屏蔽吧过滤 |
+| `scripts/tieba-proto-custom.js` | 百度贴吧 Protobuf 二进制接口去广告与屏蔽吧过滤 |
+| `scripts/usage-panel.js` | Surge Panel 云服务用量 / 订阅流量展示面板 |
