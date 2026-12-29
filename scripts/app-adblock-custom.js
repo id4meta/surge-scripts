@@ -73,7 +73,8 @@ const rebuildSse = (chunks, renumberCardPos) => {
 // 请求阶段处理：12306 去广告（内化免外部单点依赖）+ QQ 外链安全解码 302 直跳
 if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
     try {
-        const reqObj = typeof $request?.body === 'string' && $request.body ? JSON.parse($request.body) : {};
+        const parsed = typeof $request?.body === 'string' && $request.body ? JSON.parse($request.body) : {};
+        const reqObj = parsed && typeof parsed === 'object' ? parsed : {};
         let respBody;
         if (reqObj.placementNo === '0007') {
             respBody = {
@@ -486,6 +487,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     cachedObj.data.forEach((item, index) => {
                         if (item && "generate_item_index" in item) item.generate_item_index = index;
                     });
+                    if (obj.cursor_score != null) {
+                        cachedObj.cursor_score = obj.cursor_score;
+                    }
                     $persistentStore.write(JSON.stringify(cachedObj), CACHE_KEY);
                     $persistentStore.write(String(cachedObj.data.length), COUNT_KEY);
                 } else {
@@ -497,8 +501,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
     const skipJsonParse = !rawBody || rawBody.length < 2
         // 高频大体积信息流 JSON 快速短路（排除 false/0/null/""/{}/[]，无广告特征时跳过 500KB–2MB JSON.parse，小红书干净信息流耗时由 ~260ms 降至 <5ms）
         || (/\/api\/sns\/v\d+\/(homefeed|localfeed)/.test(url) && !/\/homefeed\/categories/.test(url)
-            && !/"is_ads"\s*:\s*(?!false\b|0(?![.\deE])|null\b|"")/.test(rawBody)
-            && !/"ads_info"\s*:\s*(?!false\b|0(?![.\deE])|null\b|""|\{\s*\}|\[\s*\])/.test(rawBody))
+            && !/"is_ads"\s*:\s*(?!\s|false\b|0(?![.\deE])|null\b|"")/.test(rawBody)
+            && !/"ads_info"\s*:\s*(?!\s|false\b|0(?![.\deE])|null\b|""|\{\s*\}|\[\s*\])/.test(rawBody))
         || ((url.includes('/v6/main/indexV8') || url.includes('/v6/page/dataList'))
             && !rawBody.includes('sponsorCard'))
         || (url.includes('/group/v2/recommend/homepage/')
@@ -609,7 +613,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (preloadPatched) { modified = true; console.log('[知乎] 已关闭云控视频/图文/RN预加载以降低内存占用'); }
             }
             if (typeof body?.data?.etag === 'string' && body.data.etag && !body.data.etag.endsWith(ZHIHU_ETAG_SUFFIX)
-                && Array.isArray(body.data.configs) && body.data.configs.length > 0) {
+                && ((Array.isArray(body.data.configs) && body.data.configs.length > 0) || url.includes('ifNotMatch='))) {
                 body.data.etag = body.data.etag.replace(/_nr\d*$/, '') + ZHIHU_ETAG_SUFFIX;
                 modified = true;
             }

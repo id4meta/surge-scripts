@@ -1,8 +1,28 @@
-// 知乎冷/热启动首页自动刷新冻结：缓存手动下拉（action=pull, refresh_scene=0）的推荐响应，
-// 冷/热启动自动刷新（start_type=cold 或 refresh_scene=1）时在 http-request 阶段零延迟本地短路返回缓存；
+// 知乎冷/热启动首页自动刷新冻结：缓存手动下拉（action=pull, refresh_scene=0）与点底栏刷新的推荐响应，
+// 冷/热启动自动刷新（start_type=cold、refresh_scene>=1 或 action=auto）时在 http-request 阶段零延迟本地短路返回缓存；
 // 用户点「不感兴趣」时同步剔除缓存中对应卡片。同一脚本供 http-request 与 http-response 调用。
 const CACHE_KEY = "zhihu_topstory_recommend_v1";
 const MAX_ITEMS = 18;
+
+function isValidFeedCache(raw) {
+    if (!raw || typeof raw !== "string") return false;
+    try {
+        const obj = JSON.parse(raw);
+        return Boolean(obj && typeof obj === "object" && Array.isArray(obj.data) && obj.data.length > 0);
+    } catch (e) {
+        return false;
+    }
+}
+
+function capFeedForCache(liveObj, fallbackSerialized) {
+    const needCapData = Array.isArray(liveObj.data) && liveObj.data.length > MAX_ITEMS;
+    const needCapV1 = Array.isArray(liveObj.dataV1) && liveObj.dataV1.length > MAX_ITEMS;
+    if (!needCapData && !needCapV1) return fallbackSerialized;
+    const capped = { ...liveObj };
+    if (needCapData) capped.data = liveObj.data.slice(0, MAX_ITEMS);
+    if (needCapV1) capped.dataV1 = liveObj.dataV1.slice(0, MAX_ITEMS);
+    return JSON.stringify(capped);
+}
 
 function parseQuery(url) {
     const params = {};
@@ -108,6 +128,9 @@ function cardMatchesToken(item, token) {
 try {
     const url = ($request && $request.url) || "";
     const params = parseQuery(url);
+    const isAutoRefresh = params.start_type === "cold"
+        || /^[1-9]\d*$/.test(params.refresh_scene || "")
+        || params.action === "auto";
 
     if (typeof $response !== "undefined") {
         if (/\/topstory\/recommend/.test(url) && $response.status === 200 && $response.body) {
@@ -137,10 +160,13 @@ try {
                     };
 
                     if (params.is_click_recommend_request === "true") {
+                        if (params.action !== "down" && Array.isArray(liveObj.data) && liveObj.data.length > 0) {
+                            $persistentStore.write(capFeedForCache(liveObj, serializeLive()), CACHE_KEY);
+                        }
                         $done(adsRemoved ? { body: serializeLive() } : {});
                     } else if (params.action === "pull" && params.refresh_scene === "0") {
                         if (Array.isArray(liveObj.data) && liveObj.data.length > 0) {
-                            $persistentStore.write(serializeLive(), CACHE_KEY);
+                            $persistentStore.write(capFeedForCache(liveObj, serializeLive()), CACHE_KEY);
                         }
                         $done(adsRemoved ? { body: serializeLive() } : {});
                     } else if (params.action === "down") {
@@ -179,11 +205,11 @@ try {
                             $persistentStore.write(JSON.stringify(cachedObj), CACHE_KEY);
                         }
                         $done(adsRemoved ? { body: serializeLive() } : {});
-                    } else if (params.start_type === "cold" || params.refresh_scene === "1") {
-                        // 仅无缓存首次放行走到这里：建初始缓存
-                        if (!$persistentStore.read(CACHE_KEY) &&
+                    } else if (isAutoRefresh) {
+                        // 仅无有效缓存首次放行走到这里：建初始缓存
+                        if (!isValidFeedCache($persistentStore.read(CACHE_KEY)) &&
                             Array.isArray(liveObj.data) && liveObj.data.length > 0) {
-                            $persistentStore.write(serializeLive(), CACHE_KEY);
+                            $persistentStore.write(capFeedForCache(liveObj, serializeLive()), CACHE_KEY);
                         }
                         $done(adsRemoved ? { body: serializeLive() } : {});
                     } else {
@@ -197,14 +223,15 @@ try {
             $done({});
         }
     } else if (/\/topstory\/recommend\?/.test(url) &&
-        (params.start_type === "cold" || params.refresh_scene === "1") &&
+        isAutoRefresh &&
         params.action !== "down" &&
         params.is_click_recommend_request !== "true") {
-        // 冷/热启动瞬间回放：零延迟本地短路，无缓存放行交给 http-response 建初始缓存
+        // 冷/热启动瞬间回放：校验有效 JSON 后零延迟本地短路，损坏缓存自动自愈清空并放行
         const cached = $persistentStore.read(CACHE_KEY);
-        if (cached) {
+        if (isValidFeedCache(cached)) {
             $done({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: cached } });
         } else {
+            if (cached) $persistentStore.write("", CACHE_KEY);
             $done({});
         }
     } else if (/\/zrec-feedback\/(?:uninterested|content\/sub\/agg\/feedback)/.test(url)) {

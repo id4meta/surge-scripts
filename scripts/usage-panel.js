@@ -18,7 +18,11 @@ try {
   }
 } catch (e) {}
 
-const fmt = (n) => Number(n).toLocaleString("en-US");
+const safeNum = (v, fallback = 0) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+const fmt = (n) => safeNum(n, 0).toLocaleString("en-US");
 const hhmm = (iso) => {
   const m = String(iso || "").match(/T(\d{2}:\d{2})/);
   return m ? m[1] : "--:--";
@@ -97,8 +101,15 @@ function decodeBase64Utf8(str) {
 function get(opts) {
   return new Promise((resolve) => {
     let done = false;
-    const finish = (v) => { if (!done) { done = true; resolve(v); } };
-    setTimeout(() => finish({ error: "超时" }), (opts.timeout || 5) * 1000 + 500);
+    let timer = null;
+    const finish = (v) => {
+      if (!done) {
+        done = true;
+        if (timer !== null) { clearTimeout(timer); timer = null; }
+        resolve(v);
+      }
+    };
+    timer = setTimeout(() => finish({ error: "超时" }), (opts.timeout || 5) * 1000 + 500);
     try {
       $httpClient.get(opts, (err, resp, data) => {
         if (err) return finish({ error: "异常" });
@@ -144,20 +155,25 @@ function renderCloud(d, footer) {
   const g = (d.gcp && typeof d.gcp === "object") ? d.gcp : {};
   const c = (d.cloady && typeof d.cloady === "object") ? d.cloady : {};
   const f = (d.cloudflare && typeof d.cloudflare === "object") ? d.cloudflare : {};
-  const cfLimit = Number(f.limit) > 0 ? Number(f.limit) : 100000;
+  const gSent = safeNum(g.sentGB, 0);
+  const gLim = safeNum(g.limitGB, 200) > 0 ? safeNum(g.limitGB, 200) : 200;
+  const cOut = safeNum(c.trafficOutMB, 0);
+  const cLim = safeNum(c.limitMB, 10240) > 0 ? safeNum(c.limitMB, 10240) : 10240;
+  const cfReq = safeNum(f.requestsToday, 0);
+  const cfLimit = safeNum(f.limit, 100000) > 0 ? safeNum(f.limit, 100000) : 100000;
   const cfLimitLabel = cfLimit >= 10000
     ? `${(cfLimit / 10000).toFixed(1).replace(/\.0$/, "")}万`
     : fmt(cfLimit);
   const lines = [
-    row(padName("GCP") + `${Number(g.sentGB || 0).toFixed(1)}/${g.limitGB || 200}GB`, "1号"),
-    bar((g.sentGB || 0) / (g.limitGB || 200)),
-    row(padName("Cloady") + `${fmt(c.trafficOutMB || 0)}MB/${Math.round((c.limitMB || 10240) / 1024)}GB`, "1号"),
-    bar((c.trafficOutMB || 0) / (c.limitMB || 10240)),
-    row(padName("Cloudflare") + `${fmt(f.requestsToday || 0)}/${cfLimitLabel}`, "8点"),
-    bar((f.requestsToday || 0) / cfLimit),
+    row(padName("GCP") + `${gSent.toFixed(1)}/${gLim}GB`, "1号"),
+    bar(gSent / gLim),
+    row(padName("Cloady") + `${fmt(cOut)}MB/${Math.round(cLim / 1024)}GB`, "1号"),
+    bar(cOut / cLim),
+    row(padName("Cloudflare") + `${fmt(cfReq)}/${cfLimitLabel}`, "8点"),
+    bar(cfReq / cfLimit),
     footer,
   ];
-  const maxPct = Math.max(g.pct || 0, c.pct || 0, f.pct || 0);
+  const maxPct = Math.max(safeNum(g.pct, 0), safeNum(c.pct, 0), safeNum(f.pct, 0));
   const color = maxPct >= 90 ? CLOUD.bad : maxPct >= 70 ? CLOUD.warn : CLOUD.ok;
   $done({ title: "云服务用量", content: lines.join("\n"), icon: CLOUD.icon, "icon-color": color });
 }

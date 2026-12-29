@@ -68,7 +68,7 @@ try {
     const refreshType = params.refresh_type;
     const oid = params.oid;
     const isHomefeed = /\/api\/sns\/v\d+\/homefeed\?/.test(url) &&
-        (oid === undefined || oid === "homefeed_recommend");
+        (!oid || oid === "homefeed_recommend");
 
     if (typeof $response !== "undefined") {
         if (isHomefeed && $response.status === 200 && $response.body) {
@@ -128,6 +128,9 @@ try {
                                             item.generate_item_index = index;
                                         }
                                     });
+                                    if (obj.cursor_score != null) {
+                                        cachedObj.cursor_score = obj.cursor_score;
+                                    }
                                     $persistentStore.write(JSON.stringify(cachedObj), CACHE_KEY);
                                     $persistentStore.write(String(cachedObj.data.length), COUNT_KEY);
                                 }
@@ -145,11 +148,22 @@ try {
             $done({});
         }
     } else if (isHomefeed && refreshType === "2") {
-        // 冷启动瞬间回放：零延迟本地短路，无缓存放行交给 http-response 建初始缓存
+        // 冷启动瞬间回放：校验有效 JSON 后零延迟本地短路，损坏缓存自动自愈清空并放行
         const cached = $persistentStore.read(CACHE_KEY);
+        let validCache = false;
         if (cached) {
+            try {
+                const parsed = JSON.parse(cached);
+                validCache = Boolean(parsed && typeof parsed === "object" && Array.isArray(parsed.data) && parsed.data.length > 0);
+            } catch (e) {}
+        }
+        if (validCache) {
             $done({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: cached } });
         } else {
+            if (cached) {
+                $persistentStore.write("", CACHE_KEY);
+                $persistentStore.write("0", COUNT_KEY);
+            }
             $done({});
         }
     } else if (/\/api\/sns\/v\d+\/content\/dislike\/report(?:_reason)?(?:\?|$)/.test(url)) {
@@ -162,9 +176,9 @@ try {
             if (String(body).trimStart().startsWith("{")) {
                 const payload = JSON.parse(body);
                 if (payload && typeof payload === "object") {
-                    noteId = firstVal(payload.note_id || payload.object_id);
-                    authorId = firstVal(payload.note_author_id);
-                    dislikeAuthor = hasDislikeAuthor(payload.feedback_reason);
+                    noteId = firstVal(payload.note_id || payload.object_id || params.note_id || params.object_id);
+                    authorId = firstVal(payload.note_author_id || params.note_author_id);
+                    dislikeAuthor = hasDislikeAuthor(payload.feedback_reason) || hasDislikeAuthor(params.feedback_reason);
                 }
             } else {
                 const form = parseForm(body);
