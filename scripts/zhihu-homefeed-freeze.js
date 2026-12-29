@@ -67,12 +67,21 @@ function getCardKey(item) {
 }
 
 const ZHIHU_BLOCKED_RE = /(?:^|[^a-zA-Z])deep\s?seek|(?:^|[^a-zA-Z])ds[-\s]?[rv]\d|(?:^|[^a-zA-Z])huawei(?![a-zA-Z])|(?:^|[^a-zA-Z])harmonyos(?![a-zA-Z])|(?:^|[^a-zA-Z])doubao(?![a-zA-Z])|(?:^|[^a-zA-Z])douyin(?![a-zA-Z])|(?:^|[^a-zA-Z])tiktok(?![a-zA-Z])|深度求索|梁文锋|梁文峰|幻方量化|罗福莉|华为|余承东|鸿蒙|问界|智界|享界|尊界|遥遥领先|麒麟芯片|花粉|豆包|抖音|即梦|顶级思维|强者思维|富人思维|穷人思维|底层思维|社会底层|底层人|底层互害|认知觉醒|认知差|高认知|信息差|冷门暴利|暴利行业|轻资产创业|普通人翻身|降维打击|阶层跨越|阶级跃迁|向上社交|普通人逆袭|人性的恶|人性的弱点|乌合之众|冷知识|冷门知识|涨知识|长知识|奇闻|未解之谜|细思极恐|颠覆认知|毁三观|鲜为人知|时代红利/i;
-const ZHIHU_PAID_TYPE_RE = /^(?:paid_column|paid_magazine|paid_story|ebook|remix_album|km_paid|yanxuan|salt_story)$/i;
-const ZHIHU_PAID_URL_RE = /\/(?:xen\/)?market\/|\/paid_column\/|\/pub\//i;
-const ZHIHU_PAID_BRIEF_RE = /盐选|paid_column|paid_story|km_paid/i;
+const ZHIHU_PAID_TYPE_RE = /^(?:paid_column|paid_column_chapter|paid_magazine|paid_story|publication|publication_chapter|ebook|remix_album|km_paid|yanxuan|salt_story|svipactivity|edu[-_]card)$/i;
+const ZHIHU_PAID_URL_RE = /\/(?:xen\/)?market\/|\/paid_column\/|\/pub\/|\/fiore\/h5\/vip-web|\/education\/learning|(?:^|\/\/)(?:d|xg)\.zhihu\.com(?:\/|$)/i;
+const ZHIHU_PAID_BRIEF_RE = /盐选|盐言故事|paid_column|paid_story|km_paid/i;
+const ZHIHU_YANXUAN_TAG_CODE_RE = /yanxuan|salt_story|paid_column|vip_story/i;
+const ZHIHU_YANXUAN_TAG_VAL_RE = /^(?:盐选|盐言故事)/;
+const ZHIHU_YANXUAN_AUTHORS = new Set([
+    "故事档案局", "盐选推荐", "盐选科普", "盐选成长计划", "知乎盐选会员", "知乎盐选创作者",
+    "盐选心理", "盐选健康必修课", "盐选奇妙物语", "盐选生活馆", "盐选职场", "盐选文学甄选",
+    "盐选作者小管家", "盐选博物馆", "盐选点金", "盐选测评室", "盐选科技前沿", "盐选会员精品",
+]);
 
 function hasNonEmptyObj(v) {
-    return Boolean(v && typeof v === "object" && Object.keys(v).length > 0);
+    if (!v || typeof v !== "object") return false;
+    for (const _ in v) return true;
+    return false;
 }
 
 function hasPromotionPayload(v) {
@@ -84,34 +93,97 @@ function hasPromotionPayload(v) {
     return hasNonEmptyObj(v);
 }
 
+function isPaidFlagObj(obj) {
+    if (!obj || typeof obj !== "object") return false;
+    if (hasNonEmptyObj(obj.paid_info) || hasNonEmptyObj(obj.paidInfo)) return true;
+    if (obj.is_paid === true || obj.isPaid === true || obj.content_need_truncated === true) return true;
+    const at = obj.answer_type || obj.answerType;
+    if (typeof at === "string" && at.toLowerCase().indexOf("paid") >= 0) return true;
+    const vi = obj.video_info || obj.videoInfo;
+    if (vi && (vi.is_paid === true || vi.isPaid === true || vi.is_trial === true || vi.isTrial === true)) return true;
+    return false;
+}
+
+function matchPaidUrl(rawUrl) {
+    if (typeof rawUrl !== "string" || !rawUrl) return false;
+    let u = rawUrl;
+    if (rawUrl.indexOf("%") >= 0) {
+        try { u = decodeURIComponent(rawUrl); } catch (e) {}
+    }
+    return ZHIHU_PAID_URL_RE.test(u);
+}
+
+function isYanxuanAuthorName(name) {
+    return typeof name === "string" && name.length > 0 && ZHIHU_YANXUAN_AUTHORS.has(name.trim());
+}
+
+function hasYanxuanAuthor(item) {
+    // 1. 新版 ComponentCard (data[])
+    if (Array.isArray(item.children)) {
+        for (let i = 0; i < item.children.length; i++) {
+            const ch = item.children[i];
+            if (!ch || ch.type !== "Line" || !Array.isArray(ch.elements)) continue;
+            const st = ch.style;
+            const isAuthorLine = typeof st === "string" && (st.indexOf("Author") >= 0 || st.indexOf("author") >= 0);
+            for (let j = 0; j < ch.elements.length; j++) {
+                const el = ch.elements[j];
+                if (!el || el.type !== "Text" || typeof el.text !== "string") continue;
+                if ((el.style === "text_recommend_author" || isAuthorLine) && isYanxuanAuthorName(el.text)) return true;
+            }
+        }
+    }
+    const ptAuthor = item.extra && item.extra.business_ext_map && item.extra.business_ext_map.passthrough_info && item.extra.business_ext_map.passthrough_info.author;
+    if (ptAuthor && isYanxuanAuthorName(ptAuthor.name)) return true;
+    // 2. 新版 SDUI (dataV1[])
+    const uc = item.unify_content;
+    if (uc) {
+        if (uc.author && isYanxuanAuthorName(uc.author.name)) return true;
+        const ci = uc.content_info;
+        if (ci && ci.author && isYanxuanAuthorName(ci.author.name)) return true;
+        if (ci && ci.detail && isYanxuanAuthorName(ci.detail.author_name)) return true;
+    }
+    // 3. 旧版模板
+    if (item.target && item.target.author && isYanxuanAuthorName(item.target.author.name)) return true;
+    const slEls = item.common_card && item.common_card.feed_content && item.common_card.feed_content.source_line && item.common_card.feed_content.source_line.elements;
+    if (Array.isArray(slEls)) {
+        for (let i = 0; i < slEls.length; i++) {
+            const pt = slEls[i] && slEls[i].text && slEls[i].text.panel_text;
+            if (isYanxuanAuthorName(pt)) return true;
+        }
+    }
+    return false;
+}
+
 function isPaidOrSaltStory(item) {
     if (!item || typeof item !== "object") return false;
-    const ci = item.unify_content && item.unify_content.content_info;
+    const uc = item.unify_content;
+    const ci = uc && uc.content_info;
     const bm = item.extra && item.extra.business_ext_map;
-    if (hasNonEmptyObj(item.paid_info) || (item.target && (hasNonEmptyObj(item.target.paid_info) || item.target.is_paid === true)) || (ci && (hasNonEmptyObj(ci.paid_info) || ci.is_paid === true))) return true;
-    const types = [
-        item.type,
-        item.biz_type,
-        item.extra && item.extra.type,
-        item.extra && item.extra.content_type,
-        bm && bm.contentType,
-        item.target && item.target.type,
-        ci && ci.content_type,
-    ];
-    for (const t of types) {
-        if (typeof t === "string" && ZHIHU_PAID_TYPE_RE.test(t)) return true;
+    if (isPaidFlagObj(item) || isPaidFlagObj(item.target) || isPaidFlagObj(ci)) return true;
+    if ((typeof item.type === "string" && ZHIHU_PAID_TYPE_RE.test(item.type)) ||
+        (typeof item.biz_type === "string" && ZHIHU_PAID_TYPE_RE.test(item.biz_type)) ||
+        (item.extra && typeof item.extra.type === "string" && ZHIHU_PAID_TYPE_RE.test(item.extra.type)) ||
+        (item.extra && typeof item.extra.content_type === "string" && ZHIHU_PAID_TYPE_RE.test(item.extra.content_type)) ||
+        (bm && typeof bm.contentType === "string" && ZHIHU_PAID_TYPE_RE.test(bm.contentType)) ||
+        (item.target && typeof item.target.type === "string" && ZHIHU_PAID_TYPE_RE.test(item.target.type)) ||
+        (ci && typeof ci.content_type === "string" && ZHIHU_PAID_TYPE_RE.test(ci.content_type))) {
+        return true;
     }
-    const urls = [
-        item.action && item.action.intent_url,
-        item.action && item.action.parameter,
-        item.common_card && item.common_card.action && item.common_card.action.intent_url,
-    ];
-    for (const rawUrl of urls) {
-        if (typeof rawUrl !== "string" || !rawUrl) continue;
-        let u = rawUrl;
-        try { u = decodeURIComponent(rawUrl); } catch (e) {}
-        if (ZHIHU_PAID_URL_RE.test(u)) return true;
+    if ((item.action && (matchPaidUrl(item.action.intent_url) || matchPaidUrl(item.action.parameter))) ||
+        (item.common_card && item.common_card.action && matchPaidUrl(item.common_card.action.intent_url)) ||
+        (uc && matchPaidUrl(uc.router)) ||
+        (item.target && matchPaidUrl(item.target.url))) {
+        return true;
     }
+    if (uc && Array.isArray(uc.tags)) {
+        for (let i = 0; i < uc.tags.length; i++) {
+            const t = uc.tags[i];
+            if (!t) continue;
+            if (typeof t.code === "string" && ZHIHU_YANXUAN_TAG_CODE_RE.test(t.code)) return true;
+            if (typeof t.value === "string" && ZHIHU_YANXUAN_TAG_VAL_RE.test(t.value.trim())) return true;
+        }
+    }
+    if (hasYanxuanAuthor(item)) return true;
     if (typeof item.brief === "string" && ZHIHU_PAID_BRIEF_RE.test(item.brief)) return true;
     return false;
 }
