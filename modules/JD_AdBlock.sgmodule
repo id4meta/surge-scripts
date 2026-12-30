@@ -23,6 +23,7 @@ DOMAIN,sgm-static.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,cltm.jd.com,广告拦截,extended-matching
 DOMAIN,talos-transfer.jd.com,广告拦截,extended-matching
 DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
+DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/apk\.360buyimg\.com\/.*XJI-Video-Pop - reject
@@ -33,6 +34,11 @@ DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(ads_theup_survey_query|yinliu_service_display|logConfig|queryPagePopWindow|babelGetGuideTips|discoverCorner\w*|bottomNavigationCorner\w*|videoRedPacket|getWidgetV1052)(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=cornerCarousel(&|$) data-type=text data="{\"code\":\"0\",\"bizCode\":\"0\",\"success\":true,\"data\":{\"cornerInfoList\":[]}}" header="Content-Type: application/json" status-code=200
+# 京东纯曝光/PV/频控/通知状态埋点短路（返回成功回执防重试）
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(dataStreamExpo|uploadPageView|fatigueAction|deliveryReportExposure|notiSwitchReportV15160)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"message\":\"success\",\"success\":true}" header="Content-Type: application/json" status-code=200
+
+# 京东首页区域弹窗、入口气泡与投放归因短路
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(homeAreaPop|getBubbleInfo|getBubbleFrequencyRuleInfo|hourOrder_entrance_bubble|smart_delivery_strategy|jdaInfos)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{},\"result\":{}}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=delivery_component(&|$) 'if type == "object" and (.data | type) == "object" and (.data.compInfoList | type) == "array" then .data.compInfoList |= map(select(type != "object" or .compCode != "jutou_ad_dialog")) else . end'
