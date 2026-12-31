@@ -3,6 +3,7 @@
 #!category=App 去广告
 
 [Rule]
+DOMAIN-SUFFIX,d.meituan.net,DIRECT
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.dianping.com,extended-matching), (DOMAIN,feedguess.meituan.com,extended-matching), (DOMAIN,wmapi-mt.meituan.com,extended-matching), (DOMAIN,w-quic.meituan.net,extended-matching), (DOMAIN,ddplus.meituan.net,extended-matching), (DOMAIN,gaea.meituan.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,httpdns.meituan.com,REJECT-NO-DROP,extended-matching
 DOMAIN,httpdnsmultiapi.meituan.com,REJECT-NO-DROP,extended-matching
@@ -69,6 +70,8 @@ IP-CIDR,202.90.110.41/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,101.50.8.60/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.37.142.230/32,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:3000:400b::400b/128,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.110.8/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.63.160.139/32,REJECT-NO-DROP,no-resolve
 DOMAIN,mads.meituan.com,REJECT-NO-DROP
 DOMAIN,dpmtpush.dianping.com,广告拦截,extended-matching
 DOMAIN,dxlvs.meituan.com,广告拦截,extended-matching
@@ -105,11 +108,12 @@ DOMAIN,hl.meituan.com,广告拦截,extended-matching
 [Body Rewrite]
 http-response-jq ^https?:\/\/apimobile\.meituan\.com\/aggroup\/indexTab 'if (.data.resource.tabArea | type) == "array" and (.data.resource.tabArea | map(.tabName) | (index("homepage") != null and index("mine") != null)) then .data.resource.tabArea |= map(select(.tabName != "video" and .tabName != "xiaotuan")) else . end'
 http-response-jq ^https?:\/\/feedguess\.meituan\.com\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$) 'if (.data | type) == "array" then .data = [] | .bottom = true | .ext = ((.ext // {}) + {forbidByExp: true}) else . end'
-http-response-jq ^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/display 'if (.children | type) == "array" then .children |= map(select(.name != "mine_cross_recommend")) else . end'
+http-response-jq ^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/display 'if (.children | type) == "array" then .children |= (map(select((type != "object") or ((.name as $n | ["mine_cross_recommend","cem_entrance"] | index($n)) == null))) | map(if (type == "object") and (.name == "mine_serviceV3") and (.data.newTools? | type) == "array" then .data.newTools |= map(select((type != "object") or ((.identification // "") as $id | ["xiaomeipingshen","meituangongyi","ruzhumeituan","zhaodianhuzhu","gongzuojianzhi","tanzhanghu"] | index($id) | not))) else . end)) else . end'
+http-response-jq ^https?:\/\/mt-personalcenter\.meituan\.com\/secondPage\/tool 'if (.data? | type) == "array" then .data |= map(select((type != "object") or ((.title // "") as $t | ["公益与互助","与美团合作"] | index($t) | not))) else . end'
 http-response-jq ^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture 'if (.data.resource.startupPicArea | type) == "array" then .data.resource.startupPicArea = [] else . end | if (.data.resourcesMap.startupPicArea | type) == "array" then .data.resourcesMap.startupPicArea = [] else . end | if (.resource.startupPicArea | type) == "array" then .resource.startupPicArea = [] else . end | if (.resourcesMap.startupPicArea | type) == "array" then .resourcesMap.startupPicArea = [] else . end'
 http-response-jq ^https?:\/\/mop\.meituan\.com\/mop\/entry\/shoppingCartEntry 'if (.data.resource.topBannerArea | type) == "array" then .data.resource.topBannerArea = [] else . end | if (.data.resourcesMap.topBannerArea | type) == "array" then .data.resourcesMap.topBannerArea = [] else . end | if (.resource.topBannerArea | type) == "array" then .resource.topBannerArea = [] else . end | if (.resourcesMap.topBannerArea | type) == "array" then .resourcesMap.topBannerArea = [] else . end'
 # 首页促销楼层与节日换肤、搜索热榜/AI气泡、AI助手配置
-http-response-jq ^https?:\/\/apimobile\.meituan\.com\/aggroup\/homepage\/(?:display|moduleRefreshV3) 'if (.data.modules? | type) == "array" then .data.modules |= map(select((type != "object") or ((.name as $n | ["indexSimplifiedPromotion","MTSkinChange"] | index($n)) == null))) else . end'
+http-response-jq ^https?:\/\/apimobile\.meituan\.com\/aggroup\/homepage\/(?:display|moduleRefreshV3) 'if (.data.modules? | type) == "array" then .data.modules |= (map(select((type != "object") or ((.name as $n | ["indexSimplifiedPromotion","MTSkinChange","newComerCard"] | index($n)) == null))) | map(if (type == "object") and (.name == "cateCategory") and (.proxyData.data.homepage? | type) == "array" then .proxyData.data.homepage |= map(select((type != "object") or ((.name // "") as $k | ["小说赚钱","借钱","免费水果","天天现金","游戏中心","歪马送酒","医美美容","丽人美发","浪漫鲜花","台球","宠物","KTV","按摩足疗","洗浴汗蒸","拼好饭","医疗牙科"] | index($k) | not))) | (if (.proxyData.data.resourcesMap.kingKongBubbleArea? | type) == "array" then .proxyData.data.resourcesMap.kingKongBubbleArea = [] else . end) else . end)) else . end'
 http-response-jq ^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/hotword\/city\/divide\/hotrecommend\/ 'if (.data? | type) == "object" then .data |= ((if (.segmentsV2 | type) == "array" then .segmentsV2 |= map(if (type == "object") and (.hotwordSegments | type) == "array" then (.hotwordSegments |= map(select((type != "object") or ((.pageName as $n | ["EntranceHotwordsV2Hotwords","EntranceHotwordsV2ContentCard"] | index($n)) == null)))) | select(.hotwordSegments | length > 0) else . end) else . end) | (if (.aiSearchBubble | type) == "object" and (.aiSearchBubble.bubbleTexts | type) == "array" then .aiSearchBubble.bubbleTexts = [] else . end)) else . end'
 http-response-jq ^https?:\/\/assistify\.meituan\.com\/assistant\/getAppClientHornConfig 'if (.data? | type) == "string" then (.data as $orig | .data = (try ($orig | fromjson | if (.skills | type) == "object" then .skills = {} else . end | tojson) catch $orig)) else . end'
 # 服务端配置级关闭外卖/单车/MSC 的 Shark 私有通道（不动 h.meituan.com 单车开锁推送）
