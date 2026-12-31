@@ -78,6 +78,7 @@ DOMAIN,beauty-hw-flv-live.meituan.net,REJECT-NO-DROP
 DOMAIN,beauty-tx-flv-live.meituan.net,REJECT-NO-DROP
 DOMAIN,beauty-ali-flv-live.meituan.net,REJECT-NO-DROP
 DOMAIN,hcdnl.pull302.gslb.livehwc3.cn,REJECT-NO-DROP
+DOMAIN,mgm.meituan.com,REJECT-NO-DROP
 
 [URL Rewrite]
 ^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/(loadsplashconfig|indexopsmodules) - reject
