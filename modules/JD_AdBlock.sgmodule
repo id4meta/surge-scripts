@@ -3,34 +3,34 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.m.jd.com,extended-matching), (DOMAIN,api-ai.jd.com,extended-matching), (DOMAIN,apk.360buyimg.com,extended-matching)))),REJECT-NO-DROP
-AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (DOMAIN,api.m.jd.com)),REJECT-NO-DROP
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.m.jd.com,extended-matching), (DOMAIN,api-ai.jd.com,extended-matching), (DOMAIN,squnit-api.m.jd.com,extended-matching), (DOMAIN,squnit-api-ai.jd.com,extended-matching), (DOMAIN,apk.360buyimg.com,extended-matching)))),REJECT-NO-DROP
+AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (OR,((DOMAIN,api.m.jd.com), (DOMAIN,api-ai.jd.com), (DOMAIN,squnit-api.m.jd.com), (DOMAIN,squnit-api-ai.jd.com)))),REJECT-NO-DROP
 DOMAIN,dsp-x.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,janapi.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,dns.jd.com,REJECT-NO-DROP,extended-matching
 IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
-DOMAIN,h5speed.m.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,mars.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,h5speed.m.jd.com,广告拦截,extended-matching
+DOMAIN,mars.jd.com,广告拦截,extended-matching
 DOMAIN,dgstatic.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,saturn.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,perf.m.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,perf-lite.m.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,ex.m.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,wlmonitor.m.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,sgm-m.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,saturn.jd.com,广告拦截,extended-matching
+DOMAIN,perf.m.jd.com,广告拦截,extended-matching
+DOMAIN,perf-lite.m.jd.com,广告拦截,extended-matching
+DOMAIN,ex.m.jd.com,广告拦截,extended-matching
+DOMAIN,wlmonitor.m.jd.com,广告拦截,extended-matching
+DOMAIN,sgm-m.jd.com,广告拦截,extended-matching
 DOMAIN,sgm-static.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,cltm.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,talos-transfer.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN-SUFFIX,jddebug.com,REJECT-NO-DROP,extended-matching
-DOMAIN,blackhole.m.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,sh.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,live-retention-popup-pro.pf.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,uranus.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,heraclessaturn.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,log.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,aiuems.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,mllog.jd.com,REJECT-NO-DROP,extended-matching
-DOMAIN,knicks.jd.com,REJECT-NO-DROP,extended-matching
+DOMAIN,cltm.jd.com,广告拦截,extended-matching
+DOMAIN,talos-transfer.jd.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
+DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
+DOMAIN,sh.jd.com,广告拦截,extended-matching
+DOMAIN,live-retention-popup-pro.pf.jd.com,广告拦截,extended-matching
+DOMAIN,uranus.jd.com,广告拦截,extended-matching
+DOMAIN,heraclessaturn.jd.com,广告拦截,extended-matching
+DOMAIN,log.jd.com,广告拦截,extended-matching
+DOMAIN,aiuems.jd.com,广告拦截,extended-matching
+DOMAIN,mllog.jd.com,广告拦截,extended-matching
+DOMAIN,knicks.jd.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/apk\.360buyimg\.com\/.*(?:XJI-Video-Pop|XJI-videoRedBag|customer_signin|faxian_author) - reject
@@ -38,14 +38,14 @@ DOMAIN,knicks.jd.com,REJECT-NO-DROP,extended-matching
 [Map Local]
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=start(&|$) data-type=text data="{\"code\":\"0\",\"images\":[],\"data\":[],\"countdown\":0,\"showTimes\":0}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/api\?(?:[^&]*&)*functionId=weGameIcon(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
-^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(ads_theup_survey_query|yinliu_service_display|logConfig|queryPagePopWindow|babelGetGuideTips|discoverCorner\w*|bottomNavigationCorner\w*|videoRedPacket|getWidgetV1052)(&|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(ads_theup_survey_query|yinliu_service_display|logConfig|queryPagePopWindow|babelGetGuideTips|discoverCorner\w*|bottomNavigationCorner\w*|videoRedPacket|getWidgetV1052)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{}}" header="Content-Type: application/json" status-code=200
 
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=cornerCarousel(&|$) data-type=text data="{\"code\":\"0\",\"bizCode\":\"0\",\"success\":true,\"data\":{\"cornerInfoList\":[]}}" header="Content-Type: application/json" status-code=200
 # 京东纯曝光/PV/频控/通知状态埋点短路（返回成功回执防重试）
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(dataStreamExpo|uploadPageView|fatigueAction|deliveryReportExposure|notiSwitchReportV15160|jdaPerformanceReport|platPayErrorlog)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"message\":\"success\",\"success\":true}" header="Content-Type: application/json" status-code=200
 
-# 京东首页区域弹窗、入口气泡与投放归因短路
-^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(homeAreaPop|getBubbleInfo|getBubbleFrequencyRuleInfo|hourOrder_entrance_bubble|smart_delivery_strategy)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{},\"result\":{}}" header="Content-Type: application/json" status-code=200
+# 京东首页区域弹窗与入口气泡短路（保留 smart_delivery_strategy 避免影响 resources_delivery 优惠券）
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(homeAreaPop|getBubbleInfo|getBubbleFrequencyRuleInfo|hourOrder_entrance_bubble)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{},\"result\":{}}" header="Content-Type: application/json" status-code=200
 # 置空全 App XView 2.0 营销弹窗/红包浮层/底通总配置
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=xview2Config(&|$) data-type=text data="{\"code\":\"0\",\"message\":\"success\",\"data\":{\"version\":\"0\",\"targets\":[],\"splitLayers\":[]}}" header="Content-Type: application/json" status-code=200
 
@@ -55,8 +55,8 @@ DOMAIN,knicks.jd.com,REJECT-NO-DROP,extended-matching
 ^https?:\/\/api\.m\.jd\.com\/(?:atop_channel_popups(?:\?|$)|(?:\?|api\?|client\.action\?)(?:[^&]*&)*functionId=atop_channel_popups(&|$)) data-type=text data="{\"code\":\"0\",\"success\":true,\"data\":{\"floorData\":{\"name\":\"弹窗类楼层\",\"floorType\":\"POPUPS\",\"items\":[]}}}" header="Content-Type: application/json" status-code=200
 # 收银台返回时的白条/权益挽留弹窗短路
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=platRetentionInfo(&|$) data-type=text data="{\"code\":\"0\",\"popupType\":\"0\",\"payScene\":\"cashier\"}" header="Content-Type: application/json" status-code=200
-^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(?:cartRecommender|uniformRecommend6|uniformRecommend|uniformRecommend14)(&|$) data-type=text data="{\"code\":\"0\",\"wareInfoList\":[],\"recommendList\":[]}" header="Content-Type: application/json" status-code=200
-^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=obtainGrowingInfo(&|$) data-type=text data="{\"code\":0,\"data\":{}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=(?:cartRecommender|uniformRecommend6|uniformRecommend|uniformRecommend14)(&|$) data-type=text data="{\"code\":\"0\",\"wareInfoList\":[],\"recommendList\":[]}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=obtainGrowingInfo(&|$) data-type=text data="{\"code\":0,\"data\":{}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=aigc_guide(&|$) data-type=text data="{\"code\":0,\"resultCode\":200,\"data\":{}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=aigc_tryon_getSkuSwitchTN(&|$) data-type=text data="{\"code\":0,\"msg\":\"请求成功\",\"data\":{\"isEnabled\":0}}" header="Content-Type: application/json" status-code=200
 # 商详页右上角悬浮小窗短视频短路
@@ -68,8 +68,9 @@ DOMAIN,knicks.jd.com,REJECT-NO-DROP,extended-matching
 # 直播间与拍卖频道退出挽留弹窗短路
 ^https?:\/\/api\.m\.jd\.com\/(?:retainPopupToM(?:\?|$)|(?:\?|api\?|client\.action\?)(?:[^&]*&)*functionId=retainPopupToM(&|$)) data-type=text data="{\"code\":\"0\",\"data\":{\"retainLiveRoomInfoList\":[]}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=auction\.soa\.retention\.popup(&|$) data-type=text data="{\"code\":200,\"success\":true,\"data\":{\"shouldPopupShow\":false}}" header="Content-Type: application/json" status-code=200
-# 压制后台静默离线包/端侧AI模型/画像特征与首页二楼预加载
-^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(universalPreDownload|universalPreDownloadByPreScene)(&|$) data-type=text data="{\"code\":0,\"msg\":\"Ok\",\"data\":{\"preDownload\":{}}}" header="Content-Type: application/json" status-code=200
+# 压制后台静默离线包、共享字典(BRDict)、端侧AI模型与画像特征（严禁拦截带 OPTIONS 预检的 secondFloor/SecFloorBrowseHistory）
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(universalPreDownload|universalPreDownloadByPreScene)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"Ok\",\"data\":{\"preDownload\":{}}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=universalResourceDetail&[^#]*(?:BRDict|XJI-NormalLiYing) data-type=text data="{\"code\":\"0\",\"data\":{}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=ai_models_distribute(&|$) data-type=text data="{\"code\":0,\"msg\":\"操作成功\",\"data\":[]}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=ti_feature_distribute(&|$) data-type=text data="{\"code\":0,\"msg\":\"操作成功\",\"data\":{\"updatePeriod\":86400000,\"featureList\":[]}}" header="Content-Type: application/json" status-code=200
 # 清理消息页 AI 导购营销群、搜索点击插播推荐、直播小组件引导与频道激励气泡
@@ -96,37 +97,42 @@ DOMAIN,knicks.jd.com,REJECT-NO-DROP,extended-matching
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=bargain_getOrderPopup(&|$) data-type=text data="{\"code\":\"0\",\"giftSendSuccess\":false,\"data\":{}}" header="Content-Type: application/json" status-code=200
 # 直播间观看/弹窗/任务纯埋点短路
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(reportWatchInfo|popupWindowReport|viewTimeReport|viewTaskReport)(&|$) data-type=text data="{\"code\":\"0\",\"subCode\":\"0\"}" header="Content-Type: application/json" status-code=200
-# 16.3.0 后台网络拨测探针短路（覆盖 api.m.jd.com 与 api-ai.jd.com）
-^https?:\/\/(?:api\.m|api-ai)\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(dcbTest|searchX1|jdsptest|searchNoSSE)(&|$) data-type=text data="{\"code\":\"0\"}" header="Content-Type: application/json" status-code=200
+# 16.3.0 后台网络拨测探针与迷你商详 AI 预热短路（覆盖 api.m.jd.com 与 api-ai.jd.com）
+^https?:\/\/(?:api\.m|api-ai)\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(dcbTest|searchX1|jdsptest|searchNoSSE|privateTestSub)(&|$) data-type=text data="{\"code\":\"0\",\"data\":{}}" header="Content-Type: application/json" status-code=200
+# 低风险预加载、直播预取、客服皮肤、升级检测与推荐上报短路
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(preSearch|cartAiAnimation|intelligentSameRecommendSku|preFetchLiveInfo|predictLiveList|livePreviewV906|zhiBoJmq|readDongdongSkin)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=getRelatedVideosBySkuAndFloorId(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":[]}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/api\/appPublishUpgrade(?:\?|$) data-type=text data="{\"code\":\"0\",\"state\":\"300\",\"message\":\"已是最新版本\"}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=userserver_rec(&|$) data-type=text data="{\"res_code\":1}" header="Content-Type: application/json" status-code=200
 
 [Header Rewrite]
-http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) header-del Available-Dictionary
-http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) header-replace Accept-Encoding gzip
-http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=newAppCenterChannel(&|$) header-replace Accept-Encoding gzip
-http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=uniformRecommend9[a-z0-9](&|$) header-replace Accept-Encoding gzip
-http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=hotWords(&|$) header-replace Accept-Encoding gzip
-http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=wareBusiness(&|$) header-del Available-Dictionary
-http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=wareBusiness(&|$) header-replace Accept-Encoding gzip
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=welcomeHome(&|$) header-del Available-Dictionary
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=welcomeHome(&|$) header-replace Accept-Encoding gzip
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=newAppCenterChannel(&|$) header-replace Accept-Encoding gzip
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=uniformRecommend9[a-z0-9](&|$) header-replace Accept-Encoding gzip
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=hotWords(&|$) header-replace Accept-Encoding gzip
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=wareBusiness(&|$) header-del Available-Dictionary
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=wareBusiness(&|$) header-replace Accept-Encoding gzip
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=search(&|$) header-del Available-Dictionary
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=search(&|$) header-replace Accept-Encoding gzip
-http-request ^https?:\/\/api-ai\.jd\.com\/ header-del Available-Dictionary
-http-request ^https?:\/\/api-ai\.jd\.com\/ header-replace Accept-Encoding gzip
+http-request ^https?:\/\/(?:api-ai|squnit-api-ai)\.jd\.com\/ header-del Available-Dictionary
+http-request ^https?:\/\/(?:api-ai|squnit-api-ai)\.jd\.com\/ header-replace Accept-Encoding gzip
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=delivery_component(&|$) 'if type == "object" and (.data | type) == "object" and (.data.compInfoList | type) == "array" then .data.compInfoList |= map(select(type != "object" or .compCode != "jutou_ad_dialog")) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=getShopHomeExtendInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.liveInfo) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=getShopHomeActivityInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.popType, .result.IsvRedUrl, .result.isvImgUrl, .result.giftsToast) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=queryUpgradeMultiTab(&|$) 'if type == "object" then del(.subBeckonLayerConfig, .beckonLayerConfig, .upgradeMultiTab.tabConfig.beckonLayerConfig, .upgradeMultiTab.tabConfig.subBeckonLayerConfig) | if (.upgradeMultiTab.topTabList | type) == "array" then .upgradeMultiTab.topTabList |= map(if type == "object" then del(.beckonLayerConfig, .subBeckonLayerConfig) else . end) else . end else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=queryUpgradeMultiTab(&|$) 'if type == "object" then del(.subBeckonLayerConfig, .beckonLayerConfig, .upgradeMultiTab.tabConfig.beckonLayerConfig, .upgradeMultiTab.tabConfig.subBeckonLayerConfig) | if (.upgradeMultiTab.topTabList | type) == "array" then .upgradeMultiTab.topTabList |= map(if type == "object" then del(.beckonLayerConfig, .subBeckonLayerConfig) else . end) else . end else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/(client\.action)?\?.*functionId=(qryAppBabelFloors|qryH5BabelFloors|queryMultiTabFloors)(&|$) '.floatLayerList = [] | if (.floorList | type) == "array" then .floorList |= map(select((.boardParams.showTreasureBtn // "") != "modal" and (.boardParams.showFloatIcon // "") != "1" and (.boardParams.ubbLocId // "") != "totitapop")) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) 'del(.promotionTabs) | if (.floorList | type) == "array" then .floorList |= map(select(.type != "ruleFloat" and ((.floorId | tostring) as $fid | ["13617","13857","13766","13022","12423","12538"] | index($fid) | not))) else . end | if (.floorList | type) == "array" then .floorList |= map(if .type == "dynamicIcon" and (.content.data | type) == "array" then .content.data |= (map(select((.name // "") as $n | (["赚红包","种豆得豆","扭蛋商店","JOY游记","欢乐挖宝","东东农场","超级明星","赚话费","互动游戏","京东小游戏","AI斗地主","AI掼蛋","单单返","试用领取","省钱卡","月黑风高","黑色星期五","京喜自营","京东校园","排行榜","全部频道"] | index($n)) | not)) | sort_by((.name // "") as $k | ["京东超市","领券中心","PLUS会员","京东快递","充值中心","政府消费券","秒杀","家电家居","司法拍卖","京东拍卖"] | index($k) // 99) | .[0:10]) else . end) else . end | if (.multipleTabs.content.data | type) == "array" then .multipleTabs.content.data |= map(select(.tabType == 0 or .tabType == 1 or .tabType == "0" or .tabType == "1")) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=welcomeHome(&|$) 'del(.promotionTabs) | if (.floorList | type) == "array" then .floorList |= map(select(.type != "ruleFloat" and ((.floorId | tostring) as $fid | ["13617","13857","13766","13022","12423","12538"] | index($fid) | not))) else . end | if (.floorList | type) == "array" then .floorList |= map(if .type == "dynamicIcon" and (.content.data | type) == "array" then .content.data |= (map(select((.name // "") as $n | (["赚红包","种豆得豆","扭蛋商店","JOY游记","欢乐挖宝","东东农场","超级明星","赚话费","互动游戏","京东小游戏","AI斗地主","AI掼蛋","单单返","试用领取","省钱卡","月黑风高","黑色星期五","京喜自营","京东校园","排行榜","全部频道"] | index($n)) | not)) | sort_by((.name // "") as $k | ["京东超市","领券中心","PLUS会员","京东快递","充值中心","政府消费券","秒杀","家电家居","司法拍卖","京东拍卖"] | index($k) // 99) | .[0:10]) else . end) else . end | if (.multipleTabs.content.data | type) == "array" then .multipleTabs.content.data |= map(select(.tabType == 0 or .tabType == 1 or .tabType == "0" or .tabType == "1")) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/api\?.*functionId=getStaticResource(&|$) 'if .data.staticJson then .data.staticJson = "{}" else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/(client\.action)?\?.*functionId=qryCompositeMaterials(&|$) 'if (.data.advertGroupResult.groupName // "" | test("浮层|弹窗|挂件")) then .data.advertGroupResult.list = [] else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=wareDetailAsyncFloors(&|$) 'if (.floors | type) == "array" then .floors |= map(select(.businessCode != "surveyLayer")) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=personinfoBusiness(&|$) 'if (.floors | type) == "array" then .floors |= map(select(.mId != "recommendfloor" and .refId != "recommendfloor")) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=newAppCenterChannel(&|$) 'if (.data | type) == "object" then .data.channelChosenList = [] | .data.channelFollowList = [] | (if (.data.tabChannelList | type) == "array" then .data.tabChannelList |= map(select(.mainTitle != "互动游戏")) else . end) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=myOrderInfo(&|$) 'if (.data | type) == "object" then (if (.data.floors | type) == "array" then .data.floors |= map(select(.floor_code != "plusFloor")) else . end | if (.data.ctx | type) == "object" then del(.data.ctx.bottomGuide) else . end) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=uniformRecommend9[a-z0-9](&|$) 'if type == "object" then (if has("tsFlag") then .tsFlag = 0 else . end) | (if (.tsConfig | type) == "object" then .tsConfig |= (.flipDownStyle = "0" | .miniPreloadingFlag = "0" | .inScrollPlay = "0" | .relayPlay = "0" | .miniNewButtonFlag = "0" | del(.miniCard)) else . end) | (if (.wareInfoList | type) == "array" then .wareInfoList |= (map(select(.nonWareType == null and (.liveStatusTxt == null) and ((.jump // "") | tostring | test("LivePlayerRoom") | not))) | map(del(.jumpDesUrl, .jumpUrlType, .isJumpApp, .isOpenApp, .jumpExtParam, .miniMainVideoImg, .miniPlayUrl, .miniDuration, .miniCanAddCart, .liveSkuStatus, .tnFloorIdB) | (if has("interactive") then .interactive = 0 else . end))) else . end) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=hotWords(&|$) 'if type == "object" then del(.tabs, .feedBackMap, .jingYanButton, .aiSearchBSideConfigInfo, .mainSearchASideConfigInfo, .aiSearchBSideMiddlePageData) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=wareDetailAsyncFloors(&|$) 'if (.floors | type) == "array" then .floors |= map(select(.businessCode != "surveyLayer")) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=personinfoBusiness(&|$) 'if (.floors | type) == "array" then .floors |= map(select(.mId != "recommendfloor" and .refId != "recommendfloor")) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=newAppCenterChannel(&|$) 'if (.data | type) == "object" then .data.channelChosenList = [] | .data.channelFollowList = [] | (if (.data.tabChannelList | type) == "array" then .data.tabChannelList |= map(select(.mainTitle != "互动游戏")) else . end) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=myOrderInfo(&|$) 'if (.data | type) == "object" then (if (.data.floors | type) == "array" then .data.floors |= map(select(.floor_code != "plusFloor")) else . end | if (.data.ctx | type) == "object" then del(.data.ctx.bottomGuide) else . end) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=uniformRecommend9[a-z0-9](&|$) 'if type == "object" then (if has("tsFlag") then .tsFlag = 0 else . end) | (if (.tsConfig | type) == "object" then .tsConfig |= (.flipDownStyle = "0" | .miniPreloadingFlag = "0" | .inScrollPlay = "0" | .relayPlay = "0" | .miniNewButtonFlag = "0" | del(.miniCard)) else . end) | (if (.wareInfoList | type) == "array" then .wareInfoList |= (map(select(type != "object" or (.nonWareType == null and (.liveStatusTxt == null) and ((.jump // "") | tostring | test("LivePlayerRoom") | not)))) | map(if type == "object" then del(.jumpDesUrl, .jumpUrlType, .isJumpApp, .isOpenApp, .jumpExtParam, .miniMainVideoImg, .miniPlayUrl, .miniDuration, .miniCanAddCart, .liveSkuStatus, .tnFloorIdB) | (if has("interactive") then .interactive = 0 else . end) else . end)) else . end) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=hotWords(&|$) 'if type == "object" then del(.tabs, .feedBackMap, .jingYanButton, .aiSearchBSideConfigInfo, .mainSearchASideConfigInfo, .aiSearchBSideMiddlePageData) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=wareBusiness(&|$) 'if type == "object" then if (.floors | type) == "array" then .floors |= map(if type == "object" and (.data | type) == "object" then (if (.data.markerCollect | type) == "object" then .data.markerCollect |= del(.paperBook, .aisy) else . end) | (if (.data.shopInfo | type) == "object" and (.data.shopInfo.customerService | type) == "object" then .data.shopInfo.customerService.showBubbleAboveInternetHospital = false | (if (.data.shopInfo.customerService.chatInfo | type) == "object" then .data.shopInfo.customerService.chatInfo.isBubble = false | del(.data.shopInfo.customerService.chatInfo.bubbleImg) else . end) else . end) else . end) else . end | if (.tnOverlayDataMap | type) == "object" then .tnOverlayDataMap |= del(.pd_mainpic_tryon) else . end | if (.commonBaseInfo | type) == "object" and (.commonBaseInfo.data | type) == "object" then .commonBaseInfo.data |= ((if has("aigcFlag") then .aigcFlag = false else . end) | (if has("aigcFlagV2") then .aigcFlagV2 = false else . end) | del(.aigcFloorId, .aigcBizInfo) | (if (.colorSizeInfo | type) == "object" then .colorSizeInfo |= del(.aisy) else . end) | (if (.shopInfo | type) == "object" and (.shopInfo.customerService | type) == "object" then .shopInfo.customerService.showBubbleAboveInternetHospital = false | (if (.shopInfo.customerService.chatInfo | type) == "object" then .shopInfo.customerService.chatInfo.isBubble = false | del(.shopInfo.customerService.chatInfo.bubbleImg) else . end) else . end)) else . end else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=search(&|$) 'if type == "object" then del(.guideShopping, .aiInfo, .aiBSide, .inspTrigger, .priceAlternate, .beltAdShop, .beltAdShopTn, .adShop, .questionnaire, .survey, .notifyGuide, .banner, .vibebanner, .goldRanking) | (if (.iconPriorityList | type) == "array" then .iconPriorityList |= map(select(. != "guideShopping")) else . end) | (if (.rightFloatNodes | type) == "object" then .rightFloatNodes |= del(.guideShopping) else . end) | (if (.rightFloat | type) == "object" and (.rightFloat.floors | type) == "array" then .rightFloat.floors |= map(select(tostring | test("guideShopping|aigc|jingyan|jingYan"; "i") | not)) else . end) | (if (.wareInfo | type) == "array" then .wareInfo |= map(select(type != "object" or (((.wareType // "") | test("^(localPriceInsert|live|survey|clickRecommend_INQUIRY|RECOMMEND_NO_RESULT_INSERT|NO_OR_LESS_NEW_STYLE)$") | not) and .priceAlternate == null))) else . end) | (if (.middleTags | type) == "array" then .middleTags |= map(select(type != "object" or ((.floorName // "") | test("大家都在搜|热搜|相关搜索") | not))) else . end) | (if (.insertCardsInfo | type) == "object" and (.insertCardsInfo.cards | type) == "array" then .insertCardsInfo.cards |= map(select(type != "object" or (((.tnTemplate // "") | test("hot_search_linkage") | not) and ((.originData // "") | tostring | test("jdHotSearchKeyword|大家都在搜") | not)))) else . end) else . end'
 
@@ -134,4 +140,4 @@ http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functio
 京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% api.m.jd.com, api-ai.jd.com, apk.360buyimg.com
+hostname = %APPEND% api.m.jd.com, api-ai.jd.com, squnit-api.m.jd.com, squnit-api-ai.jd.com, apk.360buyimg.com
