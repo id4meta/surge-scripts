@@ -1365,9 +1365,13 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                             delete patch.data.liveInfo;
                             modified = true;
                         }
+                        if (patch?.data && Object.prototype.hasOwnProperty.call(patch.data, 'compactVideo')) {
+                            delete patch.data.compactVideo;
+                            modified = true;
+                        }
                     }
                 }
-                if (modified) console.log('[京东] 已清理商详直播浮窗');
+                if (modified) console.log('[京东] 已清理商详直播与小窗视频浮窗');
             }
         }
 
