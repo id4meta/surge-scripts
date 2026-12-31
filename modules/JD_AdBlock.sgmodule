@@ -17,7 +17,6 @@ DOMAIN,perf.m.jd.com,广告拦截,extended-matching
 DOMAIN,perf-lite.m.jd.com,广告拦截,extended-matching
 DOMAIN,ex.m.jd.com,广告拦截,extended-matching
 DOMAIN,wlmonitor.m.jd.com,广告拦截,extended-matching
-DOMAIN,dsap.jd.com,广告拦截,extended-matching
 DOMAIN,sgm-m.jd.com,广告拦截,extended-matching
 DOMAIN,sgm-static.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,cltm.jd.com,广告拦截,extended-matching
@@ -26,6 +25,12 @@ DOMAIN-SUFFIX,jddebug.com,广告拦截,extended-matching
 DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 DOMAIN,sh.jd.com,广告拦截,extended-matching
 DOMAIN,live-retention-popup-pro.pf.jd.com,广告拦截,extended-matching
+DOMAIN,uranus.jd.com,广告拦截,extended-matching
+DOMAIN,heraclessaturn.jd.com,广告拦截,extended-matching
+DOMAIN,log.jd.com,广告拦截,extended-matching
+DOMAIN,aiuems.jd.com,广告拦截,extended-matching
+DOMAIN,mllog.jd.com,广告拦截,extended-matching
+DOMAIN,knicks.jd.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/apk\.360buyimg\.com\/.*(?:XJI-Video-Pop|XJI-videoRedBag|customer_signin|faxian_author) - reject
@@ -76,6 +81,15 @@ DOMAIN,live-retention-popup-pro.pf.jd.com,广告拦截,extended-matching
 # 视频/页面 Trace 遥测与短视频 PV/引导短路
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=cfc_traces(&|$) data-type=text data="{\"result\":\"请求成功\",\"resultCode\":\"1\"}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(discoveryPageView|video_app_bside_getGuideData)(&|$) data-type=text data="{\"code\":\"0\",\"busiCode\":\"0\",\"message\":\"成功\",\"success\":true,\"data\":null}" header="Content-Type: application/json" status-code=200
+# 搜索页底部「大家都在搜」兜底推荐词短路
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=backupKeywords(&|$) data-type=text data="{\"code\":\"0\",\"backupKeywords\":[]}" header="Content-Type: application/json" status-code=200
+# 节日换肤、全局活动浮窗、通天塔广告与京言底部聊天半弹层短路
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=getSkinResourcesById(&|$) data-type=text data="{\"code\":\"0\",\"success\":true,\"result\":{}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=floatingViewV1234(&|$) data-type=text data="{\"code\":\"0\",\"bizCode\":\"0\",\"result\":{\"isShow\":\"0\"}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=getTrackBabelAdvert(&|$) data-type=text data="{\"code\":\"0\",\"list\":[]}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=aigc_chat(&|$) data-type=text data="{\"code\":0,\"data\":{}}" header="Content-Type: application/json" status-code=200
+# 推送权限引导、消息页皮肤/挂件、营销引流浮层、外链挽留、逛逛KOC弹窗与纯曝光/诊断日志短路
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(queryUserStationSkinsV15190|pushGuideService|pushGuideCallback|pushGuideBtn|getFlowGuide|getHangOnResource|getPromotionWidgetV15110|displayFloatingLayerOnScroll|xViewInfo|disc_recommend_koc_pop|video_floatInfo|mergeExposeCallback|popNoticeExposure|discoveryPvReportExecute|discRecommendRecordBrowserCard|disc_recommend_record_not_remove|polcenter_widget_log_api|networkLog)(&|$) data-type=text data="{\"code\":\"0\",\"data\":{}}" header="Content-Type: application/json" status-code=200
 
 [Header Rewrite]
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) header-del Available-Dictionary
@@ -85,6 +99,8 @@ http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=uniformReco
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=hotWords(&|$) header-replace Accept-Encoding gzip
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=wareBusiness(&|$) header-del Available-Dictionary
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=wareBusiness(&|$) header-replace Accept-Encoding gzip
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=search(&|$) header-del Available-Dictionary
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=search(&|$) header-replace Accept-Encoding gzip
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=delivery_component(&|$) 'if type == "object" and (.data | type) == "object" and (.data.compInfoList | type) == "array" then .data.compInfoList |= map(select(type != "object" or .compCode != "jutou_ad_dialog")) else . end'
@@ -100,8 +116,9 @@ http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=personi
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=newAppCenterChannel(&|$) 'if (.data | type) == "object" then .data.channelChosenList = [] | .data.channelFollowList = [] | (if (.data.tabChannelList | type) == "array" then .data.tabChannelList |= map(select(.mainTitle != "互动游戏")) else . end) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=myOrderInfo(&|$) 'if (.data | type) == "object" then (if (.data.floors | type) == "array" then .data.floors |= map(select(.floor_code != "plusFloor")) else . end | if (.data.ctx | type) == "object" then del(.data.ctx.bottomGuide) else . end) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=uniformRecommend9[a-z0-9](&|$) 'if type == "object" and (.wareInfoList | type) == "array" then .wareInfoList |= (map(select(.nonWareType == null and (.liveStatusTxt == null) and ((.jump // "") | tostring | test("LivePlayerRoom") | not))) | map(del(.jumpDesUrl, .jumpUrlType, .isJumpApp, .isOpenApp, .jumpExtParam, .miniMainVideoImg, .miniPlayUrl, .miniDuration, .miniCanAddCart, .liveSkuStatus))) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=hotWords(&|$) 'if type == "object" then del(.tabs, .feedBackMap, .jingYanButton) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=hotWords(&|$) 'if type == "object" then del(.tabs, .feedBackMap, .jingYanButton, .aiSearchBSideConfigInfo) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=wareBusiness(&|$) 'if type == "object" then if (.floors | type) == "array" then .floors |= map(if type == "object" and (.data | type) == "object" then (if (.data.markerCollect | type) == "object" then .data.markerCollect |= del(.paperBook, .aisy) else . end) | (if (.data.shopInfo | type) == "object" and (.data.shopInfo.customerService | type) == "object" then .data.shopInfo.customerService.showBubbleAboveInternetHospital = false | (if (.data.shopInfo.customerService.chatInfo | type) == "object" then .data.shopInfo.customerService.chatInfo.isBubble = false | del(.data.shopInfo.customerService.chatInfo.bubbleImg) else . end) else . end) else . end) else . end | if (.tnOverlayDataMap | type) == "object" then .tnOverlayDataMap |= del(.pd_mainpic_tryon) else . end | if (.commonBaseInfo | type) == "object" and (.commonBaseInfo.data | type) == "object" then .commonBaseInfo.data |= ((if has("aigcFlag") then .aigcFlag = false else . end) | (if has("aigcFlagV2") then .aigcFlagV2 = false else . end) | del(.aigcFloorId, .aigcBizInfo) | (if (.colorSizeInfo | type) == "object" then .colorSizeInfo |= del(.aisy) else . end) | (if (.shopInfo | type) == "object" and (.shopInfo.customerService | type) == "object" then .shopInfo.customerService.showBubbleAboveInternetHospital = false | (if (.shopInfo.customerService.chatInfo | type) == "object" then .shopInfo.customerService.chatInfo.isBubble = false | del(.shopInfo.customerService.chatInfo.bubbleImg) else . end) else . end)) else . end else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=search(&|$) 'if type == "object" then del(.guideShopping, .aiBSide, .inspTrigger, .priceAlternate) | (if (.iconPriorityList | type) == "array" then .iconPriorityList |= map(select(. != "guideShopping")) else . end) | (if (.rightFloatNodes | type) == "object" then .rightFloatNodes |= del(.guideShopping) else . end) | (if (.rightFloat | type) == "object" and (.rightFloat.floors | type) == "array" then .rightFloat.floors |= map(select(tostring | test("guideShopping|aigc|jingyan|jingYan"; "i") | not)) else . end) | (if (.wareInfo | type) == "array" then .wareInfo |= map(select(type != "object" or ((.wareType // "") != "localPriceInsert" and .priceAlternate == null))) else . end) | (if (.middleTags | type) == "array" then .middleTags |= map(select(type != "object" or ((.floorName // "") | test("大家都在搜|热搜") | not))) else . end) | (if (.insertCardsInfo | type) == "object" and (.insertCardsInfo.cards | type) == "array" then .insertCardsInfo.cards |= map(select(type != "object" or (((.tnTemplate // "") | test("hot_search_linkage") | not) and ((.originData // "") | tostring | test("jdHotSearchKeyword|大家都在搜") | not)))) else . end) else . end'
 
 [Script]
 京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
