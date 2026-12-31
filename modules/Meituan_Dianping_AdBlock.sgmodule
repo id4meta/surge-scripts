@@ -63,6 +63,11 @@ IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:3::1e/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:4::15/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT-NO-DROP,no-resolve
+DOMAIN,mads.meituan.com,REJECT-NO-DROP
+DOMAIN,dpmtpush.dianping.com,广告拦截,extended-matching
+DOMAIN,dxlvs.meituan.com,广告拦截,extended-matching
+DOMAIN,dynamicf.sankuai.com,广告拦截,extended-matching
+DOMAIN,hl.meituan.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/(loadsplashconfig|indexopsmodules) - reject
@@ -72,6 +77,9 @@ IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT-NO-DROP,no-resolve
 ^https?:\/\/www\.dpfile\.com\/picasso\/picasso-qa\/src\/AnswerList\/AnswerList-bundle - reject
 ^https?:\/\/awp-assets\.meituan\.net\/hfe\/fep\/\w+\.json - reject
 ^https?:\/\/s3plus\.meituan\.net\/.*goku[_\/]lucency\/ - reject
+^https?:\/\/mapi\.dianping\.com\/adshopping - reject
+^https?:\/\/mapi\.dianping\.com\/wdrpreload\/userprediction - reject
+^https?:\/\/catfront\.dianping\.com\/api\/metric\?v=\d&p=rn_gcbu_mrn-joy-poidetail - reject
 
 [Map Local]
 ^https?:\/\/img\.meituan\.net\/goodsawardpic\/\w+\.gif data-type=tiny-gif
@@ -83,6 +91,11 @@ IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT-NO-DROP,no-resolve
 ^https?:\/\/p\d\.meituan\.net\/linglong\/[^?]*\.gif data-type=tiny-gif
 ^https?:\/\/p\d\.meituan\.net\/bizoperate\/[^?]*\.gif data-type=tiny-gif
 ^https?:\/\/img\.meituan\.net\/superseckillmaker\/[^?]*\.gif data-type=tiny-gif
+^https?:\/\/p[01]\.meituan\.net\/adunion\/ data-type=tiny-gif
+^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/defaultword data-type=text data="{\"searchIntroduceResponse\":{\"defaultWordRes\":{\"defaultWordItems\":[],\"interval\":4000.0,\"firstInterval\":2000.0},\"HotWordInfos\":[],\"globalId\":\"\"}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryWechatAdvertisement data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/bike\.meituan\.com\/api\/v3\/recommend\/home\/v3(?:\?|$) data-type=text data="{\"code\":0,\"message\":null,\"resultCode\":0,\"data\":{\"marketingSale\":null,\"adsHomeBannerS\":[],\"adsHomeBannerAd\":[],\"adsHomeBannerPremium\":[],\"adsHomeBannerDaily\":[]}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/bike\.meituan\.com\/api\/ads-hermes\/dataflow\/ack(?:\?|$) data-type=text data="{\"code\":0,\"message\":\"success\",\"data\":{}}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/apimobile\.meituan\.com\/aggroup\/indexTab 'if (.data.resource.tabArea | type) == "array" and (.data.resource.tabArea | map(.tabName) | (index("homepage") != null and index("mine") != null)) then .data.resource.tabArea |= map(select(.tabName != "video" and .tabName != "xiaotuan")) else . end'
@@ -90,9 +103,19 @@ http-response-jq ^https?:\/\/feedguess\.meituan\.com\/lycoris\/scene\/(gwc_feed1
 http-response-jq ^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/display 'if (.children | type) == "array" then .children |= map(select(.name != "mine_cross_recommend")) else . end'
 http-response-jq ^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture 'if (.data.resource.startupPicArea | type) == "array" then .data.resource.startupPicArea = [] else . end | if (.data.resourcesMap.startupPicArea | type) == "array" then .data.resourcesMap.startupPicArea = [] else . end | if (.resource.startupPicArea | type) == "array" then .resource.startupPicArea = [] else . end | if (.resourcesMap.startupPicArea | type) == "array" then .resourcesMap.startupPicArea = [] else . end'
 http-response-jq ^https?:\/\/mop\.meituan\.com\/mop\/entry\/shoppingCartEntry 'if (.data.resource.topBannerArea | type) == "array" then .data.resource.topBannerArea = [] else . end | if (.data.resourcesMap.topBannerArea | type) == "array" then .data.resourcesMap.topBannerArea = [] else . end | if (.resource.topBannerArea | type) == "array" then .resource.topBannerArea = [] else . end | if (.resourcesMap.topBannerArea | type) == "array" then .resourcesMap.topBannerArea = [] else . end'
+# 首页促销楼层与节日换肤、搜索热榜/AI气泡、AI助手配置
+http-response-jq ^https?:\/\/apimobile\.meituan\.com\/aggroup\/homepage\/(?:display|moduleRefreshV3) 'if (.data.modules? | type) == "array" then .data.modules |= map(select((type != "object") or ((.name as $n | ["indexSimplifiedPromotion","MTSkinChange"] | index($n)) == null))) else . end'
+http-response-jq ^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/hotword\/city\/divide\/hotrecommend\/ 'if (.data? | type) == "object" then .data |= ((if (.segmentsV2 | type) == "array" then .segmentsV2 |= map(if (type == "object") and (.hotwordSegments | type) == "array" then (.hotwordSegments |= map(select((type != "object") or ((.pageName as $n | ["EntranceHotwordsV2Hotwords","EntranceHotwordsV2ContentCard"] | index($n)) == null)))) | select(.hotwordSegments | length > 0) else . end) else . end) | (if (.aiSearchBubble | type) == "object" and (.aiSearchBubble.bubbleTexts | type) == "array" then .aiSearchBubble.bubbleTexts = [] else . end)) else . end'
+http-response-jq ^https?:\/\/assistify\.meituan\.com\/assistant\/getAppClientHornConfig 'if (.data? | type) == "string" then (.data as $orig | .data = (try ($orig | fromjson | if (.skills | type) == "object" then .skills = {} else . end | tojson) catch $orig)) else . end'
+# 服务端配置级关闭外卖/单车/MSC 的 Shark 私有通道（不动 h.meituan.com 单车开锁推送）
+http-response-jq ^https?:\/\/portal-portm\.meituan\.com\/horn_ios\/mergeRequest 'if (.waimai_channel.data.customer.shark_config? | type) == "object" then .waimai_channel.data.customer.shark_config.shark_switch = 0 else . end'
+http-response-jq ^https?:\/\/wmapi-mt\.meituan\.com\/mtapi\/v6\/appconfig\/update 'if (.data.shark_config? | type) == "object" then .data.shark_config.shark_switch = 0 else . end'
+http-response-jq ^https?:\/\/portal-portm\.meituan\.com\/horn\?(?:.*&)?from=bike_mp_config(?:&|$) 'if (.customer? | type) == "object" and (.customer.mmpRequestShark? | type) == "boolean" then .customer.mmpRequestShark = false else . end'
+http-response-jq ^https?:\/\/portal-portm\.meituan\.com\/horn\/v1\/modules\/mall_wxapp_init_config 'if (.disAbleXXShark? | type) == "number" then .disAbleXXShark = 1 else . end'
+http-response-jq ^https?:\/\/dd\.meituan\.com\/config\/msc\/checkList 'if (.mscApps? | type) == "array" then .mscApps |= map(if (try (.basicInfo.extraConfig.targetPathPrefetch | type) catch null) == "object" then .basicInfo.extraConfig.targetPathPrefetch |= map_values(if (type == "object") and (.enableShark? | type) == "boolean" then .enableShark = false else . end) else . end) else . end'
 
 [Script]
 美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com, img.meituan.net, p0.meituan.net, p1.meituan.net, www.dpfile.com, s3plus.meituan.net, awp-assets.meituan.net, apimobile.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com
+hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com, img.meituan.net, p0.meituan.net, p1.meituan.net, www.dpfile.com, s3plus.meituan.net, awp-assets.meituan.net, apimobile.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, portal-portm.meituan.com, dd.meituan.com, assistify.meituan.com, bike.meituan.com, rms.meituan.com, catfront.dianping.com
