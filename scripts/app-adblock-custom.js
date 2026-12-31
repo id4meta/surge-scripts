@@ -1158,7 +1158,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             }
         }
 
-        // 10. 滴滴出行：钱包首页去贷款/车抵贷/滴水花/信用卡/保险/营销 Banner 与全屏弹窗
+        // 10. 滴滴出行：钱包首页去贷款/车抵贷/滴水花/信用卡/保险/营销 Banner 与全屏弹窗，并精简额度/返现/活动卡
         else if (url.includes('/passenger-wallet/api/') && url.includes('/wallet/homepage')) {
             if (body.data) {
                 if (body.data.popData && Object.keys(body.data.popData).length > 0) {
@@ -1169,8 +1169,11 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (Array.isArray(body.data.cardList)) {
                     const blockedCardRe = /loan|flower|creditcard|insure|market_banner|finance/i;
                     const blockedIconRe = /借钱|借款|贷款|车抵贷|滴水贷|滴水花|信用购|信用卡|保险|车险|月结|新司机|分期|金融|理财/;
+                    const blockedLimitRe = /信贷|月付|借钱|贷款|额度/;
+                    const blockedDiscountRe = /福利金|单单返/;
                     const beforeCards = body.data.cardList.length;
                     let removedIcons = 0;
+                    let prunedWalletItems = 0;
                     body.data.cardList = body.data.cardList.filter(card => {
                         if (!card || typeof card !== 'object') return false;
                         const cid = String(card.cardId || card.mcode || '');
@@ -1186,19 +1189,39 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                     removedIcons += (before - card.detailData[k].length);
                                 }
                             }
+                        } else if (cid === 'index_assets_v6' && card.detailData && typeof card.detailData === 'object') {
+                            if (card.detailData.myCreditLimit && Array.isArray(card.detailData.myCreditLimit.creditLimitList)) {
+                                const before = card.detailData.myCreditLimit.creditLimitList.length;
+                                card.detailData.myCreditLimit.creditLimitList = card.detailData.myCreditLimit.creditLimitList.filter(item => {
+                                    if (!item || typeof item !== 'object') return true;
+                                    return !blockedLimitRe.test(String(item.mname || item.title || ''));
+                                });
+                                prunedWalletItems += (before - card.detailData.myCreditLimit.creditLimitList.length);
+                            }
+                            if (Array.isArray(card.detailData.discountList)) {
+                                const before = card.detailData.discountList.length;
+                                card.detailData.discountList = card.detailData.discountList.filter(item => {
+                                    if (!item || typeof item !== 'object') return true;
+                                    return !blockedDiscountRe.test(String(item.mname || item.title || ''));
+                                });
+                                prunedWalletItems += (before - card.detailData.discountList.length);
+                            }
+                        } else if (cid === 'coupon_v6' && card.detailData && typeof card.detailData === 'object') {
+                            if (card.detailData.perOrderRebate) { delete card.detailData.perOrderRebate; prunedWalletItems++; }
+                            if (card.detailData.discountReminder) { delete card.detailData.discountReminder; prunedWalletItems++; }
+                        } else if (cid === 'bizcard_payment_v6' && card.detailData && typeof card.detailData === 'object') {
+                            if (card.detailData.activityCard) { delete card.detailData.activityCard; prunedWalletItems++; }
                         }
                         return true;
                     });
                     const removedCards = beforeCards - body.data.cardList.length;
-                    if (removedCards > 0 || removedIcons > 0) {
+                    if (removedCards > 0 || removedIcons > 0 || prunedWalletItems > 0) {
                         modified = true;
-                        console.log(`[滴滴] 钱包已过滤贷款/保险/营销卡片:${removedCards}，金刚位推广:${removedIcons}`);
+                        console.log(`[滴滴] 钱包已过滤卡片:${removedCards}，金刚位:${removedIcons}，内部项:${prunedWalletItems}`);
                     }
                 }
             }
         }
-
-
         // 什么值得买：首页全屏弹窗与悬浮球（兼容直连 IP；开屏与粉笔已迁至原生 Body Rewrite）
         else if ((url.includes('smzdm.com') || reqHost.includes('smzdm.com')) && url.includes('/util/update')) {
             if (body?.data && typeof body.data === 'object') {

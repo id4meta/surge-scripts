@@ -3,15 +3,14 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.xiaojukeji.com,extended-matching), (DOMAIN,res.xiaojukeji.com,extended-matching), (DOMAIN,conf.diditaxi.com.cn,extended-matching), (DOMAIN,common.diditaxi.com.cn,extended-matching), (DOMAIN,api.udache.com,extended-matching), (DOMAIN,manhattan.webapp.xiaojukeji.com,extended-matching), (DOMAIN,ddpay.xiaojukeji.com,extended-matching), (DOMAIN,hd.xiaojukeji.com,extended-matching), (DOMAIN,ct.xiaojukeji.com,extended-matching), (DOMAIN,lion.didialift.com,extended-matching), (DOMAIN,freight.xiaojukeji.com,extended-matching), (DOMAIN,ut.xiaojukeji.com,extended-matching)))),REJECT-NO-DROP
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.xiaojukeji.com,extended-matching), (DOMAIN,res.xiaojukeji.com,extended-matching), (DOMAIN,conf.diditaxi.com.cn,extended-matching), (DOMAIN,common.diditaxi.com.cn,extended-matching), (DOMAIN,api.udache.com,extended-matching), (DOMAIN,manhattan.webapp.xiaojukeji.com,extended-matching), (DOMAIN,ddpay.xiaojukeji.com,extended-matching), (DOMAIN,hd.xiaojukeji.com,extended-matching), (DOMAIN,ct.xiaojukeji.com,extended-matching), (DOMAIN,lion.didialift.com,extended-matching), (DOMAIN,ut.xiaojukeji.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,manhattan-market.xiaojukeji.com,REJECT-NO-DROP,extended-matching
 DOMAIN,gwp.xiaojukeji.com,REJECT-NO-DROP,extended-matching
 DOMAIN,adtrack.xiaojukeji.com,REJECT-DROP,extended-matching
-DOMAIN,raven.xiaojukeji.com,REJECT-NO-DROP,extended-matching
-DOMAIN,tracker.didistatic.com,REJECT-NO-DROP,extended-matching
-DOMAIN,apm.xiaojukeji.com,REJECT-NO-DROP,extended-matching
-DOMAIN,omgup.xiaojukeji.com,REJECT-NO-DROP,extended-matching
-DOMAIN,omgup1.xiaojukeji.com,REJECT-NO-DROP,extended-matching
+DOMAIN,raven.xiaojukeji.com,REJECT-DROP,extended-matching
+DOMAIN,apm.xiaojukeji.com,REJECT-DROP,extended-matching
+DOMAIN,omgup.xiaojukeji.com,REJECT-DROP,extended-matching
+DOMAIN,omgup1.xiaojukeji.com,REJECT-DROP,extended-matching
 
 [Map Local]
 ^https?:\/\/mapi\.xiaojukeji\.com\/passenger-wallet\/api\/v[\d.]+\/wallet\/event\/action data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -39,9 +38,11 @@ http-response-jq ^https?:\/\/ddpay\.xiaojukeji\.com\/ddpay\/api\/manhattan-small
 http-response-jq ^https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d+\/core 'if type == "object" and (.data | type) == "object" then (if (.data.order_cards | type) == "object" and (.data.order_cards.nav_list_card | type) == "object" and (.data.order_cards.nav_list_card.data | type) == "array" then .data.order_cards.nav_list_card.data |= map(select((type == "object") and (.nav_id == "dache_anycar" or .nav_id == "carmate" or .nav_id == "driverservice" or .nav_id == "pincheche" or .nav_id == "nav_more_v3"))) else . end) | (if (.data.disorder_cards | type) == "object" and (.data.disorder_cards.top_nav_list | type) == "object" and (.data.disorder_cards.top_nav_list.data | type) == "object" and (.data.disorder_cards.top_nav_list.data.top_nav_info | type) == "array" then .data.disorder_cards.top_nav_list.data.top_nav_info |= map(if (type == "object" and .nav_id == "car_owner" and (.link | type) == "string") then .link |= sub("%2C%7B%22name%22%3A%22%E9%A1%BA%E9%A3%8E%E8%BD%A6%22[^&]*%5D"; "%5D") else . end) else . end) else . end'
 http-response-jq ^https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d+\/nav\/more 'if type == "object" and (.data | type) == "object" and (.data.category_list | type) == "array" then ([.data.category_list[] | select(type == "object" and (.nav_list | type) == "array") | .nav_list[] | select(type == "object")]) as $all | ($all | map(select(.nav_id == "zuche" or .nav_id == "kuaisong"))) as $extra_travel | ($all | map(select(.nav_id == "xueshengrenzheng"))) as $extra_benefit | .data.category_list |= (map(select((type == "object") and (.category_id == 1 or .category_id == 5))) | map(if .category_id == 1 and (.nav_list | type) == "array" then .nav_list = (.nav_list | map(select((type == "object") and (.nav_id != "dache_company" and .nav_id != "driving" and .nav_id != "dache_oldman" and .nav_id != "chongwu")))) + $extra_travel elif .category_id == 5 and (.nav_list | type) == "array" then .nav_list = (.nav_list | map(select((type == "object") and (.nav_id == "youhuishangcheng" or .nav_id == "lingquanzhongxin" or .nav_id == "didizhifu")))) + $extra_benefit else . end)) else . end'
 http-response-jq ^https?:\/\/api\.udache\.com\/gulfstream\/porsche\/v\d+\/SFCHomeTab 'if type == "object" and (.data | type) == "object" and (.data.tab_list | type) == "array" then .data.tab_list |= map(select((type == "object") and (.tab_id == "passenger"))) else . end'
+http-response-jq ^https?:\/\/ut\.xiaojukeji\.com\/ut\/kappa\/api\/owner\/container\/config 'if type == "object" and (.data | type) == "object" and (.data.tab_config | type) == "object" and (.data.tab_config.tab | type) == "array" then .data.tab_config.tab |= map(select((type != "object") or (.name != "顺风车"))) else . end'
+http-response-jq ^https?:\/\/ut\.xiaojukeji\.com\/ut\/kappa\/api\/owner\/mainCard 'if type == "object" and (.data | type) == "object" then .data.card_info = null else . end'
 
 [Script]
 滴滴_钱包去贷款广告 = type=http-response,pattern=^https?:\/\/mapi\.xiaojukeji\.com\/passenger-wallet\/api\/v[\d.]+\/wallet\/homepage,requires-body=true,max-size=1048576,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% mapi.xiaojukeji.com, hd.xiaojukeji.com, res.xiaojukeji.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, common.diditaxi.com.cn, api.udache.com, lion.didialift.com, manhattan.webapp.xiaojukeji.com, ddpay.xiaojukeji.com, freight.xiaojukeji.com, ut.xiaojukeji.com
+hostname = %APPEND% mapi.xiaojukeji.com, hd.xiaojukeji.com, res.xiaojukeji.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, common.diditaxi.com.cn, api.udache.com, lion.didialift.com, manhattan.webapp.xiaojukeji.com, ddpay.xiaojukeji.com, ut.xiaojukeji.com
