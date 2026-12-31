@@ -49,12 +49,19 @@ DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 # 收银台返回时的白条/权益挽留弹窗短路
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=platRetentionInfo(&|$) data-type=text data="{\"code\":\"0\",\"popupType\":\"0\",\"payScene\":\"cashier\"}" header="Content-Type: application/json" status-code=200
 
+[Header Rewrite]
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) header-del Available-Dictionary
+http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) header-replace Accept-Encoding gzip
+
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=delivery_component(&|$) 'if type == "object" and (.data | type) == "object" and (.data.compInfoList | type) == "array" then .data.compInfoList |= map(select(type != "object" or .compCode != "jutou_ad_dialog")) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=getShopHomeExtendInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.liveInfo) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=getShopHomeActivityInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.popType, .result.IsvRedUrl, .result.isvImgUrl, .result.giftsToast) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=queryUpgradeMultiTab(&|$) 'if type == "object" and (.upgradeMultiTab | type) == "object" and (.upgradeMultiTab.topTabList | type) == "array" then .upgradeMultiTab.topTabList |= map(if type == "object" then del(.subBeckonLayerConfig) else . end) else . end'
-http-response-jq ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(qryAppBabelFloors|qryH5BabelFloors)(&|$) 'if type == "object" and (.floatLayerList | type) == "array" then .floatLayerList = [] else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=queryUpgradeMultiTab(&|$) 'del(.subBeckonLayerConfig, .beckonLayerConfig, .upgradeMultiTab.tabConfig.beckonLayerConfig, .upgradeMultiTab.tabConfig.subBeckonLayerConfig)'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/(client\.action)?\?.*functionId=(qryAppBabelFloors|qryH5BabelFloors|queryMultiTabFloors)(&|$) '.floatLayerList = [] | if (.floorList | type) == "array" then .floorList |= map(select((.boardParams.showTreasureBtn // "") != "modal" and (.boardParams.showFloatIcon // "") != "1" and (.boardParams.ubbLocId // "") != "totitapop")) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) 'del(.promotionTabs) | if (.floorList | type) == "array" then .floorList |= map(select(.type != "ruleFloat")) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/api\?.*functionId=getStaticResource(&|$) 'if .data.staticJson then .data.staticJson = "{}" else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/(client\.action)?\?.*functionId=qryCompositeMaterials(&|$) 'if (.data.advertGroupResult.groupName // "" | test("浮层|弹窗|挂件")) then .data.advertGroupResult.list = [] else . end'
 
 [Script]
 京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
