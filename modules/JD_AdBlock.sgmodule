@@ -35,7 +35,7 @@ DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=cornerCarousel(&|$) data-type=text data="{\"code\":\"0\",\"bizCode\":\"0\",\"success\":true,\"data\":{\"cornerInfoList\":[]}}" header="Content-Type: application/json" status-code=200
 # 京东纯曝光/PV/频控/通知状态埋点短路（返回成功回执防重试）
-^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(dataStreamExpo|uploadPageView|fatigueAction|deliveryReportExposure|notiSwitchReportV15160)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"message\":\"success\",\"success\":true}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(dataStreamExpo|uploadPageView|fatigueAction|deliveryReportExposure|notiSwitchReportV15160|jdaPerformanceReport|platPayErrorlog)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"message\":\"success\",\"success\":true}" header="Content-Type: application/json" status-code=200
 
 # 京东首页区域弹窗、入口气泡与投放归因短路
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(homeAreaPop|getBubbleInfo|getBubbleFrequencyRuleInfo|hourOrder_entrance_bubble|smart_delivery_strategy)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{},\"result\":{}}" header="Content-Type: application/json" status-code=200
@@ -44,12 +44,15 @@ DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 
 # 满意度调研弹窗与通用资源批量上报短路
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(userResearchInfo|surveyWindow|universalResourceReportBatch)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{}}" header="Content-Type: application/json" status-code=200
+# 京东超市等频道全屏引导弹窗短路
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=atop_channel_popups(&|$) data-type=text data="{\"code\":\"0\",\"success\":true,\"data\":{\"floorData\":{\"name\":\"弹窗类楼层\",\"floorType\":\"POPUPS\",\"items\":[]}}}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=delivery_component(&|$) 'if type == "object" and (.data | type) == "object" and (.data.compInfoList | type) == "array" then .data.compInfoList |= map(select(type != "object" or .compCode != "jutou_ad_dialog")) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=getShopHomeExtendInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.liveInfo) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=getShopHomeActivityInfo(&|$) 'if type == "object" and (.result | type) == "object" then del(.result.popType, .result.IsvRedUrl, .result.isvImgUrl, .result.giftsToast) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=queryUpgradeMultiTab(&|$) 'if type == "object" and (.upgradeMultiTab | type) == "object" and (.upgradeMultiTab.topTabList | type) == "array" then .upgradeMultiTab.topTabList |= map(if type == "object" then del(.subBeckonLayerConfig) else . end) else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(qryAppBabelFloors|qryH5BabelFloors)(&|$) 'if type == "object" and (.floatLayerList | type) == "array" then .floatLayerList = [] else . end'
 
 [Script]
 京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
