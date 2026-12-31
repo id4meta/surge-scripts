@@ -44,7 +44,7 @@ DOMAIN,ccc-x.jd.com,广告拦截,extended-matching
 
 ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=cornerCarousel(&|$) data-type=text data="{\"code\":\"0\",\"bizCode\":\"0\",\"success\":true,\"data\":{\"cornerInfoList\":[]}}" header="Content-Type: application/json" status-code=200
 # 京东纯曝光/PV/频控/通知状态/端侧AI上报埋点短路（返回成功回执防重试）
-^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=(dataStreamExpo|uploadPageView|fatigueAction|deliveryReportExposure|notiSwitchReportV15160|jdaPerformanceReport|platPayErrorlog|endAiReport)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"message\":\"success\",\"success\":true}" header="Content-Type: application/json" status-code=200
+^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=(dataStreamExpo|uploadPageView|fatigueAction|deliveryReportExposure|notiSwitchReportV15160|jdaPerformanceReport|platPayErrorlog)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"message\":\"success\",\"success\":true}" header="Content-Type: application/json" status-code=200
 
 # 京东首页区域弹窗与入口气泡短路（保留 smart_delivery_strategy 避免影响 resources_delivery 优惠券）
 ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=(homeAreaPop|getBubbleInfo|getBubbleFrequencyRuleInfo|hourOrder_entrance_bubble)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{},\"result\":{}}" header="Content-Type: application/json" status-code=200
