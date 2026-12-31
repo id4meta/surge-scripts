@@ -1,19 +1,42 @@
 #!name=滴滴出行去广告
-#!desc=滴滴钱包去贷款广告、埋点与遥测域名拦截
+#!desc=滴滴开屏、首页、个人中心、钱包贷款广告与遥测拦截
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,mapi.xiaojukeji.com,extended-matching)),REJECT-NO-DROP
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.xiaojukeji.com,extended-matching), (DOMAIN,res.xiaojukeji.com,extended-matching), (DOMAIN,conf.diditaxi.com.cn,extended-matching), (DOMAIN,common.diditaxi.com.cn,extended-matching), (DOMAIN,api.udache.com,extended-matching), (DOMAIN,manhattan.webapp.xiaojukeji.com,extended-matching), (DOMAIN,ddpay.xiaojukeji.com,extended-matching), (DOMAIN,hd.xiaojukeji.com,extended-matching), (DOMAIN,ct.xiaojukeji.com,extended-matching), (DOMAIN,lion.didialift.com,extended-matching)))),REJECT-NO-DROP
+DOMAIN,manhattan-market.xiaojukeji.com,REJECT-NO-DROP,extended-matching
+DOMAIN,gwp.xiaojukeji.com,REJECT-NO-DROP,extended-matching
+DOMAIN,adtrack.xiaojukeji.com,REJECT-NO-DROP,extended-matching
 DOMAIN,raven.xiaojukeji.com,广告拦截,extended-matching
 DOMAIN,tracker.didistatic.com,广告拦截,extended-matching
-DOMAIN,manhattan-market.xiaojukeji.com,REJECT-NO-DROP,extended-matching
 DOMAIN,apm.xiaojukeji.com,广告拦截,extended-matching
 
-[URL Rewrite]
-^https?:\/\/mapi\.xiaojukeji\.com\/passenger-wallet\/api\/v[\d.]+\/wallet\/event\/action - reject
+[Map Local]
+^https?:\/\/mapi\.xiaojukeji\.com\/passenger-wallet\/api\/v[\d.]+\/wallet\/event\/action data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/hd\.xiaojukeji\.com\/d data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/res\.xiaojukeji\.com\/resapi\/activity\/getMulti\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/res\.xiaojukeji\.com\/resapi\/activity\/xpget data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/res\.xiaojukeji\.com\/resapi\/activity\/getInsActivityV2 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/ct\.xiaojukeji\.com\/agent\/v3\/feeds data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/conf\.diditaxi\.com\.cn\/ota\/na\/yuantu\/infoList data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/api\.udache\.com\/gulfstream\/watson\/v1\/bubble\/getBubble data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/lion\.didialift\.com\/broker\/\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+[Body Rewrite]
+http-response-jq ^https?:\/\/res\.xiaojukeji\.com\/resapi\/activity\/mget 'if type == "object" and (.data | type) == "object" then .data = {} else . end'
+http-response-jq ^https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d+\/other\/fast 'if type == "object" and (.data | type) == "object" then (if (.data.order_cards | type) == "object" then .data.order_cards |= del(.marketing_card, .super_banner_card, .car_owner_widget_card, .widget_card) else . end) | (if (.data.disorder_cards | type) == "object" then .data.disorder_cards |= del(.communicate_card, .not_login_bottom_bar, .riding_code_card) else . end) | (if (.data.disorder_cards | type) == "object" and (.data.disorder_cards.car_icon | type) == "object" and (.data.disorder_cards.car_icon.data | type) == "object" then .data.disorder_cards.car_icon.data |= del(.icon_info_new_agreement) else . end) else . end'
+http-response-jq ^https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d+\/other\/slow 'if type == "object" and (.data | type) == "object" and (.data.order_cards | type) == "object" then .data.order_cards |= del(.new_loss_banner_card) else . end'
+http-response-jq ^https?:\/\/conf\.diditaxi\.com\.cn\/dynamic\/conf 'if type == "object" and (.data | type) == "object" then (.data |= del(.bottom_bar)) | (if (.data.dache_card_info | type) == "object" then .data.dache_card_info = {} else . end) else . end'
+http-response-jq ^https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d+\/oversea\/layout 'if type == "object" and (.data | type) == "object" and (.data.instances | type) == "object" then del(.data.instances.oversea_main_banner) else . end'
+http-response-jq ^https?:\/\/common\.diditaxi\.com\.cn\/common\/v[5-9]\/usercenter\/layout 'if type == "object" and (.data | type) == "object" and (.data.layout | type) == "object" and (.data.layout.order | type) == "array" then .data.layout.order |= map(select(. == "center_base_info_card" or . == "center_order_related_card" or . == "center_wallet_finance_card")) | (if (.data.instances | type) == "object" and (.data.instances.center_wallet_finance_card | type) == "object" and (.data.instances.center_wallet_finance_card.data | type) == "object" and (.data.instances.center_wallet_finance_card.data.view_info | type) == "array" then .data.instances.center_wallet_finance_card.data.view_info |= map(select(.title == "优惠卡券")) else . end) | (if (.data.instances | type) == "object" then del(.data.instances.center_marketing_card, .data.instances.center_member_card, .data.instances.center_tool_card, .data.instances.center_widget_list) else . end) else . end'
+http-response-jq ^https?:\/\/common\.diditaxi\.com\.cn\/common\/v\d+\/usercenter\/me 'if type == "object" and (.data | type) == "object" and (.data.cards | type) == "array" then .data.cards |= (map(select(.title != "天天领福利" and .title != "金融服务" and .title != "更多服务" and .title != "企业服务" and .title != "安全中心")) | map(if (type == "object" and .tag == "wallet") then (if (.items | type) == "array" then .items |= map(select(.title == "优惠券")) else . end) | (if .card_type == 4 and (.bottom_items | type) == "array" then .bottom_items |= map(select(.title == "省钱套餐" or .title == "出行里程")) else . end) else . end)) else . end'
+http-response-jq ^https?:\/\/manhattan\.webapp\.xiaojukeji\.com\/zootopia\/api\/my-assets\/get-assets-data 'if type == "object" and (.data | type) == "object" then (.data |= del(.myQuotaModularRes, .banner, .myGuaranteeModularRes)) | (if (.data.assetsData | type) == "object" then .data.assetsData |= del(.myQuotaModularRes, .banner, .myGuaranteeModularRes) else . end) else . end'
+http-response-jq ^https?:\/\/manhattan\.webapp\.xiaojukeji\.com\/zootopia\/api\/my-assets\/module-is-show 'if type == "object" and (.data | type) == "array" then .data = [] else . end'
+http-response-jq ^https?:\/\/ddpay\.xiaojukeji\.com\/ddpay\/api\/manhattan-small-change\/get-all-config 'if type == "object" and (.data | type) == "object" and (.data.result | type) == "array" then .data.result = [] else . end'
+http-response-jq ^https?:\/\/ddpay\.xiaojukeji\.com\/ddpay\/api\/manhattan-small-change\/get-apollo-config 'if type == "object" and (.data | type) == "object" and (.data.result | type) == "object" and (.data.result.hideList | type) == "array" then .data.result.hideList = [] else . end'
 
 [Script]
 滴滴_钱包去贷款广告 = type=http-response,pattern=^https?:\/\/mapi\.xiaojukeji\.com\/passenger-wallet\/api\/v[\d.]+\/wallet\/homepage,requires-body=true,max-size=1048576,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% mapi.xiaojukeji.com
+hostname = %APPEND% mapi.xiaojukeji.com, hd.xiaojukeji.com, res.xiaojukeji.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, common.diditaxi.com.cn, api.udache.com, lion.didialift.com, manhattan.webapp.xiaojukeji.com, ddpay.xiaojukeji.com

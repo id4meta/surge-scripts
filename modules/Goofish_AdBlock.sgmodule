@@ -1,12 +1,40 @@
 #!name=闲鱼去广告
-#!desc=拦截闲鱼开屏广告与日志上报接口
+#!desc=零脚本原生拦截闲鱼开屏、搜索推广、横幅、推荐流与订单底部广告
 #!category=App 去广告
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,acs.m.goofish.com,extended-matching), (DOMAIN,g-acs.m.goofish.com,extended-matching)))),REJECT-NO-DROP
+AND,((URL-REGEX,"^http:\/\/.+\/amdc\/mobileDispatch"),(USER-AGENT,"%E9%97%B2%E9%B1%BC*")),REJECT-NO-DROP
+DOMAIN-SUFFIX,iyes.youku.com,REJECT-NO-DROP,extended-matching
 
 [URL Rewrite]
-^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.(taobao\.(idlecommerce\.splash\.(async\.)?ads|idle\.ut\.log\.(config\.get|report))|idle\.idleadv\.app\.launch\.report)\/ - reject
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.(taobao\.idle\.ut\.log\.(config\.get|report)|idle\.idleadv\.app\.launch\.report)(\/|\?|$) - reject
+
+[Map Local]
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlecommerce\.splash\.(async\.)?ads(\/|\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.idle\.ad\.expose(\/|\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\/1\.0 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.resell\.recommendorhotcate\/1\.0 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.idle\.coin\.nextfresh\/1\.0 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.buy\.feeds(\/|\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.near\.by\.corner\.info\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/1\.0 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
+[Body Rewrite]
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.home\.whale\.modulet\/ 'if type == "object" and (.data | type) == "object" and (.data.container | type) == "object" and (.data.container.sections | type) == "array" then .data.container.sections |= map(select((.template | type) == "object" and .template.name == "fish_home_miniapp")) else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\/ 'if type == "object" then del(.data) else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\/ 'if type == "object" then del(.data) else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.activate\.tablist\/ 'if type == "object" and (.data | type) == "object" and (.data.tabList | type) == "array" then .data.tabList = [] else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.group\.myself\.banner\/ 'if type == "object" and (.data | type) == "object" and (.data.bannerList | type) == "array" then .data.bannerList = [] else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.circle\.myself\.banner\/1\.0 'if type == "object" and (.data | type) == "object" and (.data.bannerList | type) == "array" then .data.bannerList = [] else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.circle\.visited\/1\.0 'if type == "object" and (.data | type) == "object" and (.data.visitedCircleList | type) == "array" then .data.visitedCircleList = [] else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.follow\.often\.visit 'if type == "object" and (.data | type) == "object" and (.data.sections | type) == "array" then .data.sections = [] else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/2\.0 'if type == "object" and (.data | type) == "object" then (if (.data.recommends | type) == "array" then .data.recommends = [] else . end) | (if (.data.items | type) == "array" then .data.items = [] else . end) | (if (.data | has("next")) then .data.next = false else . end) else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.recommend\.list\/ 'if type == "object" and (.data | type) == "object" and (.data.cardList | type) == "array" then .data.cardList |= map(select(((.cardData | type) != "object") or (.cardData.bizType != "mamaAD"))) else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info\/ 'if type == "object" and (.data | type) == "object" and (.data.components | type) == "array" then .data.components |= map(select((type != "object") or (.render != "recommendTabVO"))) else . end'
+http-response-jq ^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.order\.render\/ 'if type == "object" and (.data | type) == "object" then (if (.data.bottomBarVO | type) == "object" then del(.data.bottomBarVO.benefitPointAtmosphere) else . end) | (if (.data.components | type) == "array" then .data.components |= map(select((type != "object") or (.render != "meanTimeBuyVO"))) else . end) else . end'
 
 [MITM]
 hostname = %APPEND% acs.m.goofish.com, g-acs.m.goofish.com

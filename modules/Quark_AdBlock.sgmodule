@@ -1,5 +1,5 @@
 #!name=夸克去广告
-#!desc=夸克广告弹窗、书旗推广资源与遥测日志拦截
+#!desc=夸克广告弹窗、书旗推广资源与 UC/阿里系遥测日志拦截
 #!category=App 去广告
 
 [Rule]
@@ -7,12 +7,19 @@ AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,open-cms-api.quark.cn,extende
 DOMAIN,applog-perf.lc.quark.cn,广告拦截,extended-matching
 DOMAIN,unpm-upaas.quark.cn,广告拦截,extended-matching
 DOMAIN,coral2.quark.cn,广告拦截,extended-matching
+DOMAIN,adtrack.ucweb.com,广告拦截,extended-matching
+DOMAIN,utp.ucweb.com,广告拦截,extended-matching
+DOMAIN,utp-dmp.ucweb.com,广告拦截,extended-matching
+DOMAIN,pdds.ucweb.com,广告拦截,extended-matching
+DOMAIN,puds.ucweb.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,adash.man.aliyuncs.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,wgo.mmstat.com,广告拦截,extended-matching
 
-[URL Rewrite]
-^https?:\/\/stars\.shuqireader\.com\/kkios\/render\/load\/resource\/(app|appConfig)$ - reject
+[Map Local]
+^https?:\/\/stars\.shuqireader\.com\/kkios\/render\/load\/resource\/(app|appConfig)(\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 [Script]
-夸克_去广告弹窗 = type=http-response,pattern=^https?:\/\/open-cms-api\.quark\.cn\/open-cms\?,requires-body=true,max-size=1048576,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+夸克_去广告弹窗 = type=http-response,pattern=^https?:\/\/open-cms-api\.quark\.cn\/open-cms\?,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% open-cms-api.quark.cn, stars.shuqireader.com

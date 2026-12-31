@@ -519,9 +519,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
             && !rawBody.includes('LIVE_FEED') && !rawBody.includes('VIDEO_FEED') && !rawBody.includes('HomepageMaterialViewModel') && !rawBody.includes('"liveData"'))
         || (url.includes('/mtapi/v6/home/feeds/tabs')
             && !rawBody.includes('creative_ad_card_') && !rawBody.includes('waimai-ad-') && !rawBody.includes('platinum_rocks'))
-        || ((url.includes('gql-fed.reddit.com/') || reqHost.includes('gql-fed.reddit.com'))
+        || ((url.includes('gql-fed.reddit.com/') || url.includes('gql.reddit.com/') || reqHost.includes('gql-fed.reddit.com') || reqHost.includes('gql.reddit.com'))
             && !rawBody.includes('adPayload') && !rawBody.includes('AdPost') && !rawBody.includes('PromotedPost')
-            && !rawBody.includes('AdMetadataCell') && !rawBody.includes('ELIGIBLE') && !rawBody.includes('commentsPageAds'));
+            && !rawBody.includes('AdMetadataCell') && !rawBody.includes('isAdPost') && !rawBody.includes('ELIGIBLE') && !rawBody.includes('commentsPageAds'));
     if (skipJsonParse) {
         maintainXhsHomefeedCache(rawBody);
         $done({});
@@ -767,7 +767,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     if (!node || typeof node !== 'object') return false;
                     if (node.adPayload) return true;
                     if (node.__typename === 'AdPost' || node.__typename === 'PromotedPost') return true;
-                    if (Array.isArray(node.cells) && node.cells.some(c => c && c.__typename === 'AdMetadataCell')) return true;
+                    if (Array.isArray(node.cells) && node.cells.some(c => c && (c.__typename === 'AdMetadataCell' || c.isAdPost === true))) return true;
                     return false;
                 };
                 const stripFeedEdges = obj => {
@@ -805,6 +805,11 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     body.data.commentsPageAds = [];
                     modified = true;
                     console.log('[Reddit] 已清空评论页广告');
+                }
+                if (body.data.children && Array.isArray(body.data.children.commentsPageAds) && body.data.children.commentsPageAds.length > 0) {
+                    body.data.children.commentsPageAds = [];
+                    modified = true;
+                    console.log('[Reddit] 已清空嵌套评论页广告');
                 }
             }
         }

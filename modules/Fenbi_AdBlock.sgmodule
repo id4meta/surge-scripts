@@ -1,17 +1,22 @@
 #!name=粉笔去广告
-#!desc=零脚本原生 jq 粉笔开屏弹窗清理、IDFA 激活与埋点遥测拦截
+#!desc=零脚本原生 jq 与 Map Local 清理粉笔开屏、横幅、助教推广、红点与埋点遥测
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,keapi.fenbi.com,extended-matching)),REJECT-NO-DROP
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,keapi.fenbi.com,extended-matching), (DOMAIN,tiku.fenbi.com,extended-matching), (DOMAIN,market-api.fenbi.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,quicktracking-api.fenbi.com,广告拦截,extended-matching
-DOMAIN,algo.fenbi.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/keapi\.fenbi\.com\/cooperation\/api\/idfas\/active - reject
 
+[Map Local]
+^https?:\/\/tiku\.fenbi\.com\/activity\/app\/(?:launcher|versions)(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/market-api\.fenbi\.com\/(?:iphone|ipad)\/v\d+\/assistant\/(?:entrance\/show|info|my)(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/keapi\.fenbi\.com\/app\/(?:iphone|ipad)\/position_resource\/get_tiku_banners(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/keapi\.fenbi\.com\/app\/(?:iphone|ipad)\/\w+\/reddot(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+
 [Body Rewrite]
-http-response-jq ^https?:\/\/keapi\.fenbi\.com\/app\/iphone\/position_resource\/get_banners 'if type == "object" and (.data | type) == "object" and (.data.payload | type) == "object" then ((if (.data.payload.items | type) == "array" then .data.payload.items = [] else . end) | (if (.data.payload | has("popupInfo")) then .data.payload.popupInfo = null else . end)) else . end'
+http-response-jq ^https?:\/\/keapi\.fenbi\.com\/app\/(?:iphone|ipad)\/position_resource\/get_banners 'if type == "object" and (.data | type) == "object" and (.data.payload | type) == "object" then ((if (.data.payload.items | type) == "array" then .data.payload.items = [] else . end) | (if (.data.payload | has("popupInfo")) then .data.payload.popupInfo = null else . end)) else . end'
 
 [MITM]
-hostname = %APPEND% keapi.fenbi.com
+hostname = %APPEND% keapi.fenbi.com, tiku.fenbi.com, market-api.fenbi.com
