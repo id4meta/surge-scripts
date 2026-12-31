@@ -5,6 +5,8 @@
 [Rule]
 DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT-NO-DROP
 DOMAIN,metrics-picture.d.meituan.net,REJECT-NO-DROP
+DOMAIN,csc-native-call-log.d.meituan.net,广告拦截
+DOMAIN,data-sdk-uuid-log.d.meituan.net,广告拦截
 DOMAIN-SUFFIX,d.meituan.net,DIRECT
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.dianping.com,extended-matching), (DOMAIN,feedguess.meituan.com,extended-matching), (DOMAIN,wmapi-mt.meituan.com,extended-matching), (DOMAIN,w-quic.meituan.net,extended-matching), (DOMAIN,ddplus.meituan.net,extended-matching), (DOMAIN,gaea.meituan.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,httpdns.meituan.com,REJECT-NO-DROP,extended-matching
@@ -82,6 +84,9 @@ DOMAIN,hcdnl.pull302.gslb.livehwc3.cn,REJECT-NO-DROP
 DOMAIN,mgm.meituan.com,REJECT-NO-DROP
 DOMAIN,ad.maoyan.com,REJECT-NO-DROP
 DOMAIN,mlive.meituan.com,REJECT-NO-DROP
+DOMAIN,beauty-hw-flv.meituan.net,REJECT-NO-DROP
+DOMAIN,mtvod-bd.meituan.net,REJECT-NO-DROP
+DOMAIN,1251413404.vod2.myqcloud.com,REJECT-NO-DROP
 
 [URL Rewrite]
 ^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/(loadsplashconfig|indexopsmodules) - reject
@@ -125,6 +130,8 @@ http-response-jq ^https?:\/\/wmapi-mt\.meituan\.com\/mtapi\/v6\/appconfig\/updat
 http-response-jq ^https?:\/\/portal-portm\.meituan\.com\/horn\?(?:.*&)?from=bike_mp_config(?:&|$) 'if (.customer? | type) == "object" and (.customer.mmpRequestShark? | type) == "boolean" then .customer.mmpRequestShark = false else . end'
 http-response-jq ^https?:\/\/portal-portm\.meituan\.com\/horn\/v1\/modules\/mall_wxapp_init_config 'if (.disAbleXXShark? | type) == "number" then .disAbleXXShark = 1 else . end'
 http-response-jq ^https?:\/\/dd\.meituan\.com\/config\/msc\/checkList 'if (.mscApps? | type) == "array" then .mscApps |= map(if (try (.basicInfo.extraConfig.targetPathPrefetch | type) catch null) == "object" then .basicInfo.extraConfig.targetPathPrefetch |= map_values(if (type == "object") and (.enableShark? | type) == "boolean" then .enableShark = false else . end) else . end) else . end'
+# 大众点评：压制后台预加载任务与增长悬浮球/广告落地页组件包下发
+http-response-jq ^https?:\/\/dd\.meituan\.com\/config\/picassovc\/checkList 'if (.body.bundles? | type) == "array" then .body.bundles |= map(select((.bundleName // "") | test("preloadtask|-preload_|peanutfloat|peanutbubble|adunionulandpage|checkin-float|plusbubbleiftttjob"; "i") | not)) else . end'
 
 [Script]
 美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
