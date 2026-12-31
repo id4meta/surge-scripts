@@ -1,9 +1,12 @@
 #!name=浩瀚能源埋点拦截
-#!desc=拦截浩瀚能源数据采集埋点接口
+#!desc=拦截浩瀚能源数据采集埋点接口（零重试 200 空响应）
 #!category=App 去广告
 
-[URL Rewrite]
-^https?:\/\/galaxy-gateway-prod\.haohanpower\.tech\/haohan-data-collect\/accept\/buried\/point - reject
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,galaxy-gateway-prod.haohanpower.tech,extended-matching)),REJECT-NO-DROP
+
+[Map Local]
+^https?:\/\/galaxy-gateway-prod\.haohanpower\.tech\/haohan-data-collect\/accept\/buried\/point(\/|\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 [MITM]
 hostname = %APPEND% galaxy-gateway-prod.haohanpower.tech

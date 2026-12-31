@@ -2,8 +2,11 @@
 #!desc=拦截飞客（Flyert）移动端广告位接口
 #!category=App 去广告
 
-[URL Rewrite]
-"^https?:\/\/www\.flyert\.com\.cn\/api\/mobile\/index\.php\?([^#]*&)?module=advis(&|$)" - reject
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,www.flyert.com.cn,extended-matching)),REJECT-NO-DROP
+
+[Map Local]
+^https?:\/\/www\.flyert\.com\.cn\/api\/mobile\/index\.php\?([^#]*&)?module=advis(&|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 [MITM]
 hostname = %APPEND% www.flyert.com.cn

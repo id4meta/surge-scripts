@@ -3,11 +3,12 @@
 #!category=App 去广告
 
 [Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,gw.fanli.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,ubt2.fanli.com,广告拦截,extended-matching
 DOMAIN,ubt4.fanli.com,广告拦截,extended-matching
 
-[URL Rewrite]
-^https?:\/\/gw\.fanli\.com\/app\/v1\/(resource\/promotion|upload\/appinfo|apple\/ad)\.htm - reject
+[Map Local]
+^https?:\/\/gw\.fanli\.com\/app\/v1\/(resource\/promotion|upload\/appinfo|apple\/ad)\.htm data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 [MITM]
 hostname = %APPEND% gw.fanli.com

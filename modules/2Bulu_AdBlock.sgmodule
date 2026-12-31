@@ -1,12 +1,18 @@
 #!name=两步路户外去广告
-#!desc=拦截两步路开屏、弹窗广告与行为分析上报
+#!desc=拦截两步路开屏、弹窗、广告配置与行为分析上报
 #!category=App 去广告
 
 [Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,helper.2bulu.com,extended-matching)),REJECT-NO-DROP
+DOMAIN-SUFFIX,admobile.top,REJECT-NO-DROP,extended-matching
 DOMAIN,2bulu-analytics-v2.obs.cn-south-1.myhuaweicloud.com,广告拦截,extended-matching
 
 [URL Rewrite]
-^https?:\/\/helper\.2bulu\.com\/(advert\/getAllAdInfo|adConfig\/get|getSplash|saveSplashFrequencyStatistics|getPopInfo|userBehavior\/api\/v1\/analytics\/collect\/single) - reject
+^https?:\/\/helper\.2bulu\.com\/(saveSplashFrequencyStatistics|userBehavior\/api\/v1\/analytics\/collect\/single) - reject
+
+[Map Local]
+^https?:\/\/helper\.2bulu\.com(\/v\d)?\/advert(\/getAllAdInfo)?($|\?) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/helper\.2bulu\.com\/(adConfig\/get|getSplash|getPopInfo)($|\?) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 [MITM]
 hostname = %APPEND% helper.2bulu.com

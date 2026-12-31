@@ -1,9 +1,13 @@
-#!name=网易严选去弹窗
-#!desc=拦截网易严选活动弹窗接口
+#!name=网易严选去广告
+#!desc=拦截网易严选开屏广告与活动弹窗接口
 #!category=App 去广告
 
-[URL Rewrite]
-^https?:\/\/m\.you\.163\.com\/activity\/popWindow - reject
+[Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,m.you.163.com,extended-matching), (DOMAIN,support.you.163.com,extended-matching)))),REJECT-NO-DROP
+
+[Map Local]
+^https?:\/\/m\.you\.163\.com\/activity\/popWindow data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia\.json data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 [MITM]
-hostname = %APPEND% m.you.163.com
+hostname = %APPEND% m.you.163.com, support.you.163.com

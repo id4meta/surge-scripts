@@ -1,15 +1,20 @@
 #!name=苏宁易购去广告
-#!desc=拦截苏宁易购开屏/广告配置与统计上报
+#!desc=拦截苏宁易购开屏/广告配置、广告素材与统计上报
 #!category=App 去广告
 
 [Rule]
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mpcs.suning.com,extended-matching), (DOMAIN,appapi.suning.com,extended-matching), (DOMAIN,image.suning.cn,extended-matching)))),REJECT-NO-DROP
 DOMAIN,click.suning.cn,广告拦截,extended-matching
-DOMAIN,apm.suning.cn,广告拦截,extended-matching
+DOMAIN-SUFFIX,apm.suning.cn,广告拦截,extended-matching
 DOMAIN,adexc.suning.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,mads.suning.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,tad.suning.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,show.suning.beer,广告拦截,extended-matching
 
-[URL Rewrite]
-^https?:\/\/mpcs\.suning\.com\/mpcs\/dm\/getDmInfo - reject
-^https?:\/\/appapi\.suning\.com\/configAdvertise - reject
+[Map Local]
+^https?:\/\/mpcs\.suning\.com\/mpcs\/dm\/getDmInfo data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/appapi\.suning\.com\/configAdvertise data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/image\.suning\.cn\/uimg\/ma\/ad\/ data-type=tiny-gif status-code=200
 
 [MITM]
-hostname = %APPEND% mpcs.suning.com, appapi.suning.com
+hostname = %APPEND% mpcs.suning.com, appapi.suning.com, image.suning.cn
