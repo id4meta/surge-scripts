@@ -38,7 +38,7 @@ DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(dataStreamExpo|uploadPageView|fatigueAction|deliveryReportExposure|notiSwitchReportV15160)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"message\":\"success\",\"success\":true}" header="Content-Type: application/json" status-code=200
 
 # 京东首页区域弹窗、入口气泡与投放归因短路
-^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(homeAreaPop|getBubbleInfo|getBubbleFrequencyRuleInfo|hourOrder_entrance_bubble|smart_delivery_strategy|jdaInfos)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{},\"result\":{}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(homeAreaPop|getBubbleInfo|getBubbleFrequencyRuleInfo|hourOrder_entrance_bubble|smart_delivery_strategy)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{},\"result\":{}}" header="Content-Type: application/json" status-code=200
 # 置空全 App XView 2.0 营销弹窗/红包浮层/底通总配置
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=xview2Config(&|$) data-type=text data="{\"code\":\"0\",\"message\":\"success\",\"data\":{\"version\":\"0\",\"targets\":[],\"splitLayers\":[]}}" header="Content-Type: application/json" status-code=200
 
