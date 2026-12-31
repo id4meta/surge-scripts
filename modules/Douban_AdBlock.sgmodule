@@ -5,13 +5,16 @@
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.douban.com,extended-matching), (DOMAIN,frodo.douban.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,amonsul.douban.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,erebor.douban.com,REJECT-NO-DROP,extended-matching
+DOMAIN-SUFFIX,ad.doubanio.com,REJECT-NO-DROP,extended-matching
 
 [URL Rewrite]
-^https?:\/\/api\.douban\.com\/v2\/app_ads\/ - reject
-^https?:\/\/frodo\.douban\.com\/api\/v2\/(erebor\/feed_ad|movie\/ad|(movie|book|music|tv|game)\/\d+\/ad) - reject
+^https?:\/\/frodo\.douban\.com\/api\/v2\/(erebor\/(feed_ad|free_ad)|movie\/ad|(movie|book|music|tv|game)\/\d+\/ad) - reject
+^https?:\/\/api\.douban\.com\/.*\/common_ads(?:\?|$) - reject
 
 [Map Local]
-^https?:\/\/frodo\.douban\.com\/api\/v2\/(home_ads|home_banner) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/frodo\.douban\.com\/api\/v2\/(home_ads|home_banner|movie\/banner) data-type=text data="{}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.douban\.com\/v\d+\/app_ads(?:\/|\?|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/frodo\.douban\.com\/api\/v2\/users\/grid 'if type == "object" and (.items | type) == "array" then .items |= map(select(type == "object" and .id != "cps_page" and .title != "每日福利")) else . end'

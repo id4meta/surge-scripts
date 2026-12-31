@@ -4,8 +4,6 @@
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,webcast-open.douyin.com,extended-matching)),REJECT-NO-DROP
-DOMAIN,lf-cdn-tos.bytescm.com,REJECT-NO-DROP,extended-matching
-DOMAIN,tnc3-alisc1.zijieapi.com,REJECT-NO-DROP,extended-matching
 DOMAIN,app-alpha.bytedance.net,REJECT-NO-DROP,extended-matching
 DOMAIN,mon.toutiaocloud.com,广告拦截,extended-matching
 DOMAIN,lf3-short.ibytedapm.com,广告拦截,extended-matching
@@ -18,9 +16,28 @@ DOMAIN,mon0-misc-hl.amemv.com,广告拦截,extended-matching
 DOMAIN,rtlog.snssdk.com,广告拦截,extended-matching
 DOMAIN,live-player-log.zijieapi.com,广告拦截,extended-matching
 DOMAIN,live-player-log-service.bytedance.com,广告拦截,extended-matching
+DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,api-access.pangolin-sdk-toutiao1.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ether-pack.pangolin-sdk-toutiao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,gromore.pangolin-sdk-toutiao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,sf3-fe-tos.pglstatp-toutiao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,log-api.pangolin-sdk-toutiao.com,广告拦截,extended-matching
+DOMAIN,log-api.pangolin-sdk-toutiao-b.com,广告拦截,extended-matching
+DOMAIN,ads3-normal-hl.zijieapi.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ads3-normal-lf.zijieapi.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ads3-normal-lq.zijieapi.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ads5-normal-hl.zijieapi.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ads5-normal-lf.zijieapi.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ads5-normal-lq.zijieapi.com,REJECT-NO-DROP,extended-matching
+DOMAIN,p3-ad-sign.byteimg.com,REJECT-NO-DROP,extended-matching
+DOMAIN,p6-ad-sign.byteimg.com,REJECT-NO-DROP,extended-matching
+DOMAIN,p9-ad-sign.byteimg.com,REJECT-NO-DROP,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/pangle\/ - reject
+
+[Map Local]
+^https?:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/feed\/(\?|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
 [MITM]
 hostname = %APPEND% webcast-open.douyin.com

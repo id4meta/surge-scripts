@@ -5,9 +5,13 @@
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.coolapk.com,extended-matching)),REJECT-NO-DROP
 
+[Map Local]
+^https?:\/\/api\.coolapk\.com\/v6\/search\?.*type=hotSearch data-type=text data="{}" header="Content-Type: application/json" status-code=200
+
 [Body Rewrite]
-http-response-jq ^https?:\/\/api\.coolapk\.com\/v6\/feed\/detail 'if type == "object" and (.data | type) == "object" and (.data | has("detailSponsorCard")) then .data.detailSponsorCard = null else . end'
+http-response-jq ^https?:\/\/api\.coolapk\.com\/v6\/feed\/detail(?:\?|$) 'if type == "object" and (.data | type) == "object" then (if (.data.hotReplyRows | type) == "array" then .data.hotReplyRows |= map(select(.id?)) else . end) | (if (.data.topReplyRows | type) == "array" then .data.topReplyRows |= map(select(.id?)) else . end) | (if (.data | has("detailSponsorCard")) then .data.detailSponsorCard = null else . end) | reduce ("include_goods", "include_goods_ids") as $k (.; if (.data | has($k)) then .data[$k] = [] else . end) else . end'
 http-response-jq ^https?:\/\/api\.coolapk\.com\/v6\/feed\/replyList 'if type == "object" and (.data | type) == "array" then .data |= map(select(type == "object" and .entityTemplate != "feedDetailReplySponsorCard")) else . end'
+http-response-jq ^https?:\/\/api\.coolapk\.com\/v6\/main\/dataList 'if type == "object" and (.data | type) == "array" then .data |= map(select(type == "object" and .entityTemplate != "sponsorCard" and .title != "精选配件")) else . end'
 
 [Script]
 酷安_去广告 = type=http-response,pattern=^https?:\/\/api\.coolapk\.com\/v6\/(main\/(init|indexV8)|page\/dataList),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
