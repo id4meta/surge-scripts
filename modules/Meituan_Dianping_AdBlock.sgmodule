@@ -30,7 +30,7 @@ DOMAIN,game.meituan.com,广告拦截,extended-matching
 ^https?:\/\/www\.dpfile\.com\/app\/fecommonservice-lottie\/ugc-write-done\/media - reject
 ^https?:\/\/www\.dpfile\.com\/picasso\/picasso-qa\/src\/AnswerList\/AnswerList-bundle - reject
 ^https?:\/\/awp-assets\.meituan\.net\/hfe\/fep\/\w+\.json - reject
-^https?:\/\/s3plus\.meituan\.net\/dp-static\/goku_lucency\/ - reject
+^https?:\/\/s3plus\.meituan\.net\/.*goku[_\/]lucency\/ - reject
 
 [Map Local]
 ^https?:\/\/img\.meituan\.net\/goodsawardpic\/\w+\.gif data-type=tiny-gif
@@ -40,6 +40,8 @@ DOMAIN,game.meituan.com,广告拦截,extended-matching
 ^https?:\/\/img\.meituan\.net\/dpmobile\/[^?]*\.gif data-type=tiny-gif
 ^https?:\/\/img\.meituan\.net\/(?:[\d.]+\/)?(?:wmbanner|makermeishi)\/[^?]*\.gif data-type=tiny-gif
 ^https?:\/\/p\d\.meituan\.net\/linglong\/[^?]*\.gif data-type=tiny-gif
+^https?:\/\/p\d\.meituan\.net\/bizoperate\/[^?]*\.gif data-type=tiny-gif
+^https?:\/\/img\.meituan\.net\/superseckillmaker\/[^?]*\.gif data-type=tiny-gif
 
 [Script]
 美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
