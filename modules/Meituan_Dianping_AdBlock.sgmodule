@@ -22,6 +22,47 @@ DOMAIN-SUFFIX,lx.meituan.net,广告拦截,extended-matching
 DOMAIN,tte.meituan.com,广告拦截,extended-matching
 DOMAIN,flowplus.meituan.net,广告拦截,extended-matching
 DOMAIN,game.meituan.com,广告拦截,extended-matching
+DOMAIN,shark-mt.meituan.com,REJECT-NO-DROP
+DOMAIN,shark-default.meituan.com,REJECT-NO-DROP
+DOMAIN,shark-dp.meituan.com,REJECT-NO-DROP
+DOMAIN,shark-ps.meituan.com,REJECT-NO-DROP
+DOMAIN,shark-wm.sankuai.com,REJECT-NO-DROP
+DOMAIN,shark.dianping.com,REJECT-NO-DROP
+AND,((DOMAIN-KEYWORD,mquic-),(DOMAIN-SUFFIX,meituan.com)),REJECT-NO-DROP
+DOMAIN,httpdnsvip.meituan.com,REJECT-NO-DROP
+DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT-NO-DROP
+DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT-NO-DROP
+IP-CIDR,202.90.108.13/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.110.46/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.108.69/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.110.45/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.108.68/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.110.48/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.108.67/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.110.36/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.108.54/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.108.55/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,203.76.217.51/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,203.76.217.53/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,203.76.217.241/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,203.76.217.243/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.202.146.30/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.202.146.49/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,101.50.8.64/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.63.160.64/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.63.160.69/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.37.155.77/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,111.230.0.200/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,139.9.47.231/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,121.37.4.167/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,119.29.126.219/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.55.217.56/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,119.29.48.215/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,42.193.128.160/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2405:1480:1000:3::1e/128,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2405:1480:1000:4::15/128,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT-NO-DROP,no-resolve
 
 [URL Rewrite]
 ^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/(loadsplashconfig|indexopsmodules) - reject
@@ -43,8 +84,15 @@ DOMAIN,game.meituan.com,广告拦截,extended-matching
 ^https?:\/\/p\d\.meituan\.net\/bizoperate\/[^?]*\.gif data-type=tiny-gif
 ^https?:\/\/img\.meituan\.net\/superseckillmaker\/[^?]*\.gif data-type=tiny-gif
 
+[Body Rewrite]
+http-response-jq ^https?:\/\/apimobile\.meituan\.com\/aggroup\/indexTab 'if (.data.resource.tabArea | type) == "array" and (.data.resource.tabArea | map(.tabName) | (index("homepage") != null and index("mine") != null)) then .data.resource.tabArea |= map(select(.tabName != "video" and .tabName != "xiaotuan")) else . end'
+http-response-jq ^https?:\/\/feedguess\.meituan\.com\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$) 'if (.data | type) == "array" then .data = [] | .bottom = true | .ext = ((.ext // {}) + {forbidByExp: true}) else . end'
+http-response-jq ^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/display 'if (.children | type) == "array" then .children |= map(select(.name != "mine_cross_recommend")) else . end'
+http-response-jq ^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture 'if (.data.resource.startupPicArea | type) == "array" then .data.resource.startupPicArea = [] else . end | if (.data.resourcesMap.startupPicArea | type) == "array" then .data.resourcesMap.startupPicArea = [] else . end | if (.resource.startupPicArea | type) == "array" then .resource.startupPicArea = [] else . end | if (.resourcesMap.startupPicArea | type) == "array" then .resourcesMap.startupPicArea = [] else . end'
+http-response-jq ^https?:\/\/mop\.meituan\.com\/mop\/entry\/shoppingCartEntry 'if (.data.resource.topBannerArea | type) == "array" then .data.resource.topBannerArea = [] else . end | if (.data.resourcesMap.topBannerArea | type) == "array" then .data.resourcesMap.topBannerArea = [] else . end | if (.resource.topBannerArea | type) == "array" then .resource.topBannerArea = [] else . end | if (.resourcesMap.topBannerArea | type) == "array" then .resourcesMap.topBannerArea = [] else . end'
+
 [Script]
 美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com, img.meituan.net, p0.meituan.net, p1.meituan.net, www.dpfile.com, s3plus.meituan.net, awp-assets.meituan.net
+hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com, img.meituan.net, p0.meituan.net, p1.meituan.net, www.dpfile.com, s3plus.meituan.net, awp-assets.meituan.net, apimobile.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com
