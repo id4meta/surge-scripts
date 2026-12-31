@@ -93,6 +93,12 @@ DOMAIN,mlive.meituan.com,REJECT-NO-DROP
 ^https?:\/\/mapi\.dianping\.com\/adshopping - reject
 ^https?:\/\/mapi\.dianping\.com\/wdrpreload\/userprediction - reject
 ^https?:\/\/mapi\.dianping\.com\/mapi\/nibmp\/mcp\/gateway\/live\/getshoplivegoods\.mp - reject
+# 休闲玩乐频道：悬浮广告、营销弹窗、运营推广位与点评广告/行为埋点
+^https?:\/\/mapi\.dianping\.com\/dzchannel\/floatinglayer\/v1\/floatinglayer\.bin - reject
+^https?:\/\/mapi\.dianping\.com\/dzchannel\/popup\/v1\/popup\.bin - reject
+^https?:\/\/mapi\.dianping\.com\/dzchannel\/custom\/common\/operations\.bin - reject
+^https?:\/\/mapi\.dianping\.com\/mapi\/mlog\/mtzmidas\.bin - reject
+^https?:\/\/mapi\.dianping\.com\/mapi\/actionlog\/useraction\.bin - reject
 
 [Map Local]
 ^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/defaultword data-type=text data="{\"searchIntroduceResponse\":{\"defaultWordRes\":{\"defaultWordItems\":[],\"interval\":4000.0,\"firstInterval\":2000.0},\"HotWordInfos\":[],\"globalId\":\"\"}}" header="Content-Type: application/json" status-code=200
