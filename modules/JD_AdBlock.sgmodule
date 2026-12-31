@@ -33,6 +33,9 @@ DOMAIN,aiuems.jd.com,广告拦截,extended-matching
 DOMAIN,mllog.jd.com,广告拦截,extended-matching
 DOMAIN,knicks.jd.com,广告拦截,extended-matching
 DOMAIN,ccc-x.jd.com,广告拦截,extended-matching
+# 京东视频点播 CDN（彻底压制店铺首页/商详/冷启动视频预加载偷跑）
+DOMAIN,jvod.300hu.com,REJECT-NO-DROP
+DOMAIN,vod.300hu.com,REJECT-NO-DROP
 
 [URL Rewrite]
 ^https?:\/\/apk\.360buyimg\.com\/.*(?:XJI-Video-Pop|XJI-videoRedBag|XJI-live-room|customer_signin|faxian_author) - reject
@@ -140,7 +143,7 @@ http-response-jq ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.a
 http-response-jq ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=qryCompositeMaterials(&|$) 'if type == "object" and (.data | type) == "object" and (.data.advertGroupResult | type) == "object" and ((.data.advertGroupResult.groupName // "") | test("浮层|弹窗|挂件")) then .data.advertGroupResult.list = [] else . end'
 http-response-jq ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=wareDetailAsyncFloors(&|$) 'if type == "object" and (.floors | type) == "array" then .floors |= map(select(type != "object" or ((.businessCode // "") != "surveyLayer" and (.mId // "") != "surveyLayer"))) else . end'
 # 「我的」页清理底部推荐流 + 顶部「点评」胶囊 + 订单栏下方「去评价」横条 + 资产栏大促横幅与每日必领（完整保留优惠券/京豆/红包/E卡/秒送与订单栏）
-http-response-jq ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=personinfoBusiness(&|$) 'if type == "object" and (.floors | type) == "array" then .floors |= (map(select(type != "object" or (.mId != "recommendfloor" and .refId != "recommendfloor"))) | map(if type == "object" and (.data | type) == "object" and (.data.tnData | type) == "object" then (if .refId == "simpleAssetsFloorTN" then .data.tnData |= del(.bigSaleFloor, .cardListStatic, .cardList) elif .refId == "conciseUserInfoFloorTN" then .data.tnData |= del(.newsInfo) elif .refId == "orderFloor1326TN" then .data.tnData |= del(.commentRemindInfo) else . end) else . end)) else . end'
+http-response-jq ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=personinfoBusiness(&|$) 'if type == "object" and (.floors | type) == "array" then .floors |= (map(select(type != "object" or (.mId != "recommendfloor" and .refId != "recommendfloor"))) | map(if type == "object" and (.data | type) == "object" then .data |= del(.floatLayer) | (if (.data.tnData | type) == "object" then (if .refId == "simpleAssetsFloorTN" then .data.tnData |= del(.bigSaleFloor, .cardListStatic, .cardList) elif .refId == "conciseUserInfoFloorTN" then .data.tnData |= del(.newsInfo) elif .refId == "orderFloor1326TN" then .data.tnData |= del(.commentRemindInfo) else . end) else . end) else . end)) else . end'
 http-response-jq ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=newAppCenterChannel(&|$) 'if type == "object" and (.data | type) == "object" then .data.channelChosenList = [] | .data.channelFollowList = [] | (if (.data.tabChannelList | type) == "array" then .data.tabChannelList |= map(select(type != "object" or .mainTitle != "互动游戏")) else . end) else . end'
 http-response-jq ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=myOrderInfo(&|$) 'if type == "object" and (.data | type) == "object" then (if (.data.floors | type) == "array" then .data.floors |= map(select(type != "object" or .floor_code != "plusFloor")) else . end | if (.data.ctx | type) == "object" then del(.data.ctx.bottomGuide) else . end) else . end'
 # 首页瀑布流最小安全改写：保留 tsFlag/interactive/tnFloorIdB/miniCard/isOpenApp 确保商品与优惠券正常点击，仅剔除迷你商详劫持、直播插卡与满意度问卷
