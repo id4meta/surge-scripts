@@ -62,6 +62,7 @@ http-response-jq ^https?:\/\/api\.m\.jd\.com\/(client\.action)?\?.*functionId=(q
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) 'del(.promotionTabs) | if (.floorList | type) == "array" then .floorList |= map(select(.type != "ruleFloat")) else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/api\?.*functionId=getStaticResource(&|$) 'if .data.staticJson then .data.staticJson = "{}" else . end'
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/(client\.action)?\?.*functionId=qryCompositeMaterials(&|$) 'if (.data.advertGroupResult.groupName // "" | test("浮层|弹窗|挂件")) then .data.advertGroupResult.list = [] else . end'
+http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=wareDetailAsyncFloors(&|$) 'if (.floors | type) == "array" then .floors |= map(select(.businessCode != "surveyLayer")) else . end'
 
 [Script]
 京东_逛页精简 = type=http-response,pattern=^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=(jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|queryMessagesV1326|asyncWare)(&|$),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
