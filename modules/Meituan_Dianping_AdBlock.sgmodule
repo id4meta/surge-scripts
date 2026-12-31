@@ -3,6 +3,8 @@
 #!category=App 去广告
 
 [Rule]
+DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT-NO-DROP
+DOMAIN,metrics-picture.d.meituan.net,REJECT-NO-DROP
 DOMAIN-SUFFIX,d.meituan.net,DIRECT
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.dianping.com,extended-matching), (DOMAIN,feedguess.meituan.com,extended-matching), (DOMAIN,wmapi-mt.meituan.com,extended-matching), (DOMAIN,w-quic.meituan.net,extended-matching), (DOMAIN,ddplus.meituan.net,extended-matching), (DOMAIN,gaea.meituan.com,extended-matching)))),REJECT-NO-DROP
 DOMAIN,httpdns.meituan.com,REJECT-NO-DROP,extended-matching
@@ -10,18 +12,18 @@ DOMAIN,httpdnsmultiapi.meituan.com,REJECT-NO-DROP,extended-matching
 DOMAIN,httpdnsmultiapivip.meituan.com,REJECT-NO-DROP,extended-matching
 IP-CIDR,103.37.152.97/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.37.152.224/32,REJECT-NO-DROP,no-resolve
-DOMAIN,catdot.dianping.com,广告拦截,extended-matching
-DOMAIN,r.dianping.com,广告拦截,extended-matching
-DOMAIN,r1.dianping.com,广告拦截,extended-matching
-DOMAIN,lx0.meituan.com,广告拦截,extended-matching
-DOMAIN,hlx.meituan.com,广告拦截,extended-matching
-DOMAIN,logan.sankuai.com,广告拦截,extended-matching
-DOMAIN,wreport1.meituan.net,广告拦截,extended-matching
+DOMAIN,catdot.dianping.com,REJECT-NO-DROP,extended-matching
+DOMAIN,r.dianping.com,REJECT-NO-DROP,extended-matching
+DOMAIN,r1.dianping.com,REJECT-NO-DROP,extended-matching
+DOMAIN,lx0.meituan.com,REJECT-NO-DROP,extended-matching
+DOMAIN,hlx.meituan.com,REJECT-NO-DROP,extended-matching
+DOMAIN,logan.sankuai.com,REJECT-NO-DROP,extended-matching
+DOMAIN,wreport1.meituan.net,REJECT-NO-DROP,extended-matching
 IP-CIDR,103.37.155.60/32,REJECT-NO-DROP,no-resolve
-DOMAIN-SUFFIX,lx.meituan.net,广告拦截,extended-matching
-DOMAIN,tte.meituan.com,广告拦截,extended-matching
-DOMAIN,flowplus.meituan.net,广告拦截,extended-matching
-DOMAIN,game.meituan.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,lx.meituan.net,REJECT-NO-DROP,extended-matching
+DOMAIN,tte.meituan.com,REJECT-NO-DROP,extended-matching
+DOMAIN,flowplus.meituan.net,REJECT-NO-DROP,extended-matching
+DOMAIN,game.meituan.com,REJECT-NO-DROP,extended-matching
 DOMAIN,shark-mt.meituan.com,REJECT-NO-DROP
 DOMAIN,shark-default.meituan.com,REJECT-NO-DROP
 DOMAIN,shark-dp.meituan.com,REJECT-NO-DROP
@@ -70,10 +72,9 @@ IP-CIDR,101.50.8.60/32,REJECT-DROP,no-resolve
 IP-CIDR6,2405:1480:3000:400b::400b/128,REJECT-DROP,no-resolve
 IP-CIDR,43.135.65.253/32,REJECT-DROP,no-resolve
 DOMAIN,mads.meituan.com,REJECT-NO-DROP
-DOMAIN,dpmtpush.dianping.com,广告拦截,extended-matching
-DOMAIN,dxlvs.meituan.com,广告拦截,extended-matching
-DOMAIN,dynamicf.sankuai.com,广告拦截,extended-matching
-DOMAIN,hl.meituan.com,广告拦截,extended-matching
+DOMAIN,dxlvs.meituan.com,REJECT-NO-DROP,extended-matching
+DOMAIN,dynamicf.sankuai.com,REJECT-NO-DROP,extended-matching
+DOMAIN,hl.meituan.com,REJECT-NO-DROP,extended-matching
 DOMAIN,beauty-hw-flv-live.meituan.net,REJECT-NO-DROP
 DOMAIN,beauty-tx-flv-live.meituan.net,REJECT-NO-DROP
 DOMAIN,beauty-ali-flv-live.meituan.net,REJECT-NO-DROP
@@ -87,21 +88,10 @@ DOMAIN,mgm.meituan.com,REJECT-NO-DROP
 ^https?:\/\/www\.dpfile\.com\/app\/fecommonservice-lottie\/ugc-write-done\/media - reject
 ^https?:\/\/www\.dpfile\.com\/picasso\/picasso-qa\/src\/AnswerList\/AnswerList-bundle - reject
 ^https?:\/\/awp-assets\.meituan\.net\/hfe\/fep\/\w+\.json - reject
-^https?:\/\/s3plus\.meituan\.net\/(?!meituan-member\/).*goku[_\/]lucency\/ - reject
 ^https?:\/\/mapi\.dianping\.com\/adshopping - reject
 ^https?:\/\/mapi\.dianping\.com\/wdrpreload\/userprediction - reject
 
 [Map Local]
-^https?:\/\/img\.meituan\.net\/goodsawardpic\/\w+\.gif data-type=tiny-gif
-^https?:\/\/p\d\.meituan\.net\/nrpresourcevenus\/\w+\.gif data-type=tiny-gif
-^https?:\/\/p\d\.meituan\.net\/travelcube\/(?!c129a661)\w+\.gif data-type=tiny-gif
-^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf data-type=text data="{}" header="Content-Type: application/json" status-code=200
-^https?:\/\/img\.meituan\.net\/dpmobile\/[^?]*\.gif data-type=tiny-gif
-^https?:\/\/img\.meituan\.net\/(?:[\d.]+\/)?(?:wmbanner|makermeishi)\/[^?]*\.gif data-type=tiny-gif
-^https?:\/\/p\d\.meituan\.net\/linglong\/[^?]*\.gif data-type=tiny-gif
-^https?:\/\/p\d\.meituan\.net\/bizoperate\/[^?]*\.gif data-type=tiny-gif
-^https?:\/\/img\.meituan\.net\/superseckillmaker\/[^?]*\.gif data-type=tiny-gif
-^https?:\/\/p[01]\.meituan\.net\/adunion\/ data-type=tiny-gif
 ^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/defaultword data-type=text data="{\"searchIntroduceResponse\":{\"defaultWordRes\":{\"defaultWordItems\":[],\"interval\":4000.0,\"firstInterval\":2000.0},\"HotWordInfos\":[],\"globalId\":\"\"}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryWechatAdvertisement data-type=text data="{}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/bike\.meituan\.com\/api\/v3\/recommend\/home\/v3(?:\?|$) data-type=text data="{\"code\":0,\"message\":null,\"resultCode\":0,\"data\":{\"marketingSale\":null,\"adsHomeBannerS\":[],\"adsHomeBannerAd\":[],\"adsHomeBannerPremium\":[],\"adsHomeBannerDaily\":[]}}" header="Content-Type: application/json" status-code=200
@@ -131,4 +121,4 @@ http-response-jq ^https?:\/\/dd\.meituan\.com\/config\/msc\/checkList 'if (.mscA
 美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com, www.dpfile.com, s3plus.meituan.net, awp-assets.meituan.net, apimobile.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, portal-portm.meituan.com, dd.meituan.com, assistify.meituan.com, bike.meituan.com, rms.meituan.com
+hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com, www.dpfile.com, awp-assets.meituan.net, apimobile.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, portal-portm.meituan.com, dd.meituan.com, assistify.meituan.com, bike.meituan.com, rms.meituan.com
