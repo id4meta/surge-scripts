@@ -9,7 +9,6 @@ DOMAIN,httpdnsmultiapi.meituan.com,REJECT-NO-DROP,extended-matching
 DOMAIN,httpdnsmultiapivip.meituan.com,REJECT-NO-DROP,extended-matching
 IP-CIDR,103.37.152.97/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.37.152.224/32,REJECT-NO-DROP,no-resolve
-DOMAIN-SUFFIX,d.meituan.net,广告拦截,extended-matching
 DOMAIN,catdot.dianping.com,广告拦截,extended-matching
 DOMAIN,r.dianping.com,广告拦截,extended-matching
 DOMAIN,r1.dianping.com,广告拦截,extended-matching
@@ -63,6 +62,13 @@ IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:3::1e/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:4::15/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT-NO-DROP,no-resolve
+IP-CIDR,203.76.217.195/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.63.160.60/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.202.146.43/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,202.90.110.41/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,101.50.8.60/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.37.142.230/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2405:1480:3000:400b::400b/128,REJECT-NO-DROP,no-resolve
 DOMAIN,mads.meituan.com,REJECT-NO-DROP
 DOMAIN,dpmtpush.dianping.com,广告拦截,extended-matching
 DOMAIN,dxlvs.meituan.com,广告拦截,extended-matching
@@ -76,10 +82,9 @@ DOMAIN,hl.meituan.com,广告拦截,extended-matching
 ^https?:\/\/www\.dpfile\.com\/app\/fecommonservice-lottie\/ugc-write-done\/media - reject
 ^https?:\/\/www\.dpfile\.com\/picasso\/picasso-qa\/src\/AnswerList\/AnswerList-bundle - reject
 ^https?:\/\/awp-assets\.meituan\.net\/hfe\/fep\/\w+\.json - reject
-^https?:\/\/s3plus\.meituan\.net\/.*goku[_\/]lucency\/ - reject
+^https?:\/\/s3plus\.meituan\.net\/(?!meituan-member\/).*goku[_\/]lucency\/ - reject
 ^https?:\/\/mapi\.dianping\.com\/adshopping - reject
 ^https?:\/\/mapi\.dianping\.com\/wdrpreload\/userprediction - reject
-^https?:\/\/catfront\.dianping\.com\/api\/metric\?v=\d&p=rn_gcbu_mrn-joy-poidetail - reject
 
 [Map Local]
 ^https?:\/\/img\.meituan\.net\/goodsawardpic\/\w+\.gif data-type=tiny-gif
@@ -118,4 +123,4 @@ http-response-jq ^https?:\/\/dd\.meituan\.com\/config\/msc\/checkList 'if (.mscA
 美团_信息流去广告 = type=http-response,pattern=^https?:\/\/(feedguess\.meituan\.com\/group\/v2\/recommend\/homepage\/|wmapi-mt\.meituan\.com\/mtapi\/v6\/home\/feeds\/tabs),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com, img.meituan.net, p0.meituan.net, p1.meituan.net, www.dpfile.com, s3plus.meituan.net, awp-assets.meituan.net, apimobile.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, portal-portm.meituan.com, dd.meituan.com, assistify.meituan.com, bike.meituan.com, rms.meituan.com, catfront.dianping.com
+hostname = %APPEND% mapi.dianping.com, feedguess.meituan.com, wmapi-mt.meituan.com, gaea.meituan.com, img.meituan.net, p0.meituan.net, p1.meituan.net, www.dpfile.com, s3plus.meituan.net, awp-assets.meituan.net, apimobile.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, portal-portm.meituan.com, dd.meituan.com, assistify.meituan.com, bike.meituan.com, rms.meituan.com
