@@ -28,7 +28,7 @@ DOMAIN,sh.jd.com,广告拦截,extended-matching
 DOMAIN,live-retention-popup-pro.pf.jd.com,广告拦截,extended-matching
 
 [URL Rewrite]
-^https?:\/\/apk\.360buyimg\.com\/.*(?:XJI-Video-Pop|XJI-videoRedBag) - reject
+^https?:\/\/apk\.360buyimg\.com\/.*(?:XJI-Video-Pop|XJI-videoRedBag|customer_signin|faxian_author) - reject
 
 [Map Local]
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=start(&|$) data-type=text data="{\"code\":\"0\",\"images\":[],\"data\":[],\"countdown\":0,\"showTimes\":0}" header="Content-Type: application/json" status-code=200
