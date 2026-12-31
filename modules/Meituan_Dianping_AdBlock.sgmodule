@@ -22,6 +22,7 @@ DOMAIN,hlx.meituan.com,广告拦截,extended-matching
 DOMAIN,logan.sankuai.com,广告拦截,extended-matching
 DOMAIN,wreport1.meituan.net,广告拦截,extended-matching
 IP-CIDR,103.37.155.60/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,119.28.28.98/32,REJECT-NO-DROP,no-resolve
 DOMAIN-SUFFIX,lx.meituan.net,广告拦截,extended-matching
 DOMAIN,tte.meituan.com,广告拦截,extended-matching
 DOMAIN,flowplus.meituan.net,广告拦截,extended-matching
@@ -102,8 +103,8 @@ DOMAIN,1251413404.vod2.myqcloud.com,REJECT-NO-DROP
 ^https?:\/\/mapi\.dianping\.com\/dzchannel\/floatinglayer\/v1\/floatinglayer\.bin - reject
 ^https?:\/\/mapi\.dianping\.com\/dzchannel\/popup\/v1\/popup\.bin - reject
 ^https?:\/\/mapi\.dianping\.com\/dzchannel\/custom\/common\/operations\.bin - reject
-^https?:\/\/mapi\.dianping\.com\/mapi\/mlog\/mtzmidas\.bin - reject
-^https?:\/\/mapi\.dianping\.com\/mapi\/actionlog\/useraction\.bin - reject
+^http:\/\/s3plus\.meituan\.net\/v1\/[^\/]+\/decorationvideo\/ - reject
+^https?:\/\/www\.dpfile\.com\/picasso\/.*PreloadTask-bundle\.[0-9a-f]+\.js - reject
 
 [Map Local]
 ^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/defaultword data-type=text data="{\"searchIntroduceResponse\":{\"defaultWordRes\":{\"defaultWordItems\":[],\"interval\":4000.0,\"firstInterval\":2000.0},\"HotWordInfos\":[],\"globalId\":\"\"}}" header="Content-Type: application/json" status-code=200
@@ -111,6 +112,10 @@ DOMAIN,1251413404.vod2.myqcloud.com,REJECT-NO-DROP
 ^https?:\/\/bike\.meituan\.com\/api\/v3\/recommend\/home\/v3(?:\?|$) data-type=text data="{\"code\":0,\"message\":null,\"resultCode\":0,\"data\":{\"marketingSale\":null,\"adsHomeBannerS\":[],\"adsHomeBannerAd\":[],\"adsHomeBannerPremium\":[],\"adsHomeBannerDaily\":[]}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/bike\.meituan\.com\/api\/ads-hermes\/dataflow\/ack(?:\?|$) data-type=text data="{\"code\":0,\"message\":\"success\",\"data\":{}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/apimobile\.meituan\.com\/aggroup\/secondFloor\/ data-type=text data="{\"status\":0,\"msg\":\"成功\",\"data\":{}}" status-code=200 header="Content-Type: application/json; charset=utf-8"
+^https?:\/\/mapi\.dianping\.com\/mapi\/mlog\/mtzmidas\.bin data-type=text data="" status-code=200
+^https?:\/\/mapi\.dianping\.com\/mapi\/actionlog\/useraction\.bin data-type=text data="" status-code=200
+^https?:\/\/mop\.meituan\.com\/charging\/data\/(?:retry\/)?report data-type=text data="{\"status\":0,\"msg\":\"成功\",\"data\":{\"successDataIds\":[],\"failButCanRetryDataIds\":[],\"failButCannotRetryDataIds\":[]}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/gaea\.meituan\.com\/elves\/cep\/report data-type=text data="{\"code\":0,\"msg\":\"ok\"}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/apimobile\.meituan\.com\/aggroup\/indexTab 'if (.data.resource.tabArea | type) == "array" and (.data.resource.tabArea | map(.tabName) | (index("homepage") != null and index("mine") != null)) then .data.resource.tabArea |= map(select(.tabName != "video" and .tabName != "xiaotuan")) else . end'
