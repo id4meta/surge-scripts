@@ -46,6 +46,8 @@ DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(userResearchInfo|surveyWindow|universalResourceReportBatch)(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":{}}" header="Content-Type: application/json" status-code=200
 # 京东超市等频道全屏引导弹窗短路
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=atop_channel_popups(&|$) data-type=text data="{\"code\":\"0\",\"success\":true,\"data\":{\"floorData\":{\"name\":\"弹窗类楼层\",\"floorType\":\"POPUPS\",\"items\":[]}}}" header="Content-Type: application/json" status-code=200
+# 收银台返回时的白条/权益挽留弹窗短路
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=platRetentionInfo(&|$) data-type=text data="{\"code\":\"0\",\"popupType\":\"0\",\"payScene\":\"cashier\"}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^&]*&)*functionId=delivery_component(&|$) 'if type == "object" and (.data | type) == "object" and (.data.compInfoList | type) == "array" then .data.compInfoList |= map(select(type != "object" or .compCode != "jutou_ad_dialog")) else . end'
