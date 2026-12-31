@@ -63,6 +63,17 @@ DOMAIN,live-retention-popup-pro.pf.jd.com,广告拦截,extended-matching
 # 直播间与拍卖频道退出挽留弹窗短路
 ^https?:\/\/api\.m\.jd\.com\/(?:retainPopupToM(?:\?|$)|(?:\?|api\?|client\.action\?)(?:[^&]*&)*functionId=retainPopupToM(&|$)) data-type=text data="{\"code\":\"0\",\"data\":{\"retainLiveRoomInfoList\":[]}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=auction\.soa\.retention\.popup(&|$) data-type=text data="{\"code\":200,\"success\":true,\"data\":{\"shouldPopupShow\":false}}" header="Content-Type: application/json" status-code=200
+# 压制后台静默离线包/端侧AI模型/画像特征与首页二楼预加载
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(universalPreDownload|universalPreDownloadByPreScene)(&|$) data-type=text data="{\"code\":0,\"msg\":\"Ok\",\"data\":{\"preDownload\":{}}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=ai_models_distribute(&|$) data-type=text data="{\"code\":0,\"msg\":\"操作成功\",\"data\":[]}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=ti_feature_distribute(&|$) data-type=text data="{\"code\":0,\"msg\":\"操作成功\",\"data\":{\"updatePeriod\":86400000,\"featureList\":[]}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=secondFloor(&|$) data-type=text data="{\"code\":\"0\",\"data\":{}}" header="Content-Type: application/json" status-code=200
+# 清理消息页 AI 导购营销群、搜索点击插播推荐、直播小组件引导与频道激励气泡
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=ddMarketingColorApi(&|$) data-type=text data="{\"msg\":\"ok\",\"code\":\"0\",\"data\":{\"msg\":\"ok\",\"res\":\"[]\"}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=clickRecommend(&|$) data-type=text data="{\"recommSwitch\":0,\"code\":\"0\"}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=(polcenter_widget_support_install_api|widgetUpdateAppInfo)(&|$) data-type=text data="{\"code\":0,\"data\":[],\"message\":\"success\"}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=auction\.soa\.bail\.feeds\.bubble(&|$) data-type=text data="{\"code\":200,\"success\":true,\"data\":{\"bubbleStatus\":false}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=carPromotion_carChannelIncentiveConfig(&|$) data-type=text data="{\"errCode\":200,\"errMsg\":\"处理成功\",\"success\":true,\"data\":{\"enabled\":false,\"taskCompleted\":true}}" header="Content-Type: application/json" status-code=200
 
 [Header Rewrite]
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) header-del Available-Dictionary
