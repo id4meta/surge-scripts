@@ -17,14 +17,44 @@ DOMAIN,h-adashx.ut.fliggy.com,广告拦截,extended-matching
 DOMAIN,adashx.ut.fliggy.com,广告拦截,extended-matching
 DOMAIN,ad-track.fliggy.com,广告拦截,extended-matching
 DOMAIN,agoo-report.m.taobao.com,广告拦截,extended-matching
+DOMAIN,h-adashx.ut.taobao.com,广告拦截,extended-matching
+DOMAIN,adashbc.ut.taobao.com,广告拦截,extended-matching
+DOMAIN,adash-c.ut.taobao.com,广告拦截,extended-matching
+DOMAIN,adashx4yt.m.taobao.com,广告拦截,extended-matching
+DOMAIN,m-adash.m.taobao.com,广告拦截,extended-matching
+DOMAIN,adashbc.m.taobao.com,广告拦截,extended-matching
+DOMAIN,tunion-api.m.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,apoll.m.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,w.m.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,re.m.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,agoodm.m.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,unitacs.m.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,acs4baichuan.m.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,dsp.simba.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,m.simba.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,simba.m.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,click.simba.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,stat.simba.taobao.com,广告拦截,extended-matching
+DOMAIN,ai.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,temai.taobao.com,REJECT-NO-DROP,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/market\.m\.taobao\.com\/app\/trip\/h5-crm-poplayer\/ - reject
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(fliggy\.crm\.(screen\.(allresource|predict)|popresource)|trip\.activity\.querytmsresources|alimama\.splash|taobao\.splash|o2o\.ad\.gateway\.get)\/ - reject
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.(content\.(interaction\.gateway\.(wangzhuan|live)|log\.live\.heartbeat\.report)|tblive\.content\.activity\.queryactivities|iliad\.event\.report\.batch)|iliad\.(usertask\.tasks\.liveroom\.entry|interact\.reward\.(gift\.guide\.minicard|fansclub\.status)))\/ - reject
 
+[Map Local]
+^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alibaba\.advertisementservice\.getadv data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.volvo\.secondfloor\.getconfig data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimama\.etao\.config\.query\/.+?etao_advertise data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.etao\.noah\.query\/.+tao_splash data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+
+[Body Rewrite]
+http-response-jq ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.cloudvideo\.video\.query 'if type == "object" and (.data | type) == "object" then .data.duration = "0" | .data.resources = [] | .data.caches = [] | .data.respTimeInMs = "3818332800000" else . end'
+http-response-jq ^https?:\/\/poplayer\.template\.alibaba\.com\/\w+\.json 'if type == "object" then .enable = false | (if (.res | type) == "object" then .res.images = [] | .res.videos = [] else . end) | (if (.mainRes | type) == "object" then .mainRes.images = [] else . end) else . end'
+
 [Script]
 淘宝_视频页精简 = type=http-response,pattern=^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(cogman\.container\.(nologin|center\.login)|guge\.guangguang\.redpoint)\/,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% acs.m.taobao.com, guide-acs.m.taobao.com, market.m.taobao.com
+hostname = %APPEND% acs.m.taobao.com, guide-acs.m.taobao.com, market.m.taobao.com, poplayer.template.alibaba.com

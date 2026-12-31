@@ -6,17 +6,34 @@
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN-SUFFIX,xiaohongshu.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,gslb.xiaohongshu.com,REJECT-NO-DROP,extended-matching
 DOMAIN,crash.xiaohongshu.com,广告拦截,extended-matching
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN-SUFFIX,rnote.com,extended-matching)),REJECT-NO-DROP
+DOMAIN,ads-img-qc.xhscdn.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ads-img-al.xhscdn.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ads-video-al.xhscdn.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ads-video-qc.xhscdn.com,REJECT-NO-DROP,extended-matching
+DOMAIN,t-ads.xiaohongshu.com,REJECT-NO-DROP,extended-matching
+DOMAIN-SUFFIX,spider-tracker.xiaohongshu.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/(mediacloud\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/httpdns\/ - reject
 ^https?:\/\/edith\.xiaohongshu\.com\/api\/(sns\/(v2\/(system_service\/splash_async_optimization|guide\/user_banner)|v1\/(ads\/resource|note\/metrics_report|system_service\/signal_report|homefeed\/client_downgrade\/report|account\/phone-binding-dialog)|capa\/servicegw\/v1\/guide\/report_action)|usergrowth\/(savereport|behavior\/report|mallbanner)|growth\/beethoven\/sidebar_event_report) - reject
 ^https?:\/\/www\.xiaohongshu\.com\/api\/sns\/v1\/(ads\/apple\/record|tag\/ads_engage) - reject
 
+[Map Local]
+^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:surprisebox\/(?:get_style|open|submit_action)|note\/guide\?) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/(?:marketing\/box\/trigger\?|sns\/v\d+\/(?:ads\/resource|hey\/\w+\/hey_gallery)) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/ci\.(?:xiaohongshu|rnote)\.com\/system_config\/watermark data-type=tiny-gif status-code=200
+
 [Body Rewrite]
 http-response-jq ^https?:\/\/((rec|edith)\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/sns\/v\d+\/system_service\/splash_config 'if type == "object" and (.data | type) == "object" then ((if (.data.ads_groups | type) == "array" then .data.ads_groups = [] else . end) | (if (.data.bidding_ads | type) == "array" then .data.bidding_ads = [] else . end)) else . end'
+http-response-jq ^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/banner_list(?:\?|$) 'if type == "object" then .data = {} else . end'
+http-response-jq ^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/hot_list(?:\?|$) 'if type == "object" and (.data | type) == "object" then .data.items = [] else . end'
+http-response-jq ^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/hint(?:\?|$) 'if type == "object" and (.data | type) == "object" then .data.hint_words = [] else . end'
+http-response-jq ^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/trending\? 'if type == "object" and (.data | type) == "object" then .data.queries = [] | .data.hint_word = {} else . end'
+http-response-jq ^https?:\/\/(?:so|edith)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/notes\? 'if type == "object" and (.data | type) == "object" and (.data.items | type) == "array" then .data.items |= map(select(.model_type == "note")) else . end'
 
 [Script]
 小红书_去广告精简 = type=http-response,pattern=^https?:\/\/((rec|edith)\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/sns\/(v\d+\/homefeed(\/categories)?|v\d+\/localfeed),requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
-hostname = %APPEND% edith.xiaohongshu.com, rec.xiaohongshu.com, mediacloud.xiaohongshu.com, www.xiaohongshu.com
+hostname = %APPEND% edith.xiaohongshu.com, rec.xiaohongshu.com, mediacloud.xiaohongshu.com, www.xiaohongshu.com, so.xiaohongshu.com, ci.xiaohongshu.com

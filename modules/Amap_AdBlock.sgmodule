@@ -9,12 +9,32 @@ URL-REGEX,^https?:\/\/optimus-ads\.amap\.com\/uploadimg\/,DIRECT
 DOMAIN,lnds.ossproxy.alibaba-inc.com,REJECT-NO-DROP,extended-matching
 DOMAIN,fp.amap.com,广告拦截,extended-matching
 DOMAIN,m5-x.amap.com,广告拦截,extended-matching
+AND,((URL-REGEX,^http:\/\/(?:[\d\.]+|amdc\.m\.taobao\.com)\/amdc\/mobileDispatch),(USER-AGENT,AMapiPhone*)),REJECT-NO-DROP
+DOMAIN-SUFFIX,adiu.amap.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,logs.amap.com,广告拦截,extended-matching
+DOMAIN-SUFFIX,dualstack-logs.amap.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^http:\/\/store\.is\.autonavi\.com\/showpic\/(.*) https://store.is.autonavi.com/showpic/$1 302
 ^https?:\/\/awaken\.amap\.com\/ws\/h5_log - reject
 ^https?:\/\/m5\.amap\.com\/ws\/(shield\/(nest\/updatable\/v1\/log|highway\/collect)|promote\/main-page\/assets|faas\/amap-navigation\/task-platform\/get-tasks|info_bff\/contentFeed) - reject
 ^https?:\/\/m5-zb\.amap\.com\/ws\/(promotion-web\/resource(\/home)?|galaxy\/(show|resource)|yuece\/act\/query|security\/account\/device_reporting|vip\/jointly-channel|boss\/(transportation\/diversion\/amap_c_card|car\/order\/lottie_info)) - reject
+^https?:\/\/amap-aos-info-nogw\.amap\.com\/ws\/aos\/alimama\/splash_screen - reject
+^https?:\/\/m5\.amap\.com\/ws\/asa\/ads_attribution - reject
+
+[Map Local]
+^https?:\/\/m5\.amap\.com\/ws\/shield\/dsp\/app\/startup\/init\? data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/optimus-ads\.amap\.com\/uploadimg\/[a-zA-Z0-9]+\.gif$ data-type=tiny-gif status-code=200
+^https?:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(?:card-service-(?:car-end|route-plan)\?|main-page-assets|main-page-location|ridewalk-end-fc) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/m5\.amap\.com\/ws\/(?:shield\/search_poi\/tips_adv\?|boss\/order_web\/\w{8}_information|aos\/main\/page\/product\/list\?|mapapi\/hint_text\/offline_data\?|message\/notice\/list\?) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:order\/car\/king_toolbox_car_bubble|tips\/onscene_visual_optimization) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/sns\.amap\.com\/ws\/msgbox\/pull_mp\? data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+
+[Body Rewrite]
+http-response-jq ^https?:\/\/m5-zb\.amap\.com\/ws\/sharedtrip\/taxi\/order_detail_car_tips\? 'if type == "object" and (.data | type) == "object" and (.data.carTips | type) == "object" and (.data.carTips.data | type) == "object" then del(.data.carTips.data.popupInfo) else . end'
+http-response-jq ^https?:\/\/m5\.amap\.com\/ws\/shield\/search_business\/process\/marketingOperationStructured\? 'if type == "object" and (.data | type) == "object" then del(.data.tipsOperationLocation, .data.resourcePlacement) else . end'
+http-response-jq ^https?:\/\/m5\.amap\.com\/ws\/shield\/search_poi\/homepage\? 'if type == "object" then del(.history_tags) else . end'
+http-response-jq ^https?:\/\/m5\.amap\.com\/ws\/shield\/search_bff\/hotword\? 'if type == "object" and (.data | type) == "object" then .data.headerHotWord = [] else . end'
 
 [Script]
 高德_主页去广告 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/faas\/amap-navigation\/main-page,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/87737f3860fb0dd140175acf83f4532d4c4f1856/amap.js
@@ -28,4 +48,4 @@ DOMAIN,m5-x.amap.com,广告拦截,extended-matching
 高德_搜索热词 = type=http-response,pattern=^https?:\/\/.*\.amap\.com\/ws\/shield\/search\/new_hotword,requires-body=true,max-size=1048576,script-path=https://raw.githubusercontent.com/ddgksf2013/Scripts/87737f3860fb0dd140175acf83f4532d4c4f1856/amap.js
 
 [MITM]
-hostname = %APPEND% m5.amap.com, m5-*.amap.com, amap-aos-info-nogw.amap.com, awaken.amap.com, sns.amap.com, ai.amap.com, optimus-ads.amap.com
+hostname = %APPEND% -passport.amap.com, -pay.amap.com, m5.amap.com, m5-*.amap.com, amap-aos-info-nogw.amap.com, awaken.amap.com, sns.amap.com, ai.amap.com, optimus-ads.amap.com

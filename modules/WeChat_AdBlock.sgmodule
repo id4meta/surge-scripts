@@ -8,6 +8,14 @@ DOMAIN,apd-pcdnwxlogin.teg.tencent-cloud.net,REJECT-NO-DROP,extended-matching
 DOMAIN,log.wechatpay.cn,广告拦截,extended-matching
 DOMAIN,wetelemetry.weixin.qq.com,广告拦截,extended-matching
 DOMAIN,log.weixin.qq.com,广告拦截,extended-matching
+DOMAIN,wxsnsdythumb.wxs.qq.com,REJECT-NO-DROP,extended-matching
+DOMAIN,adsmind.gdtimg.com,REJECT-NO-DROP,extended-matching
+DOMAIN,wxsmw.wxs.qq.com,REJECT-NO-DROP,extended-matching
+DOMAIN,wximg.wxs.qq.com,REJECT-NO-DROP,extended-matching
+
+[Map Local]
+^https?:\/\/mp\.weixin\.qq\.com\/mp\/cps_product_info(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/mp\.weixin\.qq\.com\/mp\/jsmonitor(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad 'if type == "object" then ((if (.advertisement_info | type) == "array" then .advertisement_info = [] else . end) | (if has("advertisement_num") then .advertisement_num = 0 else . end) | (if (.cpc_ad_info | type) == "array" then .cpc_ad_info = [] else . end) | (if (.insert_ad_info | type) == "array" then .insert_ad_info = [] else . end)) else . end'
