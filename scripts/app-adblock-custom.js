@@ -515,7 +515,8 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         || ((url.includes('/v6/main/indexV8') || url.includes('/v6/page/dataList'))
             && !rawBody.includes('sponsorCard'))
         || (url.includes('/group/v2/recommend/homepage/')
-            && !rawBody.includes('adDoubleFeedStyle') && !rawBody.includes('CPM_AD') && !rawBody.includes('"cpm"') && !rawBody.includes('adCard'))
+            && !rawBody.includes('adDoubleFeedStyle') && !rawBody.includes('CPM_AD') && !rawBody.includes('"cpm"') && !rawBody.includes('adCard')
+            && !rawBody.includes('LIVE_FEED') && !rawBody.includes('VIDEO_FEED') && !rawBody.includes('HomepageMaterialViewModel') && !rawBody.includes('"liveData"'))
         || (url.includes('/mtapi/v6/home/feeds/tabs')
             && !rawBody.includes('creative_ad_card_') && !rawBody.includes('waimai-ad-') && !rawBody.includes('platinum_rocks'))
         || ((url.includes('gql-fed.reddit.com/') || reqHost.includes('gql-fed.reddit.com'))
@@ -726,9 +727,14 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
         else if (url.includes('/group/v2/recommend/homepage/')) {
             if (Array.isArray(body.data)) {
                 const before = body.data.length;
-                body.data = body.data.filter(
-                    item => item && item.apiStyleMappingId !== 'adDoubleFeedStyle' && item._from !== 'CPM_AD' && item._type !== 'cpm' && !item.adCard
-                );
+                body.data = body.data.filter(item => {
+                    if (!item) return false;
+                    const style = String(item.apiStyleMappingId || '');
+                    if (style === 'adDoubleFeedStyle' || item._from === 'CPM_AD' || item._type === 'cpm' || item.adCard) return false;
+                    if (item.liveData || /^(HomepageLiveViewModel|HomepageVideoViewModel|HomepageMaterialViewModel)#/.test(style) || /#(?:LIVE_FEED|VIDEO_FEED)#/.test(style)) return false;
+                    if (item.mediaType === 'singleLive' || item.mediaType === 'singleVideo') return false;
+                    return true;
+                });
                 if (body.data.length !== before) {
                     modified = true;
                     console.log(`[美团] 已过滤首页猜你喜欢广告:${before - body.data.length}`);
