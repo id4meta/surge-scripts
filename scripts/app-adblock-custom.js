@@ -1168,7 +1168,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 }
                 if (Array.isArray(body.data.cardList)) {
                     const blockedCardRe = /loan|flower|creditcard|insure|market_banner|finance/i;
-                    const blockedIconRe = /借钱|借款|贷款|车抵贷|滴水贷|滴水花|信用购|信用卡|保险|车险|月结|新司机|分期|金融|理财/;
+                    const blockedIconRe = /借钱|借款|贷款|车抵贷|滴水贷|滴水花|信用购|信用卡|保险|车险|月结|新司机|分期|金融|理财|滴滴支付|天天领券|^全部$/;
                     const blockedLimitRe = /信贷|月付|借钱|贷款|额度/;
                     const blockedDiscountRe = /福利金|单单返/;
                     const beforeCards = body.data.cardList.length;
@@ -1444,6 +1444,145 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     if (changed) {
                         modified = true;
                         console.log('[淘宝] 已清理视频页攒红包挂件');
+                    }
+                }
+            } else if (url.includes('mtop.taobao.wireless.home.newface.awesome.')) {
+                const containers = body?.data?.containers;
+                if (containers && typeof containers === 'object') {
+                    const keepIconTitles = new Set([
+                        '天猫超市', '88VIP', '盒马', '淘票票',
+                        '闲鱼', '天猫国际', '淘宝闪购', '飞猪旅行', '分类', '充值中心', '全部频道'
+                    ]);
+                    let prunedIcons = 0, removedAds = 0, rewrittenUrls = 0;
+                    for (const ck of Object.keys(containers)) {
+                        const cv = containers[ck];
+                        if (!cv || typeof cv !== 'object') continue;
+                        for (const part of ['base', 'delta']) {
+                            const secs = cv[part]?.sections;
+                            if (!Array.isArray(secs)) continue;
+                            const nextSecs = [];
+                            for (const sec of secs) {
+                                if (!sec || typeof sec !== 'object') { nextSecs.push(sec); continue; }
+                                if (/tx_feed_ad/i.test(String(sec.template?.name || ''))) {
+                                    removedAds++;
+                                    modified = true;
+                                    continue;
+                                }
+                                const item0Url = String(sec.item?.['0']?.targetUrl || '');
+                                if (item0Url.includes('newdetail.taobao.com') && /[?&]newType=ad(&|$)/.test(item0Url)) {
+                                    removedAds++;
+                                    modified = true;
+                                    continue;
+                                }
+                                if (sec.sectionBizCode === 'icon_and_miniapp_nomore_2019_v1' && sec.subSection && typeof sec.subSection === 'object') {
+                                    for (const pk of Object.keys(sec.subSection)) {
+                                        const pageObj = sec.subSection[pk];
+                                        if (!pageObj?.subSection || typeof pageObj.subSection !== 'object') continue;
+                                        const entries = Object.keys(pageObj.subSection)
+                                            .sort((a, b) => Number(a) - Number(b))
+                                            .map(k => pageObj.subSection[k]);
+                                        const kept = [];
+                                        for (const entry of entries) {
+                                            const title = String(entry?.item?.['0']?.content?.title || '').trim();
+                                            if (!title || keepIconTitles.has(title)) {
+                                                kept.push(entry);
+                                            } else {
+                                                prunedIcons++;
+                                                modified = true;
+                                            }
+                                        }
+                                        const rebuilt = {};
+                                        kept.forEach((e, idx) => { rebuilt[String(idx)] = e; });
+                                        pageObj.subSection = rebuilt;
+                                    }
+                                }
+                                if (sec.item && typeof sec.item === 'object') {
+                                    for (const ik of Object.keys(sec.item)) {
+                                        const iv = sec.item[ik];
+                                        if (!iv || typeof iv !== 'object' || typeof iv.targetUrl !== 'string') continue;
+                                        if (iv.targetUrl.includes('newdetail.taobao.com')) {
+                                            const idMatch = iv.targetUrl.match(/[?&](?:id|itemid|item_id)=(\d+)/);
+                                            if (idMatch) {
+                                                const skuMatch = iv.targetUrl.match(/[?&]skuId=(\d+)/);
+                                                iv.targetUrl = `https://item.taobao.com/item.htm?id=${idMatch[1]}${skuMatch ? '&skuId=' + skuMatch[1] : ''}`;
+                                                rewrittenUrls++;
+                                                modified = true;
+                                            }
+                                        }
+                                    }
+                                }
+                                nextSecs.push(sec);
+                            }
+                            cv[part].sections = nextSecs;
+                        }
+                    }
+                    if (prunedIcons || removedAds || rewrittenUrls) {
+                        console.log(`[淘宝] 首页精简 金刚区:-${prunedIcons} 广告卡:-${removedAds} 防劫持:${rewrittenUrls}`);
+                    }
+                }
+            } else if (url.includes('mtop.taobao.homepage.miniapp.getnewsubchannels')) {
+                const res = body?.data?.result;
+                if (res && typeof res === 'object') {
+                    let changed = false;
+                    if (Array.isArray(res.orderModuleList)) {
+                        const before = res.orderModuleList.length;
+                        res.orderModuleList = res.orderModuleList.filter(x => x !== 'todayRecommend');
+                        if (res.orderModuleList.length !== before) changed = true;
+                    }
+                    const rdata = res.data;
+                    if (rdata && typeof rdata === 'object') {
+                        if (rdata.todayRecommend) { delete rdata.todayRecommend; changed = true; }
+                        const classify = rdata.classifyPages;
+                        if (classify && Array.isArray(classify.subModules)) {
+                            const dropFirst = new Set(['xiuxianyule']);
+                            const dropSecond = new Set(['xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin']);
+                            const keepBySecond = {
+                                fulizhongxin: new Set(['会员中心', '领券中心']),
+                                dijiazhekou: new Set(['百亿补贴', '国家补贴', '聚划算', '淘工厂']),
+                                ershouxianzhi: new Set(['闲鱼'])
+                            };
+                            const dropBySecond = {
+                                kuaidishangchao: new Set(['淘宝农场']),
+                                chuxingwanle: new Set(['借钱'])
+                            };
+                            const nextFirst = [];
+                            for (const sm of classify.subModules) {
+                                if (!sm || typeof sm !== 'object') { nextFirst.push(sm); continue; }
+                                if (dropFirst.has(sm.moduleCode)) { changed = true; continue; }
+                                const sgs = sm.data?.secondGroup;
+                                if (Array.isArray(sgs)) {
+                                    const nextSg = [];
+                                    for (const sg of sgs) {
+                                        if (!sg || typeof sg !== 'object') { nextSg.push(sg); continue; }
+                                        const scode = sg.secondGroupName;
+                                        if (dropSecond.has(scode)) { changed = true; continue; }
+                                        if (Array.isArray(sg.groupData)) {
+                                            const keepSet = keepBySecond[scode];
+                                            const dropSet = dropBySecond[scode];
+                                            if (keepSet || dropSet) {
+                                                const before = sg.groupData.length;
+                                                sg.groupData = sg.groupData.filter(item => {
+                                                    const name = String(item?.data?.appName || item?.data?.title || '').trim();
+                                                    if (!name) return true;
+                                                    if (keepSet) return keepSet.has(name);
+                                                    if (dropSet) return !dropSet.has(name);
+                                                    return true;
+                                                });
+                                                if (sg.groupData.length !== before) changed = true;
+                                            }
+                                        }
+                                        if (!Array.isArray(sg.groupData) || sg.groupData.length > 0) nextSg.push(sg);
+                                    }
+                                    sm.data.secondGroup = nextSg;
+                                }
+                                nextFirst.push(sm);
+                            }
+                            classify.subModules = nextFirst;
+                        }
+                    }
+                    if (changed) {
+                        modified = true;
+                        console.log('[淘宝] 已精简全部频道列表');
                     }
                 }
             }
