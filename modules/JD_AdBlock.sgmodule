@@ -50,6 +50,7 @@ DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=platRetentionInfo(&|$) data-type=text data="{\"code\":\"0\",\"popupType\":\"0\",\"payScene\":\"cashier\"}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(?:cartRecommender|uniformRecommend6|uniformRecommend|uniformRecommend14)(&|$) data-type=text data="{\"code\":\"0\",\"wareInfoList\":[],\"recommendList\":[]}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=obtainGrowingInfo(&|$) data-type=text data="{\"code\":0,\"data\":{}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=aigc_guide(&|$) data-type=text data="{\"code\":0,\"resultCode\":200,\"data\":{}}" header="Content-Type: application/json" status-code=200
 
 [Header Rewrite]
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) header-del Available-Dictionary
