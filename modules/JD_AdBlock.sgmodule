@@ -48,8 +48,8 @@ DOMAIN,blackhole.m.jd.com,广告拦截,extended-matching
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=atop_channel_popups(&|$) data-type=text data="{\"code\":\"0\",\"success\":true,\"data\":{\"floorData\":{\"name\":\"弹窗类楼层\",\"floorType\":\"POPUPS\",\"items\":[]}}}" header="Content-Type: application/json" status-code=200
 # 收银台返回时的白条/权益挽留弹窗短路
 ^https?:\/\/api\.m\.jd\.com\/(\?|api\?|client\.action\?)(?:[^&]*&)*functionId=platRetentionInfo(&|$) data-type=text data="{\"code\":\"0\",\"popupType\":\"0\",\"payScene\":\"cashier\"}" header="Content-Type: application/json" status-code=200
-^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(?:cartRecommender|uniformRecommend6|uniformRecommend|uniformRecommend14)(&|$) data="{\"code\":\"0\",\"wareInfoList\":[],\"recommendList\":[]}" status-code=200 header="Content-Type: application/json"
-^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=obtainGrowingInfo(&|$) data="{\"code\":0,\"data\":{}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(?:cartRecommender|uniformRecommend6|uniformRecommend|uniformRecommend14)(&|$) data-type=text data="{\"code\":\"0\",\"wareInfoList\":[],\"recommendList\":[]}" header="Content-Type: application/json" status-code=200
+^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=obtainGrowingInfo(&|$) data-type=text data="{\"code\":0,\"data\":{}}" header="Content-Type: application/json" status-code=200
 
 [Header Rewrite]
 http-request ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome(&|$) header-del Available-Dictionary
