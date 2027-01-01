@@ -16,9 +16,10 @@ DOMAIN-SUFFIX,dualstack-logs.amap.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^http:\/\/store\.is\.autonavi\.com\/showpic\/(.*) https://store.is.autonavi.com/showpic/$1 302
-^https?:\/\/awaken\.amap\.com\/ws\/h5_log - reject
-^https?:\/\/m5\.amap\.com\/ws\/(shield\/(nest\/updatable\/v1\/log|highway\/collect)|promote\/main-page\/assets|faas\/amap-navigation\/task-platform\/get-tasks|info_bff\/contentFeed) - reject
-^https?:\/\/m5-zb\.amap\.com\/ws\/(promotion-web\/resource(\/home)?|galaxy\/(show|resource)|yuece\/act\/query|security\/account\/device_reporting|vip\/jointly-channel|boss\/(transportation\/diversion\/amap_c_card|car\/order\/lottie_info)) - reject
+^https?:\/\/m5\.amap\.com\/ws\/shield\/highway\/collect - reject
+^https?:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/task-platform\/get-tasks - reject
+^https?:\/\/m5\.amap\.com\/ws\/info_bff\/contentFeed - reject
+^https?:\/\/m5-zb\.amap\.com\/ws\/(promotion-web\/resource(\/home)?|galaxy\/show|yuece\/act\/query|vip\/jointly-channel|boss\/transportation\/diversion\/amap_c_card) - reject
 ^https?:\/\/amap-aos-info-nogw\.amap\.com\/ws\/aos\/alimama\/splash_screen - reject
 ^https?:\/\/m5\.amap\.com\/ws\/asa\/ads_attribution - reject
 
@@ -29,6 +30,10 @@ DOMAIN-SUFFIX,dualstack-logs.amap.com,广告拦截,extended-matching
 ^https?:\/\/m5\.amap\.com\/ws\/(?:shield\/search_poi\/tips_adv\?|boss\/order_web\/\w{8}_information|aos\/main\/page\/product\/list\?|mapapi\/hint_text\/offline_data\?|message\/notice\/list\?) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:order\/car\/king_toolbox_car_bubble|tips\/onscene_visual_optimization) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/sns\.amap\.com\/ws\/msgbox\/pull_mp\? data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+# 止血 h5_log(30x) 与 updatable/v1/log(12x) 等 - reject 重试，并压制实测纯疲劳上报/空预热
+^https?:\/\/awaken\.amap\.com\/ws\/h5_log(?:\?|$) data-type=text data="{\"code\":\"1\",\"message\":\"Successful.\",\"result\":true}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/m5\.amap\.com\/ws\/(?:shield\/nest\/updatable\/v1\/log|promote\/main-page\/assets|user\/fatigue\/report|feature\/preheat\/bootevent)(?:\?|$) data-type=text data="{\"code\":\"1\",\"message\":\"Successful.\",\"result\":true}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/m5-zb\.amap\.com\/ws\/(?:galaxy\/resource|security\/account\/device_reporting|boss\/car\/order\/lottie_info)(?:\?|$) data-type=text data="{\"code\":\"1\",\"message\":\"Successful.\",\"result\":true}" status-code=200 header="Content-Type: application/json"
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/m5-zb\.amap\.com\/ws\/sharedtrip\/taxi\/order_detail_car_tips\? 'if type == "object" and (.data | type) == "object" and (.data.carTips | type) == "object" and (.data.carTips.data | type) == "object" then del(.data.carTips.data.popupInfo) else . end'

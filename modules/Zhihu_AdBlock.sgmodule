@@ -18,8 +18,7 @@ DOMAIN,mqtt.zhihu.com,广告拦截,extended-matching
 DOMAIN,lens.zhihu.com,广告拦截,extended-matching
 
 [URL Rewrite]
-^https?:\/\/api\.zhihu\.com\/(commercial_api\/(?!(?:real_time_)?launch_v2\/?(?:\?|$))|ad-style-service\/request|event-center\/recommend\/window|slytherin\/(scene\/coupon_countdown|scenes\/material|cmcc\/activities)|topseller\/shop\/|log_collect\/analysis|fringe\/ad|market\/popover) - reject
-^https?:\/\/m-cloud\.zhihu\.com\/api\/(personal\/log\/hit\/target|app\/monitor\/sampling\/sync|apm\/sampling\/get) - reject
+^https?:\/\/api\.zhihu\.com\/(commercial_api\/(?!(?:real_time_)?launch_v2\/?(?:\?|$))|ad-style-service\/request|event-center\/recommend\/window|slytherin\/(scene\/coupon_countdown|scenes\/material|cmcc\/activities)|topseller\/shop\/|fringe\/ad|market\/popover) - reject
 
 [Map Local]
 ^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:real_time_)?launch_v2\/?(?:\?|$) data-type=base64 data="eyJsYXVuY2giOiJ7XCJhZHNcIjpbXSxcImxhdW5jaF90aW1lb3V0XCI6MCxcInNob3dfdGltZVwiOjB9In0=" header="Content-Type: application/json" status-code=200
@@ -29,6 +28,12 @@ DOMAIN,lens.zhihu.com,广告拦截,extended-matching
 ^https?:\/\/api\.zhihu\.com\/(?:root\/window|content-distribution-core\/bubble\/common\/(?:settings|show)|bazaar\/float_window|market\/popovers_v2|moments\/lastread|drama\/hot-drama-list|search\/hot_search|search\/related_queries\/question\/\d+|guide_center\/strategy|people\/homepage_entry_v\d)(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/api\.zhihu\.com\/(?:comment_v5\/(?:articles|answers)\/\d+\/list-headers|prague\/related_suggestion_native\/feed\?|v5\.1\/topics\/answer\/\d+\/relation|kvip\/right\/my_card\?) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/www\.zhihu\.com\/(?:api\/v4\/(?:search\/related_queries\/(?:article|answer)\/\d+|hot_recommendation|mcn\/v2\/linkcards\?|(?:answers|questions)\/\d+\/related-readings)|api\/v\d+\/members\/homepage_card(?:\?|$)|commercial_api\/banners_v3\/mobile_banner) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+# 将易重试的日志/采样 - reject 改为 200 空回执，并压制抓包实测无风险营销/装饰查询
+^https?:\/\/api\.zhihu\.com\/log_collect\/analysis(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/m-cloud\.zhihu\.com\/api\/(?:personal\/log\/hit\/target|app\/monitor\/sampling\/sync|apm\/sampling\/get)(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/api\.zhihu\.com\/ai_kanshan\/buddy\/cron\/deliveries\/notification(?:\?|$) data-type=text data="{\"show_point\":false}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/api\.zhihu\.com\/km-live-room\/dressed\/decoration\/list(?:\?|$) data-type=text data="{\"data\":{}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/api\.zhihu\.com\/growth_signal\/guide\/reading(?:\?|$) data-type=text data="{\"code\":200,\"data\":{},\"msg\":\"Success\"}" status-code=200 header="Content-Type: application/json"
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.zhihu\.com\/root\/tab\/v2 'if type == "object" and (.tab_list | type) == "array" then .tab_list |= map(select(type == "object" and (.tab_type != "activity") and (.tab_type != "vip") and (.tab_type != "live") and (((.tab_type | type) != "string") or (.tab_type | startswith("section_local_") | not)))) else . end'

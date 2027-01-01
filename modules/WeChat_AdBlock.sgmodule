@@ -16,6 +16,7 @@ DOMAIN,wximg.wxs.qq.com,REJECT-NO-DROP,extended-matching
 [Map Local]
 ^https?:\/\/mp\.weixin\.qq\.com\/mp\/cps_product_info(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/mp\.weixin\.qq\.com\/mp\/jsmonitor(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/mp\.weixin\.qq\.com\/mp\/searchkeywordreport(?:\?|$) data-type=text data="{\"base_resp\":{\"exportkey_token\":\"\",\"ret\":0}}" status-code=200 header="Content-Type: application/json"
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad 'if type == "object" then ((if (.advertisement_info | type) == "array" then .advertisement_info = [] else . end) | (if has("advertisement_num") then .advertisement_num = 0 else . end) | (if (.cpc_ad_info | type) == "array" then .cpc_ad_info = [] else . end) | (if (.insert_ad_info | type) == "array" then .insert_ad_info = [] else . end)) else . end'

@@ -3,22 +3,17 @@
 #!category=App 去广告
 
 [Rule]
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,api.douban.com,extended-matching), (DOMAIN,frodo.douban.com,extended-matching)))),REJECT-NO-DROP
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,api.douban.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,amonsul.douban.com,广告拦截,extended-matching
-DOMAIN-SUFFIX,erebor.douban.com,REJECT-NO-DROP,extended-matching
+DOMAIN-SUFFIX,erebor.douban.com,广告拦截,extended-matching
 DOMAIN-SUFFIX,ad.doubanio.com,REJECT-NO-DROP,extended-matching
 
 [URL Rewrite]
-^https?:\/\/frodo\.douban\.com\/api\/v2\/(erebor\/(feed_ad|free_ad)|movie\/ad|(movie|book|music|tv|game)\/\d+\/ad) - reject
+# 注：frodo.douban.com 已启用证书固定(Certificate Pinning)，严禁加入 [MITM]，相关规则仅作备档已停用
 ^https?:\/\/api\.douban\.com\/.*\/common_ads(?:\?|$) - reject
 
 [Map Local]
-^https?:\/\/frodo\.douban\.com\/api\/v2\/(home_ads|home_banner|movie\/banner) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/api\.douban\.com\/v\d+\/app_ads(?:\/|\?|$) data-type=text data="{}" header="Content-Type: application/json" status-code=200
 
-[Body Rewrite]
-http-response-jq ^https?:\/\/frodo\.douban\.com\/api\/v2\/users\/grid 'if type == "object" and (.items | type) == "array" then .items |= map(select(type == "object" and .id != "cps_page" and .title != "每日福利")) else . end'
-http-response-jq ^https?:\/\/frodo\.douban\.com\/api\/v2\/movie\/recommend 'if type == "object" and (.items | type) == "array" then .items |= map(select(type == "object" and .type != "ad")) else . end'
-
 [MITM]
-hostname = %APPEND% api.douban.com, frodo.douban.com
+hostname = %APPEND% api.douban.com

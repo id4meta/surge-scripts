@@ -16,13 +16,19 @@ DOMAIN-SUFFIX,spider-tracker.xiaohongshu.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/(mediacloud\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/httpdns\/ - reject
-^https?:\/\/edith\.xiaohongshu\.com\/api\/(sns\/(v2\/(system_service\/splash_async_optimization|guide\/user_banner)|v1\/(ads\/resource|note\/metrics_report|system_service\/signal_report|homefeed\/client_downgrade\/report|account\/phone-binding-dialog)|capa\/servicegw\/v1\/guide\/report_action)|usergrowth\/(savereport|behavior\/report|mallbanner)|growth\/beethoven\/sidebar_event_report) - reject
-^https?:\/\/www\.xiaohongshu\.com\/api\/sns\/v1\/(ads\/apple\/record|tag\/ads_engage) - reject
+^https?:\/\/edith\.xiaohongshu\.com\/api\/(sns\/(v2\/system_service\/splash_async_optimization|capa\/servicegw\/v1\/guide\/report_action)|usergrowth\/savereport|growth\/beethoven\/sidebar_event_report) - reject
 
 [Map Local]
 ^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:surprisebox\/(?:get_style|open|submit_action)|note\/guide\?) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/(?:marketing\/box\/trigger\?|sns\/v\d+\/(?:ads\/resource|hey\/\w+\/hey_gallery)) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/ci\.(?:xiaohongshu|rnote)\.com\/system_config\/watermark data-type=tiny-gif status-code=200
+# 将易重试的 - reject 上报/横幅改为 200 成功回执，并压制抓包实测无风险预加载/测速
+^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/(?:sns\/(?:v2\/guide\/user_banner|v1\/(?:ads\/resource|note\/metrics_report|system_service\/signal_report|homefeed\/client_downgrade\/report|account\/phone-binding-dialog))|usergrowth\/(?:behavior\/report|mallbanner))(?:\?|$) data-type=text data="{\"code\":0,\"success\":true,\"msg\":\"成功\",\"data\":{}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/(?:ads\/apple\/record|tag\/ads_engage)(?:\?|$) data-type=text data="{\"code\":0,\"success\":true,\"msg\":\"成功\",\"data\":{}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(?:edith|www)\.(?:xiaohongshu|rnote)\.com\/speedtest(?:\?|$) data-type=text data="{\"result\":\"ok\"}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/creator\/red_app\/package\/preload_list(?:\?|$) data-type=text data="{\"code\":0,\"success\":true,\"data\":{\"cold_start_preload\":[],\"first_fresh_preload\":[]}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/user\/verify\/resources\/pag(?:\?|$) data-type=text data="{\"msg\":\"成功\",\"data\":{\"pag\":[]},\"code\":0,\"success\":true}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/growth\/beethoven\/nuc_reach_decide(?:\?|$) data-type=text data="{\"success\":true,\"msg\":\"成功\",\"data\":{\"result\":{\"success\":true,\"message\":\"成功\"},\"results\":[{\"queryCode\":\"NUC_REACH_DECIDE\",\"data\":\"{\\\"roundNo\\\":1,\\\"show\\\":false}\",\"result\":{\"success\":true,\"message\":\"成功\"}}]},\"code\":0}" status-code=200 header="Content-Type: application/json"
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/((rec|edith)\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/sns\/v\d+\/system_service\/splash_config 'if type == "object" and (.data | type) == "object" then ((if (.data.ads_groups | type) == "array" then .data.ads_groups = [] else . end) | (if (.data.bidding_ads | type) == "array" then .data.bidding_ads = [] else . end)) else . end'

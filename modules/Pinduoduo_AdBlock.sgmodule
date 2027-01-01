@@ -41,15 +41,20 @@ IP-CIDR,101.35.212.35/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,81.69.130.131/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,81.69.130.121/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,121.5.84.85/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2402:4e00:1411:201:0:9964:ba21:5a41/128,REJECT-NO-DROP,no-resolve
 
 [URL Rewrite]
-^https?:\/\/api\.pinduoduo\.com\/api\/(aristotle\/(unrated_order_for_unreceived_tab|query_order_list_tabs_element)|caterham\/v3\/query\/(new_chat_group|personal|my_order_group|likes)|caterham\/v2\/query\/goods_detail_with_tags) - reject
-^https?:\/\/api\.pinduoduo\.com\/api\/(zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|brand-olay\/goods_detail\/bybt_guide|engels\/(reviews\/require\/append|wait\/receive\/review)|phantom\/gbdbpdv\/extra|manufacturer\/cross\/shortcut\/list|dunkirk\/liveactivity\/push\/create\/url\/report|buffon\/nasus\/recommend) - reject
+^https?:\/\/api\.pinduoduo\.com\/api\/(aristotle\/unrated_order_for_unreceived_tab|caterham\/v3\/query\/(new_chat_group|personal|my_order_group|likes)|caterham\/v2\/query\/goods_detail_with_tags) - reject
+^https?:\/\/api\.pinduoduo\.com\/api\/(alexa\/goods\/back_up|brand-olay\/goods_detail\/bybt_guide|engels\/(reviews\/require\/append|wait\/receive\/review)|buffon\/nasus\/recommend) - reject
 ^http:\/\/(?:[0-9]+\.){3}[0-9]+(?::[0-9]+)?\/ngrtt\/ - reject
 
 [Map Local]
 ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/(?:api\/)?(?:cappuccino\/splash|growth\/nagato\/app\/index\/gather|light\/live_tab\/query\/live_red_dot|(?:aquarius|flow)\/hungary\/(?:window\/)?global\/|oak\/integration\/render\/banner_popup|goods_detail_lego_pages\/get_config\/banner_popup|tyrion\/arec_list) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/search_hotquery data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+# 将易重试的 - reject 接口改为 200 成功回执，并压制抓包实测纯埋点/状态上报/无风险查询
+^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/(?:phantom\/gbdbpdv\/extra|aristotle\/query_order_list_tabs_element|dunkirk\/liveactivity\/push\/create\/url\/report|manufacturer\/cross\/shortcut\/list|zaire_biz\/chat\/resource\/get_list_data|luther\/user\/status\/update|hermes\/index\/report|brand-oppo\/report\/event|brand-hermes-special-api\/widget\/getall|social\/device\/info\/report|dunkirk\/la\/report\/privilege)(?:\?|$) data-type=text data="{\"success\":true,\"result\":{\"success\":true}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/nuclear\/report\/intelligent(?:\?|$) data-type=text data="{\"result\":true,\"success\":true,\"error_code\":1000000}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/dunkirk\/in\/app\/notification\/window\/query(?:\?|$) data-type=text data="{\"result\":{\"has_qualification\":false},\"success\":true,\"error_code\":1000000}" status-code=200 header="Content-Type: application/json"
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/caterham\/v3\/query\/order_express_group 'if type == "object" then ((if (.goods_list | type) == "array" then .goods_list = [] else . end) | .success = true | .has_more = false) else . end'

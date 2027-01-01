@@ -17,10 +17,12 @@ DOMAIN,als.baidu.com,广告拦截,extended-matching
 DOMAIN,nsclick.baidu.com,广告拦截,extended-matching
 DOMAIN,hm.baidu.com,广告拦截,extended-matching
 
-[URL Rewrite]
-^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/(nps\/global|loop)(\?|$) - reject
-
 [Map Local]
+# 止血 nps/global(33x) 与 loop(28x) 的 - reject 毫秒级重试风暴，并压制激励广告任务与埋点开关
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/nps\/global(\?|$) data-type=text data="{\"error_code\":\"0\",\"data\":{}}" header="Content-Type: application/json" status-code=200
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/loop(\?|$) data-type=text data="" header="Content-Type: application/x-protobuf" status-code=200
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/trackConfig(\?|$) data-type=text data="{\"is_open_track\":\"0\",\"error_code\":\"0\"}" header="Content-Type: application/json" status-code=200
+^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/s\/activateTask(\?|$) data-type=text data="{\"errno\":\"0\",\"errmsg\":\"success\",\"data\":{}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/(s\/(newlog|upClientErrLog|upClientMonitorLog|inpv|pv)|c\/forum\/statClientStartTimes)(\?|$) data-type=text data="{\"error_code\":\"0\"}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/(tiebac|c\.tieba)\.baidu\.com\/c\/(s\/splashSchedule|f\/forum\/getAdInfo)(\?|$) data-type=text data="{\"error_code\":\"0\"}" header="Content-Type: application/json" status-code=200
 

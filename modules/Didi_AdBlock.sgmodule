@@ -19,6 +19,7 @@ DOMAIN,omgup1.xiaojukeji.com,REJECT-DROP,extended-matching
 ^https?:\/\/res\.xiaojukeji\.com\/resapi\/activity\/xpget data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/res\.xiaojukeji\.com\/resapi\/activity\/getInsActivityV2 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/ct\.xiaojukeji\.com\/agent\/v3\/feeds data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/ct\.xiaojukeji\.com\/agent\/v3\/preview(?:\?|$) data-type=text data="{\"errno\":0,\"errmsg\":\"\",\"data\":{\"cards\":[]}}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/conf\.diditaxi\.com\.cn\/ota\/na\/yuantu\/infoList data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/api\.udache\.com\/gulfstream\/watson\/v1\/bubble\/getBubble data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/lion\.didialift\.com\/broker\/\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
