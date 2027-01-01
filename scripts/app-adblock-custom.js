@@ -70,8 +70,36 @@ const rebuildSse = (chunks, renumberCardPos) => {
     }).join('\n\n');
 };
 
-// 请求阶段处理：12306 去广告（内化免外部单点依赖）+ QQ 外链安全解码 302 直跳
-if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
+// 请求阶段处理：淘宝 NewDetail 预加载短路 + 12306 去广告 + QQ 外链安全解码 302 直跳
+if (typeof $response === 'undefined' && url.includes('mtop.relationrecommend.wirelessrecommend.recommend/2.0/')) {
+    try {
+        const rawBody = typeof $request?.body === 'string' ? $request.body : '';
+        if (rawBody) {
+            let decBody = rawBody;
+            try { decBody = decodeURIComponent(rawBody); } catch (_) {}
+            if (/"appId"\s*:\s*"?3175"?/.test(decBody) && /ndPreLoad/i.test(decBody)) {
+                $done({
+                    response: {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                        body: JSON.stringify({
+                            api: 'mtop.relationrecommend.wirelessrecommend.recommend',
+                            v: '2.0',
+                            ret: ['SUCCESS::调用成功'],
+                            data: { preloadSectionList: {}, result: [] }
+                        })
+                    }
+                });
+            } else {
+                $done({});
+            }
+        } else {
+            $done({});
+        }
+    } catch (_) {
+        $done({});
+    }
+} else if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
     try {
         const parsed = typeof $request?.body === 'string' && $request.body ? JSON.parse($request.body) : {};
         const reqObj = parsed && typeof parsed === 'object' ? parsed : {};
