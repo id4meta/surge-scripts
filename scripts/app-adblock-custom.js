@@ -1535,7 +1535,40 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             }
                                         }
                                         const page0Count = Object.keys(sec.subSection[pageKeys[0]].subSection).length;
-                                        if (localPruned > 0 || (pageKeys.length > 1 && page0Count < 5 && allKept.length >= 5)) {
+                                        // 注入「各种充值」至「充值中心」后，使第 2 页同步满排 5 槽（替换原全部频道中的线上充值分类）
+                                        if (!allKept.some(e => String(e?.item?.['0']?.content?.title || '').trim() === '各种充值')) {
+                                            const czIdx = allKept.findIndex(e => String(e?.item?.['0']?.content?.title || '').trim() === '充值中心');
+                                            if (czIdx !== -1) {
+                                                try {
+                                                    const gz = JSON.parse(JSON.stringify(allKept[czIdx]));
+                                                    const gzIcon = 'https://img.alicdn.com/imgextra/i3/O1CN01v9AbGA1rSanH0JcDe_!!6000000005630-2-tps-120-120.png';
+                                                    const gzUrl = 'https://pages-fast.m.taobao.com/wow/tessera/s/pages/virtual-charge-ssr/home?x-ssr=true&disableNav=YES&status_bar_transparent=true&x-preload=true&skeleton=true&uniapp_id=1013010&uniapp_page=hp&subSource=st_erlou';
+                                                    gz.sectionBizCode = 'icon_and_miniapp_nomore_2019_v1_gezhongcz';
+                                                    const it0 = gz.item && gz.item['0'];
+                                                    if (it0) {
+                                                        it0.itemBizCode = 'gezhongcz';
+                                                        it0.voiceText = '各种充值';
+                                                        it0.targetUrl = gzUrl;
+                                                        delete it0.smartContent;
+                                                        if (it0.content && typeof it0.content === 'object') {
+                                                            it0.content.title = '各种充值';
+                                                            it0.content.voiceText = '各种充值';
+                                                            it0.content.itemBizCode = 'gezhongcz';
+                                                            it0.content.miniAppId = '3000000028555582';
+                                                            it0.content.img = gzIcon;
+                                                            it0.content.imgForBubble = gzIcon;
+                                                            it0.content.popDialogImg = gzIcon;
+                                                            it0.content.ucpStaticImg = gzIcon;
+                                                            it0.content.ucpGifImg = gzIcon;
+                                                            it0.content.iconBannerImg = gzIcon;
+                                                        }
+                                                    }
+                                                    allKept.splice(czIdx + 1, 0, gz);
+                                                    modified = true;
+                                                } catch (_) {}
+                                            }
+                                        }
+                                        if (localPruned > 0 || modified || (pageKeys.length > 1 && page0Count < 5 && allKept.length >= 5)) {
                                             const PAGE0_SIZE = 5;
                                             const pages = allKept.length > PAGE0_SIZE
                                                 ? [allKept.slice(0, PAGE0_SIZE), allKept.slice(PAGE0_SIZE)]
@@ -1637,15 +1670,16 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         const classify = rdata.classifyPages;
                         if (classify && Array.isArray(classify.subModules)) {
                             const dropFirst = new Set(['xiuxianyule']);
-                            const dropSecond = new Set(['xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin', 'ershouxianzhi']);
-                            // 全部频道全局去掉与首页金刚区重复的入口（会员中心即 blackvip/88VIP）
-                            const dropDupWithIcons = new Set([
+                            const dropSecond = new Set(['xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin', 'ershouxianzhi', 'xianshangchongzhi']);
+                            // 全部频道全局去掉与首页金刚区/顶栏重复的入口（会员中心即 blackvip/88VIP）
+                            const dropDupWithHome = new Set([
                                 '天猫超市', '88VIP', '会员中心', '盒马', '淘票票',
-                                '闲鱼', '天猫国际', '分类', '充值中心', '全部频道'
+                                '闲鱼', '天猫国际', '分类', '充值中心', '各种充值', '全部频道',
+                                '国家补贴', '淘宝闪购', '飞猪旅行'
                             ]);
                             const keepBySecond = {
                                 fulizhongxin: new Set(['领券中心']),
-                                dijiazhekou: new Set(['百亿补贴', '国家补贴', '聚划算', '淘工厂'])
+                                dijiazhekou: new Set(['百亿补贴', '聚划算', '淘工厂'])
                             };
                             const dropBySecond = {
                                 chefangjiaju: new Set(['我的萌宠']),
@@ -1670,7 +1704,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             sg.groupData = sg.groupData.filter(item => {
                                                 const name = String(item?.data?.appName || item?.data?.title || '').trim();
                                                 if (!name) return true;
-                                                if (dropDupWithIcons.has(name)) return false;
+                                                if (dropDupWithHome.has(name)) return false;
                                                 if (keepSet) return keepSet.has(name);
                                                 if (dropSet) return !dropSet.has(name);
                                                 return true;
@@ -1678,6 +1712,25 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             if (sg.groupData.length !== before) changed = true;
                                         }
                                         if (!Array.isArray(sg.groupData) || sg.groupData.length > 0) nextSg.push(sg);
+                                    }
+                                    // 合并单卡子分类（避免某分类只剩 1 个功能，如 福利中心[领券中心] → 并入 低价折扣 成 4 项满排）
+                                    for (let i = nextSg.length - 1; i >= 0; i--) {
+                                        if (nextSg.length <= 1) break;
+                                        const cur = nextSg[i];
+                                        if (Array.isArray(cur?.groupData) && cur.groupData.length === 1) {
+                                            const targetIdx = nextSg.findIndex((g, idx) => idx !== i && Array.isArray(g?.groupData) && g.groupData.length > 0);
+                                            if (targetIdx !== -1) {
+                                                const target = nextSg[targetIdx];
+                                                const item = cur.groupData[0];
+                                                if (item?.data && typeof item.data === 'object') {
+                                                    item.data.secondGroupName = target.secondGroupName;
+                                                    item.data.secondGroupCode = target.secondGroupName;
+                                                }
+                                                target.groupData.unshift(item);
+                                                nextSg.splice(i, 1);
+                                                changed = true;
+                                            }
+                                        }
                                     }
                                     sm.data.secondGroup = nextSg;
                                 }
