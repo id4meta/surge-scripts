@@ -71,6 +71,49 @@ const rebuildSse = (chunks, renumberCardPos) => {
 };
 
 // 请求阶段处理：淘宝 NewDetail 预加载短路 + 12306 去广告 + QQ 外链安全解码 302 直跳
+if (typeof $response === 'undefined' && url.includes('mtop.relationrecommend.newfacerecommend.recommend/')) {
+    try {
+        let reqBody = (typeof $request !== 'undefined' && typeof $request.body === 'string') ? $request.body : '';
+        try { if (reqBody.includes('%')) reqBody = decodeURIComponent(reqBody); } catch (_) {}
+        const matches = reqBody.match(/recommend_(?:orderlist|orderdetail|pay_success|collection|cart|my_taobao|waitpay)[a-z0-9_]*/gi);
+        if (matches && matches.length > 0) {
+            const containers = {};
+            const seen = new Set();
+            for (const cid of matches) {
+                if (seen.has(cid)) continue;
+                seen.add(cid);
+                containers[cid] = {
+                    base: {
+                        containerId: cid,
+                        containerDataType: cid + '_base',
+                        dataType: 'base',
+                        dataChange: 'true',
+                        success: 'true',
+                        expTimeInterval: '86400000',
+                        sections: [],
+                        ext: {},
+                        pageParams: { pageNum: '0', pageTotal: '0', itemLastCount: '0', isLastPage: 'y' }
+                    }
+                };
+            }
+            $done({
+                response: {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        "api": 'mtop.relationrecommend.newfacerecommend.recommend',
+                        "v": '1.0',
+                        "ret": ['SUCCESS::调用成功'],
+                        "data": { containers }
+                    })
+                }
+            });
+            return;
+        }
+    } catch (_) {}
+    $done({});
+    return;
+}
 if (typeof $response === 'undefined' && url.includes('mtop.relationrecommend.wirelessrecommend.recommend/2.0/')) {
     try {
         const rawBody = typeof $request?.body === 'string' ? $request.body : '';
