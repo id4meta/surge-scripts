@@ -1,5 +1,5 @@
 #!name=淘宝与飞猪去广告
-#!desc=淘宝视频页/开屏与飞猪 CRM 弹窗去广告、私有二进制 TCP 隧道阻断与专属遥测拦截
+#!desc=淘宝首页防劫持/开屏/视频页/我的淘宝猜你喜欢与社区广场精简、飞猪 CRM 弹窗去广告、私有二进制 TCP 隧道阻断与专属遥测拦截
 #!category=App 去广告
 
 [Rule]
@@ -34,6 +34,8 @@ DOMAIN,dsp.simba.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,m.simba.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,simba.m.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,click.simba.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,click.mz.simba.taobao.com,REJECT-NO-DROP,extended-matching
+DOMAIN,ifs.tanx.com,广告拦截,extended-matching
 DOMAIN,stat.simba.taobao.com,广告拦截,extended-matching
 DOMAIN,ai.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,temai.taobao.com,REJECT-NO-DROP,extended-matching
@@ -49,7 +51,15 @@ DOMAIN,temai.taobao.com,REJECT-NO-DROP,extended-matching
 ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.volvo\.secondfloor\.getconfig data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimama\.etao\.config\.query\/.+?etao_advertise data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.etao\.noah\.query\/.+tao_splash data-type=text data="{}" status-code=200 header="Content-Type: application/json"
-^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.relationrecommend\.newfacerecommend\.recommend\/ data-type=text data="{\"api\":\"mtop.relationrecommend.newfacerecommend.recommend\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"containers\":{}}}" status-code=200 header="Content-Type: application/json"
+# 我的淘宝「猜你喜欢」标准 InfoFlow 空容器骨架（带 dataChange:"true" 与 isLastPage:"y"，刷空本地缓存且止住重试）
+^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.relationrecommend\.newfacerecommend\.recommend\/ data-type=text data="{\"api\":\"mtop.relationrecommend.newfacerecommend.recommend\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"containers\":{\"recommend_my_taobao\":{\"base\":{\"containerId\":\"recommend_my_taobao\",\"containerDataType\":\"recommend_my_taobao_base\",\"dataType\":\"base\",\"dataChange\":\"true\",\"success\":\"true\",\"expTimeInterval\":\"86400000\",\"sections\":[],\"ext\":{},\"pageParams\":{\"pageNum\":\"0\",\"pageTotal\":\"0\",\"itemLastCount\":\"0\",\"isLastPage\":\"y\"}}}}}}" status-code=200 header="Content-Type: application/json"
+# 我的淘宝「社区广场」全套接口清空（主广场/个人动态/子流/顶栏配置/通知/曝光埋点）
+^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.xlab\.square\/ data-type=text data="{\"api\":\"mtop.taobao.xlab.square\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"containers\":{\"xlab_square\":{\"base\":{\"empty\":true,\"queryPage\":1,\"sections\":[],\"ext\":{\"enableWeexTransition\":false,\"xPageParams\":{\"expIds\":\"\",\"firstPage\":true,\"pageNo\":1,\"pageSize\":0}}}}}}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.xlab\.(mine\.)?feeds\.query\/ data-type=text data="{\"api\":\"mtop.taobao.xlab.feeds.query\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"hasMore\":false,\"nextPage\":false,\"sections\":[],\"list\":[],\"items\":[]}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.xlab\.top\.tab\/ data-type=text data="{\"api\":\"mtop.taobao.xlab.top.tab\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"communityNotifyData\":{},\"defaultTab\":\"\",\"noticeGuideAnimationEnabled\":false,\"publisherData\":{\"enablePublisher\":false},\"tabs\":[],\"list\":[]}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.xlab\.(expose\.report|notice\.|interact\.statistics\.query|search\.suggestion|content\.publish\.panel) data-type=text data="{\"api\":\"mtop.taobao.xlab\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
+# 意图路由实时推荐流触发器与后台预加载/端侧计算压制
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.recommend\.intent\.route\.trigger\.stream\/ data-type=text data="{\"api\":\"mtop.taobao.recommend.intent.route.trigger.stream\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.miniapp\.fusion\.appinfo\.preload\.get\/ data-type=text data="{\"api\":\"mtop.taobao.miniapp.fusion.appinfo.preload.get\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"result\":[]}}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.edgecomputer\.query\/ data-type=text data="{\"api\":\"mtop.taobao.edgecomputer.query\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
 
@@ -62,7 +72,7 @@ http-response-jq ^https?:\/\/poplayer\.template\.alibaba\.com\/\w+\.json 'if typ
 
 [Script]
 淘宝_视频页精简 = type=http-response,pattern=^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(cogman\.container\.(nologin|center\.login)|guge\.guangguang\.redpoint)\/,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
-淘宝_首页精简与防劫持 = type=http-response,pattern=^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.newface\.awesome\.(get|newget)|taobao\.homepage\.miniapp\.getnewsubchannels)\/,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+淘宝_首页精简与防劫持 = type=http-response,pattern=^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.newface\.awesome\.(get|newget)|taobao\.homepage\.miniapp\.getnewsubchannels)\/,requires-body=true,max-size=4194304,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% acs.m.taobao.com, guide-acs.m.taobao.com, market.m.taobao.com, poplayer.template.alibaba.com
