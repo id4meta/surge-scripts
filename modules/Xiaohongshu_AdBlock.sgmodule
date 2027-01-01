@@ -13,6 +13,7 @@ DOMAIN,ads-video-al.xhscdn.com,REJECT-NO-DROP,extended-matching
 DOMAIN,ads-video-qc.xhscdn.com,REJECT-NO-DROP,extended-matching
 DOMAIN,t-ads.xiaohongshu.com,REJECT-NO-DROP,extended-matching
 DOMAIN-SUFFIX,spider-tracker.xiaohongshu.com,广告拦截,extended-matching
+DOMAIN,t3.xiaohongshu.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/(mediacloud\.xiaohongshu\.com|\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:]+\])\/api\/httpdns\/ - reject
