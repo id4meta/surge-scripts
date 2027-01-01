@@ -1451,7 +1451,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (containers && typeof containers === 'object') {
                     const keepIconTitles = new Set([
                         '天猫超市', '88VIP', '盒马', '淘票票',
-                        '闲鱼', '天猫国际', '分类', '充值中心', '全部频道'
+                        '闲鱼', '聚划算', '天猫国际', '分类', '充值中心', '全部频道'
                     ]);
                     const keepTopTabIds = new Set(['subscribe', 'recommend', 'eleme', 'zhengfubutie', 'fliggy']);
                     const keepTopTabTexts = new Set(['关注', '推荐', '闪购', '国补', '飞猪']);
@@ -1535,8 +1535,29 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             }
                                         }
                                         const page0Count = Object.keys(sec.subSection[pageKeys[0]].subSection).length;
-                                        // 注入「各种充值 / 领券中心 / 电影票务 / 火车机票」至「全部频道」之前（替换原全部频道中的线上充值/福利中心/出行玩乐）
+                                        // 注入「百亿补贴 / 淘工厂 / 聚划算(兜底) / 各种充值 / 领券中心 / 电影票务 / 火车机票」至「全部频道」之前
                                         const extraIcons = [
+                                            {
+                                                title: '百亿补贴',
+                                                bizCode: 'baiyibt',
+                                                miniAppId: '3000000083994175',
+                                                icon: 'https://gw.alicdn.com/imgextra/i2/O1CN01NF51IW1nRtrsXxgtj_!!6000000005087-2-tps-120-120.png',
+                                                url: 'https://m.duanqu.com?_ariver_appid=3000000083994175&red_packet_channel=homeIcon&drawRedPacket=true&spmb=28198241&largescreenstyle=fullscreen'
+                                            },
+                                            {
+                                                title: '淘工厂',
+                                                bizCode: 'taogongchang',
+                                                miniAppId: '20133772',
+                                                icon: 'https://img.alicdn.com/imgextra/i1/O1CN01ZkOYlI1qlzvSiZmqE_!!6000000005537-2-tps-120-120.png',
+                                                url: 'https://pages-fast.m.taobao.com/wow/tgc/tgc-default/shop/tttm-shop-ssr.html?disableNav=YES&isTBMixMini=true&x-ssr=true&wh_ttid=phone&skeleton=true&uniapp_id=1100630&uniapp_page=HOME&turkeySpm=a219kx.28280197&turkeyDataId=tttm-shop_index_taobao&flowId=10007'
+                                            },
+                                            {
+                                                title: '聚划算',
+                                                bizCode: 'juhuasuan',
+                                                miniAppId: '1000476',
+                                                icon: 'https://img.alicdn.com/imgextra/i2/O1CN01sgjI9c1qV38Ua1Mkp_!!6000000005500-2-tps-120-120.png',
+                                                url: 'https://m.duanqu.com?_ariver_appid=1000476&_mp_code=tb&largescreenstyle=fullscreen'
+                                            },
                                             {
                                                 title: '各种充值',
                                                 bizCode: 'gezhongcz',
@@ -1708,21 +1729,20 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         if (rdata.todayRecommend) { delete rdata.todayRecommend; changed = true; }
                         const classify = rdata.classifyPages;
                         if (classify && Array.isArray(classify.subModules)) {
-                            const dropFirst = new Set(['xiuxianyule']);
+                            const dropFirst = new Set(['xiuxianyule', 'chaozhiyouhui']);
                             const dropSecond = new Set([
                                 'xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin',
-                                'ershouxianzhi', 'xianshangchongzhi', 'fulizhongxin', 'chuxingwanle'
+                                'ershouxianzhi', 'xianshangchongzhi', 'fulizhongxin', 'chuxingwanle', 'dijiazhekou'
                             ]);
                             // 全部频道全局去掉与首页金刚区/顶栏重复的入口（会员中心即 blackvip/88VIP）
                             const dropDupWithHome = new Set([
                                 '天猫超市', '88VIP', '会员中心', '盒马', '淘票票',
-                                '闲鱼', '天猫国际', '分类', '充值中心', '各种充值', '全部频道',
+                                '闲鱼', '聚划算', '百亿补贴', '淘工厂',
+                                '天猫国际', '分类', '充值中心', '各种充值', '全部频道',
                                 '领券中心', '电影票务', '火车机票',
                                 '国家补贴', '淘宝闪购', '飞猪旅行'
                             ]);
-                            const keepBySecond = {
-                                dijiazhekou: new Set(['百亿补贴', '聚划算', '淘工厂'])
-                            };
+                            const keepBySecond = {};
                             const dropBySecond = {
                                 chefangjiaju: new Set(['我的萌宠']),
                                 kuaidishangchao: new Set(['淘宝农场'])
@@ -1774,6 +1794,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                         }
                                     }
                                     sm.data.secondGroup = nextSg;
+                                    if (nextSg.length === 0) { changed = true; continue; }
                                 }
                                 nextFirst.push(sm);
                             }
