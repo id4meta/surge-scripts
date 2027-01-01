@@ -1653,6 +1653,11 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                             const dropSecond = new Set([
                                 'xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin', 'ershouxianzhi'
                             ]);
+                            // 严格白名单保留福利中心与低价折扣的有效项（防止原分组内签到/金币/秒杀等营销入口回流）
+                            const keepBySecond = {
+                                fulizhongxin: new Set(['领券中心']),
+                                dijiazhekou: new Set(['百亿补贴', '淘工厂'])
+                            };
                             // 全部频道全局去掉与首页 10 个原生金刚区 + 5 个顶栏重复的入口，以及不需要的入口
                             const dropItems = new Set([
                                 '天猫超市', '88VIP', '会员中心', '盒马', '淘票票',
@@ -1681,10 +1686,14 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                         const scode = sg.secondGroupName;
                                         if (dropSecond.has(scode)) { changed = true; continue; }
                                         if (Array.isArray(sg.groupData)) {
+                                            const keepSet = keepBySecond[scode];
                                             const before = sg.groupData.length;
                                             sg.groupData = sg.groupData.filter(item => {
                                                 const name = String(item?.data?.appName || item?.data?.title || '').trim();
-                                                return !name || !dropItems.has(name);
+                                                if (!name) return true;
+                                                if (dropItems.has(name)) return false;
+                                                if (keepSet) return keepSet.has(name);
+                                                return true;
                                             });
                                             if (sg.groupData.length !== before) changed = true;
                                         }
