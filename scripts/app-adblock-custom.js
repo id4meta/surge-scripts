@@ -1296,21 +1296,41 @@ if (typeof $response === 'undefined' && url.includes('mtop.relationrecommend.wir
         }
 
         // 拼多多_去广告精简
-        else if (url.includes('api.pinduoduo.com') || reqHost.includes('api.pinduoduo.com')) {
+        else if (/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)/.test(url) || /(?:api\.(?:pinduoduo|yangkeduo)\.com|mobile\.yangkeduo\.com|m\.pinduoduo\.net)/.test(reqHost)) {
             const del = (obj, key) => {
                 if (obj && typeof obj === 'object' && key in obj) { delete obj[key]; modified = true; }
             };
             if (url.includes('/api/alexa/homepage/hub')) {
-                const result = body?.result;
+                const result = body?.result || body;
                 if (result && typeof result === 'object') {
                     del(result.dy_module, 'irregular_banner_dy');
-                    del(result.selected_bottom_skin, '14');
+                    const allowedPages = new Set(['index.html', 'chat_list.html', 'personal.html']);
+                    const cleanPage = (link) => String(link || '').split('?')[0].split('#')[0].replace(/^\/+/, '');
                     for (const key of ['bottom_tabs', 'buffer_bottom_tabs']) {
                         if (Array.isArray(result[key])) {
-                            const before = result[key].length;
-                            result[key] = result[key].filter((item) => !(String(item?.link || '').includes('pdd_live_tab_list') || item?.group === 14 || item?.title === '多多视频'));
-                            if (result[key].length !== before) modified = true;
+                            const nextTabs = result[key]
+                                .filter((item) => item && allowedPages.has(cleanPage(item.link)))
+                                .map((item) => {
+                                    const copy = Object.assign({}, item);
+                                    copy.gif_image = '';
+                                    copy.gif_image_selected = '';
+                                    delete copy.badge;
+                                    delete copy.red_spot;
+                                    delete copy.corner_flag;
+                                    return copy;
+                                });
+                            if (nextTabs.length >= 2) {
+                                result[key] = nextTabs;
+                                modified = true;
+                            }
                         }
+                    }
+                    for (const skinKey of ['bottom_skin', 'selected_bottom_skin', 'top_skin', 'icon_set_skin', 'home_screen_skin']) {
+                        del(result, skinKey);
+                    }
+                    if (result.is_default_skin !== true) {
+                        result.is_default_skin = true;
+                        modified = true;
                     }
                 }
             } else if (url.includes('/search?')) {
