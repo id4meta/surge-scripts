@@ -1619,15 +1619,24 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                                 } catch (_) {}
                                             }
                                             if (toInsert.length > 0) {
-                                                const allChIdx = allKept.findIndex(e => String(e?.item?.['0']?.content?.title || '').trim() === '全部频道');
-                                                if (allChIdx !== -1) {
-                                                    allKept.splice(allChIdx, 0, ...toInsert);
-                                                } else {
-                                                    allKept.push(...toInsert);
-                                                }
+                                                allKept.push(...toInsert);
                                                 modified = true;
                                             }
                                         }
+                                        // 显式排序：将「百亿补贴 / 领券中心」提前至首屏 5 格，「全部频道」固定最末
+                                        const iconOrder = [
+                                            '天猫超市', '88VIP', '百亿补贴', '领券中心', '盒马',
+                                            '淘票票', '闲鱼', '聚划算', '天猫国际', '分类',
+                                            '充值中心', '淘工厂', '各种充值', '电影票务', '火车机票', '全部频道'
+                                        ];
+                                        const orderMap = new Map(iconOrder.map((t, i) => [t, i]));
+                                        allKept.sort((a, b) => {
+                                            const ta = String(a?.item?.['0']?.content?.title || '').trim();
+                                            const tb = String(b?.item?.['0']?.content?.title || '').trim();
+                                            const ia = orderMap.has(ta) ? orderMap.get(ta) : 999;
+                                            const ib = orderMap.has(tb) ? orderMap.get(tb) : 999;
+                                            return ia - ib;
+                                        });
                                         if (localPruned > 0 || modified || (pageKeys.length > 1 && page0Count < 5 && allKept.length >= 5)) {
                                             const PAGE0_SIZE = 5;
                                             const pages = allKept.length > PAGE0_SIZE
