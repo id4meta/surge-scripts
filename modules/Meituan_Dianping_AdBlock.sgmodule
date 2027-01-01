@@ -3,7 +3,7 @@
 #!category=App 去广告
 
 [Rule]
-DOMAIN,maplocatesdksnapshot.d.meituan.net,广告拦截
+DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT-NO-DROP
 DOMAIN,metrics-picture.d.meituan.net,REJECT-NO-DROP
 DOMAIN,csc-native-call-log.d.meituan.net,广告拦截
 DOMAIN,data-sdk-uuid-log.d.meituan.net,广告拦截
@@ -82,7 +82,7 @@ DOMAIN,beauty-hw-flv-live.meituan.net,REJECT-NO-DROP
 DOMAIN,beauty-tx-flv-live.meituan.net,REJECT-NO-DROP
 DOMAIN,beauty-ali-flv-live.meituan.net,REJECT-NO-DROP
 DOMAIN,hcdnl.pull302.gslb.livehwc3.cn,REJECT-NO-DROP
-DOMAIN,mgm.meituan.com,广告拦截
+DOMAIN,mgm.meituan.com,REJECT-NO-DROP
 DOMAIN,ad.maoyan.com,REJECT-NO-DROP
 DOMAIN,mlive.meituan.com,REJECT-NO-DROP
 DOMAIN,beauty-hw-flv.meituan.net,REJECT-NO-DROP
@@ -117,7 +117,6 @@ DOMAIN,1251413404.vod2.myqcloud.com,REJECT-NO-DROP
 ^https?:\/\/mapi\.dianping\.com\/mapi\/actionlog\/useraction\.bin data-type=text data="" status-code=200
 ^https?:\/\/mop\.meituan\.com\/charging\/data\/(?:retry\/)?report data-type=text data="{\"status\":0,\"msg\":\"成功\",\"data\":{\"successDataIds\":[],\"failButCanRetryDataIds\":[],\"failButCannotRetryDataIds\":[]}}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/gaea\.meituan\.com\/elves\/cep\/report data-type=text data="{\"code\":0,\"msg\":\"ok\"}" header="Content-Type: application/json" status-code=200
-^https?:\/\/apimobile\.meituan\.com\/uuid\/v2\/collect(?:\?|$) data-type=text data="{\"status\":\"ok\"}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/portal-portm\.meituan\.com\/horn\/v1\/modules\/lx-web-config\/prod(?:\?|$) data-type=text data="{\"lx_encry_switch\":false,\"lx_max_req_len\":0,\"lx_max_req_num\":0,\"lx_split_req_switch\":false}" header="Content-Type: application/json" status-code=200
 
 [Body Rewrite]
