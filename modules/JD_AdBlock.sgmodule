@@ -10,6 +10,13 @@ DOMAIN,dsp-x.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,janapi.jd.com,REJECT-NO-DROP,extended-matching
 DOMAIN,dns.jd.com,REJECT-NO-DROP,extended-matching
 IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
+DOMAIN,httpdns.jdcloud.com,REJECT-NO-DROP,extended-matching
+DOMAIN-SUFFIX,jd.local,REJECT-NO-DROP,extended-matching
+IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.224.222.208/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.21/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.25/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,106.39.206.70/32,REJECT-NO-DROP,no-resolve
 DOMAIN,h5speed.m.jd.com,广告拦截,extended-matching
 DOMAIN,mars.jd.com,广告拦截,extended-matching
 DOMAIN,dgstatic.jd.com,REJECT-NO-DROP,extended-matching
@@ -113,11 +120,19 @@ DOMAIN,vod.300hu.com,REJECT-NO-DROP
 ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=getRelatedVideosBySkuAndFloorId(&|$) data-type=text data="{\"code\":\"0\",\"msg\":\"success\",\"success\":true,\"data\":[]}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/api\/appPublishUpgrade(?:\?|$) data-type=text data="{\"code\":\"0\",\"state\":\"300\",\"message\":\"已是最新版本\"}" header="Content-Type: application/json" status-code=200
 ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=userserver_rec(&|$) data-type=text data="{\"res_code\":1}" header="Content-Type: application/json" status-code=200
+# 我的页资产栏「新到 X 元券」横条与动效、悬浮挂件及拉新弹窗本地秒回
+^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=personInfoAsync(&|$) data-type=text data="{\"code\":0,\"data\":{},\"message\":\"success\"}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=(?:pendant|stationPullService)(&|$) data-type=text data="{\"code\":\"0\",\"subCode\":\"0\",\"isShow\":\"0\",\"msg\":\"success\",\"result\":{},\"success\":true}" status-code=200 header="Content-Type: application/json"
 
 [Header Rewrite]
 # 统一为所有 Body Rewrite / Script 目标接口移除共享字典压缩头并强制 gzip，防止 dcb/Brotli 导致 jq 与脚本静默失效
 http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=(basicConfig|msgConfig|queryMessagesV1326|queryPagePopWindow|babelGetGuideTips|weGameIcon|studio_queryStudioInfo|txProduct_getResourceBi|browseHistory|focusFieldHome|welcomeHome|uniformRecommend9[a-z0-9]*|wareBusiness|wareDetailAsyncFloors|hotWords|search|newAppCenterChannel|personinfoBusiness|myOrderInfo|delivery_component|getShopHomeExtendInfo|getShopHomeActivityInfo|queryUpgradeMultiTab|qryAppBabelFloors|qryH5BabelFloors|queryMultiTabFloors|getStaticResource|qryCompositeMaterials|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|asyncWare)(&|$) header-del Available-Dictionary
 http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=(basicConfig|msgConfig|queryMessagesV1326|queryPagePopWindow|babelGetGuideTips|weGameIcon|studio_queryStudioInfo|txProduct_getResourceBi|browseHistory|focusFieldHome|welcomeHome|uniformRecommend9[a-z0-9]*|wareBusiness|wareDetailAsyncFloors|hotWords|search|newAppCenterChannel|personinfoBusiness|myOrderInfo|delivery_component|getShopHomeExtendInfo|getShopHomeActivityInfo|queryUpgradeMultiTab|qryAppBabelFloors|qryH5BabelFloors|queryMultiTabFloors|getStaticResource|qryCompositeMaterials|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|asyncWare)(&|$) header-replace Accept-Encoding gzip
+# 剥离京东 16.2+ 响应体加密协商头，防止服务端下发密文导致 jq 与脚本静默失效
+http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/ header-del j-e-c
+http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/ header-del J-E-C
+http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/ header-del j-e-h
+http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/ header-del J-E-H
 
 [Body Rewrite]
 # 云控总配置精简：关消息页底部推荐流/折叠条、源头关 dcb 共享字典压缩与 SSE 预热、关搜索 AI 弹窗与媒体 QUIC，并关闭 searchX 流式通道回落明文 search
