@@ -1535,99 +1535,10 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             }
                                         }
                                         const page0Count = Object.keys(sec.subSection[pageKeys[0]].subSection).length;
-                                        // 注入「百亿补贴 / 淘工厂 / 聚划算(兜底) / 各种充值 / 领券中心 / 电影票务 / 火车机票」至「全部频道」之前
-                                        const extraIcons = [
-                                            {
-                                                title: '百亿补贴',
-                                                bizCode: 'baiyibt',
-                                                miniAppId: '3000000083994175',
-                                                icon: 'https://gw.alicdn.com/imgextra/i2/O1CN01NF51IW1nRtrsXxgtj_!!6000000005087-2-tps-120-120.png',
-                                                url: 'https://m.duanqu.com?_ariver_appid=3000000083994175&red_packet_channel=homeIcon&drawRedPacket=true&spmb=28198241&largescreenstyle=fullscreen'
-                                            },
-                                            {
-                                                title: '淘工厂',
-                                                bizCode: 'taogongchang',
-                                                miniAppId: '20133772',
-                                                icon: 'https://img.alicdn.com/imgextra/i1/O1CN01ZkOYlI1qlzvSiZmqE_!!6000000005537-2-tps-120-120.png',
-                                                url: 'https://pages-fast.m.taobao.com/wow/tgc/tgc-default/shop/tttm-shop-ssr.html?disableNav=YES&isTBMixMini=true&x-ssr=true&wh_ttid=phone&skeleton=true&uniapp_id=1100630&uniapp_page=HOME&turkeySpm=a219kx.28280197&turkeyDataId=tttm-shop_index_taobao&flowId=10007'
-                                            },
-                                            {
-                                                title: '聚划算',
-                                                bizCode: 'juhuasuan',
-                                                miniAppId: '1000476',
-                                                icon: 'https://img.alicdn.com/imgextra/i2/O1CN01sgjI9c1qV38Ua1Mkp_!!6000000005500-2-tps-120-120.png',
-                                                url: 'https://m.duanqu.com?_ariver_appid=1000476&_mp_code=tb&largescreenstyle=fullscreen'
-                                            },
-                                            {
-                                                title: '各种充值',
-                                                bizCode: 'gezhongcz',
-                                                miniAppId: '3000000028555582',
-                                                icon: 'https://img.alicdn.com/imgextra/i3/O1CN01v9AbGA1rSanH0JcDe_!!6000000005630-2-tps-120-120.png',
-                                                url: 'https://pages-fast.m.taobao.com/wow/tessera/s/pages/virtual-charge-ssr/home?x-ssr=true&disableNav=YES&status_bar_transparent=true&x-preload=true&skeleton=true&uniapp_id=1013010&uniapp_page=hp&subSource=st_erlou'
-                                            },
-                                            {
-                                                title: '领券中心',
-                                                bizCode: 'lingquanzx',
-                                                miniAppId: '19905101',
-                                                icon: 'https://gw.alicdn.com/tfs/TB1Slm1wBr0gK0jSZFnXXbRRXXa-96-96.png',
-                                                url: 'https://pages-fast.m.taobao.com/wow/a/act/tmall/dailygroup/23288/24084/wupr?wh_pid=daily-544479&disableNav=YES&status_bar_transparent=true&x-ssr=true&x-preload=true&no_mtop_prefetch=true&disableProgress=true&forceThemis=true&uniapp_id=1100037&uniapp_page=coupon-center-uniapp'
-                                            },
-                                            {
-                                                title: '电影票务',
-                                                bizCode: 'dianyingpw',
-                                                miniAppId: '3000000105138882',
-                                                icon: 'https://img.alicdn.com/imgextra/i2/O1CN01CMLj381wZ4TrAHviP_!!6000000006321-2-tps-120-120.png',
-                                                url: 'https://m.duanqu.com?_ariver_appid=3000000105138882&_mp_code=tb'
-                                            },
-                                            {
-                                                title: '火车机票',
-                                                bizCode: 'huochejp',
-                                                miniAppId: '3000000025655492',
-                                                icon: 'https://gw.alicdn.com/tfs/TB1wrNMQVP7gK0jSZFjXXc5aXXa-120-120.png',
-                                                url: 'https://m.duanqu.com?_ariver_appid=3000000025655492&page=pages%2Fhome%2Findex%3Fttid%3D122mtb000002374'
-                                            }
-                                        ];
-                                        const tmplEntry = allKept.find(e => String(e?.item?.['0']?.content?.title || '').trim() === '充值中心') || allKept[0];
-                                        if (tmplEntry) {
-                                            const existingTitles = new Set(allKept.map(e => String(e?.item?.['0']?.content?.title || '').trim()));
-                                            const toInsert = [];
-                                            for (const spec of extraIcons) {
-                                                if (existingTitles.has(spec.title)) continue;
-                                                try {
-                                                    const node = JSON.parse(JSON.stringify(tmplEntry));
-                                                    node.sectionBizCode = 'icon_and_miniapp_nomore_2019_v1_' + spec.bizCode;
-                                                    const it0 = node.item && node.item['0'];
-                                                    if (it0) {
-                                                        it0.itemBizCode = spec.bizCode;
-                                                        it0.voiceText = spec.title;
-                                                        it0.targetUrl = spec.url;
-                                                        delete it0.smartContent;
-                                                        if (it0.content && typeof it0.content === 'object') {
-                                                            it0.content.title = spec.title;
-                                                            it0.content.voiceText = spec.title;
-                                                            it0.content.itemBizCode = spec.bizCode;
-                                                            it0.content.miniAppId = spec.miniAppId;
-                                                            it0.content.img = spec.icon;
-                                                            it0.content.imgForBubble = spec.icon;
-                                                            it0.content.popDialogImg = spec.icon;
-                                                            it0.content.ucpStaticImg = spec.icon;
-                                                            it0.content.ucpGifImg = spec.icon;
-                                                            it0.content.iconBannerImg = spec.icon;
-                                                        }
-                                                    }
-                                                    toInsert.push(node);
-                                                } catch (_) {}
-                                            }
-                                            if (toInsert.length > 0) {
-                                                allKept.push(...toInsert);
-                                                modified = true;
-                                            }
-                                        }
-                                        // 显式排序：将「百亿补贴 / 领券中心」提前至首屏 5 格，「全部频道」固定最末
+                                        // 全部保留淘宝原生 183x144 图标（10 项正好 5+5 两页满排，图标尺寸 100% 统一）
                                         const iconOrder = [
-                                            '天猫超市', '88VIP', '百亿补贴', '领券中心', '盒马',
-                                            '淘票票', '闲鱼', '聚划算', '天猫国际', '分类',
-                                            '充值中心', '淘工厂', '各种充值', '电影票务', '火车机票', '全部频道'
+                                            '天猫超市', '88VIP', '淘票票', '盒马', '闲鱼',
+                                            '聚划算', '天猫国际', '分类', '充值中心', '全部频道'
                                         ];
                                         const orderMap = new Map(iconOrder.map((t, i) => [t, i]));
                                         allKept.sort((a, b) => {
@@ -1637,7 +1548,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             const ib = orderMap.has(tb) ? orderMap.get(tb) : 999;
                                             return ia - ib;
                                         });
-                                        if (localPruned > 0 || modified || (pageKeys.length > 1 && page0Count < 5 && allKept.length >= 5)) {
+                                        if (localPruned > 0 || (pageKeys.length > 1 && page0Count !== 5 && allKept.length >= 5)) {
                                             const PAGE0_SIZE = 5;
                                             const pages = allKept.length > PAGE0_SIZE
                                                 ? [allKept.slice(0, PAGE0_SIZE), allKept.slice(PAGE0_SIZE)]
@@ -1738,23 +1649,23 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         if (rdata.todayRecommend) { delete rdata.todayRecommend; changed = true; }
                         const classify = rdata.classifyPages;
                         if (classify && Array.isArray(classify.subModules)) {
-                            const dropFirst = new Set(['xiuxianyule', 'chaozhiyouhui']);
+                            const dropFirst = new Set(['xiuxianyule']);
                             const dropSecond = new Set([
-                                'xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin',
-                                'ershouxianzhi', 'xianshangchongzhi', 'fulizhongxin', 'chuxingwanle', 'dijiazhekou'
+                                'xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin', 'ershouxianzhi'
                             ]);
-                            // 全部频道全局去掉与首页金刚区/顶栏重复的入口（会员中心即 blackvip/88VIP）
-                            const dropDupWithHome = new Set([
+                            // 全部频道全局去掉与首页 10 个原生金刚区 + 5 个顶栏重复的入口，以及不需要的入口
+                            const dropItems = new Set([
                                 '天猫超市', '88VIP', '会员中心', '盒马', '淘票票',
-                                '闲鱼', '聚划算', '百亿补贴', '淘工厂',
-                                '天猫国际', '分类', '充值中心', '各种充值', '全部频道',
-                                '领券中心', '电影票务', '火车机票',
-                                '国家补贴', '淘宝闪购', '飞猪旅行'
+                                '闲鱼', '聚划算', '天猫国际', '分类', '充值中心', '全部频道',
+                                '国家补贴', '淘宝闪购', '飞猪旅行',
+                                '我的萌宠', '淘宝农场', '借钱'
                             ]);
-                            const keepBySecond = {};
-                            const dropBySecond = {
-                                chefangjiaju: new Set(['我的萌宠']),
-                                kuaidishangchao: new Set(['淘宝农场'])
+                            const setGroupMeta = (item, code) => {
+                                if (item?.data && typeof item.data === 'object') {
+                                    item.data.secondGroupName = code;
+                                    item.data.secondGroupCode = code;
+                                }
+                                return item;
                             };
                             const nextFirst = [];
                             for (const sm of classify.subModules) {
@@ -1762,28 +1673,106 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                 if (dropFirst.has(sm.moduleCode)) { changed = true; continue; }
                                 const sgs = sm.data?.secondGroup;
                                 if (Array.isArray(sgs)) {
-                                    const nextSg = [];
+                                    // 先收集当前大类下过滤后的所有子组
+                                    const filteredByCode = new Map();
+                                    const orderedCodes = [];
                                     for (const sg of sgs) {
-                                        if (!sg || typeof sg !== 'object') { nextSg.push(sg); continue; }
+                                        if (!sg || typeof sg !== 'object') continue;
                                         const scode = sg.secondGroupName;
                                         if (dropSecond.has(scode)) { changed = true; continue; }
                                         if (Array.isArray(sg.groupData)) {
-                                            const keepSet = keepBySecond[scode];
-                                            const dropSet = dropBySecond[scode];
                                             const before = sg.groupData.length;
                                             sg.groupData = sg.groupData.filter(item => {
                                                 const name = String(item?.data?.appName || item?.data?.title || '').trim();
-                                                if (!name) return true;
-                                                if (dropDupWithHome.has(name)) return false;
-                                                if (keepSet) return keepSet.has(name);
-                                                if (dropSet) return !dropSet.has(name);
-                                                return true;
+                                                return !name || !dropItems.has(name);
                                             });
                                             if (sg.groupData.length !== before) changed = true;
                                         }
-                                        if (!Array.isArray(sg.groupData) || sg.groupData.length > 0) nextSg.push(sg);
+                                        if (Array.isArray(sg.groupData) && sg.groupData.length > 0) {
+                                            filteredByCode.set(scode, sg);
+                                            orderedCodes.push(scode);
+                                        } else {
+                                            changed = true;
+                                        }
                                     }
-                                    // 合并单卡子分类（避免某分类只剩 1 个功能，如 福利中心[领券中心] → 并入 低价折扣 成 4 项满排）
+                                    let nextSg = orderedCodes.map(c => filteredByCode.get(c));
+                                    // 重新分类整理（零单卡、按语义清晰分组）
+                                    if (sm.moduleCode === 'chaozhiyouhui') {
+                                        // 福利中心[领券中心] + 低价折扣[百亿补贴/淘工厂] → 合并为「领券与折扣」
+                                        const fl = filteredByCode.get('fulizhongxin');
+                                        const dj = filteredByCode.get('dijiazhekou');
+                                        if (dj) {
+                                            dj.title = '领券与折扣';
+                                            if (fl && Array.isArray(fl.groupData)) {
+                                                for (let k = fl.groupData.length - 1; k >= 0; k--) {
+                                                    dj.groupData.unshift(setGroupMeta(fl.groupData[k], 'dijiazhekou'));
+                                                }
+                                                nextSg = nextSg.filter(g => g.secondGroupName !== 'fulizhongxin');
+                                                changed = true;
+                                            }
+                                        }
+                                    } else if (sm.moduleCode === 'faxianhaowu') {
+                                        // 车房家居删去萌宠后改名为更贴切的「车房数码」
+                                        const cf = filteredByCode.get('chefangjiaju');
+                                        if (cf) { cf.title = '车房数码'; changed = true; }
+                                    } else if (sm.moduleCode === 'shenghuofuwu') {
+                                        // 1) 快递商超拆分为「快递物流」+「商超药房」
+                                        const kd = filteredByCode.get('kuaidishangchao');
+                                        const cx = filteredByCode.get('chuxingwanle');
+                                        const cz = filteredByCode.get('xianshangchongzhi');
+                                        const rebuiltLife = [];
+                                        if (kd && Array.isArray(kd.groupData)) {
+                                            const expressNames = new Set(['菜鸟', '菜鸟驿站', '丰巢', '圆通速递', '中通快递']);
+                                            const expressItems = [];
+                                            const marketItems = [];
+                                            for (const it of kd.groupData) {
+                                                const name = String(it?.data?.appName || it?.data?.title || '').trim();
+                                                if (expressNames.has(name)) {
+                                                    expressItems.push(setGroupMeta(it, 'kuaidishangchao'));
+                                                } else {
+                                                    marketItems.push(setGroupMeta(it, 'shangchaoyaofang'));
+                                                }
+                                            }
+                                            if (expressItems.length > 0) {
+                                                kd.title = '快递物流';
+                                                kd.groupData = expressItems;
+                                                rebuiltLife.push(kd);
+                                            }
+                                            if (marketItems.length > 0) {
+                                                const marketGroup = JSON.parse(JSON.stringify(kd));
+                                                marketGroup.secondGroupName = 'shangchaoyaofang';
+                                                marketGroup.title = '商超药房';
+                                                marketGroup.groupData = marketItems;
+                                                rebuiltLife.push(marketGroup);
+                                            }
+                                            changed = true;
+                                        }
+                                        // 2) 出行玩乐[电影票务/火车机票] + 线上充值[各种充值] → 合并为「票务充值」
+                                        const ticketGroup = cx || cz;
+                                        if (ticketGroup) {
+                                            const merged = [];
+                                            if (cx && Array.isArray(cx.groupData)) {
+                                                cx.groupData.forEach(it => merged.push(setGroupMeta(it, ticketGroup.secondGroupName)));
+                                            }
+                                            if (cz && cz !== cx && Array.isArray(cz.groupData)) {
+                                                cz.groupData.forEach(it => merged.push(setGroupMeta(it, ticketGroup.secondGroupName)));
+                                            }
+                                            if (merged.length > 0) {
+                                                ticketGroup.title = '票务充值';
+                                                ticketGroup.groupData = merged;
+                                                rebuiltLife.push(ticketGroup);
+                                                changed = true;
+                                            }
+                                        }
+                                        // 保留其他未枚举子组
+                                        for (const g of nextSg) {
+                                            if (!['kuaidishangchao', 'chuxingwanle', 'xianshangchongzhi'].includes(g.secondGroupName)) {
+                                                rebuiltLife.push(g);
+                                            }
+                                        }
+                                        nextSg = rebuiltLife;
+                                    }
+                                    // 兜底：避免任何未预料到的单卡分类
                                     for (let i = nextSg.length - 1; i >= 0; i--) {
                                         if (nextSg.length <= 1) break;
                                         const cur = nextSg[i];
@@ -1791,12 +1780,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             const targetIdx = nextSg.findIndex((g, idx) => idx !== i && Array.isArray(g?.groupData) && g.groupData.length > 0);
                                             if (targetIdx !== -1) {
                                                 const target = nextSg[targetIdx];
-                                                const item = cur.groupData[0];
-                                                if (item?.data && typeof item.data === 'object') {
-                                                    item.data.secondGroupName = target.secondGroupName;
-                                                    item.data.secondGroupCode = target.secondGroupName;
-                                                }
-                                                target.groupData.unshift(item);
+                                                target.groupData.push(setGroupMeta(cur.groupData[0], target.secondGroupName));
                                                 nextSg.splice(i, 1);
                                                 changed = true;
                                             }
