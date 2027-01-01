@@ -55,7 +55,7 @@ DOMAIN,temai.taobao.com,REJECT-NO-DROP,extended-matching
 ^https?:\/\/market\.m\.taobao\.com\/app\/trip\/h5-crm-poplayer\/ - reject
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(fliggy\.crm\.(screen\.(allresource|predict)|popresource)|trip\.activity\.querytmsresources|alimama\.splash|taobao\.splash|o2o\.ad\.gateway\.get)\/ - reject
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.(content\.(interaction\.gateway\.(wangzhuan|live)|log\.live\.heartbeat\.report)|tblive\.content\.activity\.queryactivities|iliad\.event\.report\.batch)|iliad\.(usertask\.tasks\.liveroom\.entry|interact\.reward\.(gift\.guide\.minicard|fansclub\.status)))\/ - reject
-^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.splash\.awesome\.get|ali\.ad\.settle\.cpm\.click|taobao\.mp\.behavix\.event\.report)\/ - reject
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.splash\.awesome\.get|ali\.ad\.settle\.cp[cm]\.click|taobao\.mp\.behavix\.event\.report|taobao\.detail\.event\.report)\/ - reject
 
 [Map Local]
 ^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alibaba\.advertisementservice\.getadv data-type=text data="{}" status-code=200 header="Content-Type: application/json"
@@ -81,9 +81,17 @@ DOMAIN,temai.taobao.com,REJECT-NO-DROP,extended-matching
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.wireless\.skin\.atmosphere\.info\/ data-type=text data="{\"api\":\"mtop.wireless.skin.atmosphere.info\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.shot\.resources\.load\/ data-type=text data="{\"api\":\"mtop.taobao.shot.resources.load\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"resources\":[]}}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.mediaplatform\.live\.videolist\.template\.list\/ data-type=text data="{\"api\":\"mtop.mediaplatform.live.videolist.template.list\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"result\":[]}}" status-code=200 header="Content-Type: application/json"
+# 商详页店铺下 6 宫格推荐（百亿补贴/店铺推荐/拼单好物/热销好评，精确按 appId=38980 匹配）
+^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.relationrecommend\.wirelessrecommend\.recommend\/2\.0\/\?.*appId(?:%22|")?(?:%3A|:)(?:%22|")?38980(?:%22|")? data-type=text data="{\"api\":\"mtop.relationrecommend.wirelessrecommend.recommend\",\"v\":\"2.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"result\":[],\"moreText\":\"\"}}" status-code=200 header="Content-Type: application/json"
+# 商详/店铺营销弹窗 UCP、阿里妈妈特征、店铺意图推广、店铺「随便逛逛」瀑布流、评价页二级「种草」流
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.mp\.ucp\.forward\.gateway\/ data-type=text data="{\"api\":\"mtop.taobao.mp.ucp.forward.gateway\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"invalidMap\":{}}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.alimama\.taojimu\.odin\.featurev3\/ data-type=text data="{\"api\":\"mtop.alimama.taojimu.odin.featurev3\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"model\":{\"user\":[],\"auction\":[]}}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.minishop\.intent\.center2025\/ data-type=text data="{\"api\":\"mtop.taobao.minishop.intent.center2025\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.shop\.index\.wandering\.get\/ data-type=text data="{\"api\":\"mtop.taobao.wireless.shop.index.wandering.get\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"hasMore\":false,\"items\":[],\"list\":[]}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.seed\.rate\.entrance\/ data-type=text data="{\"api\":\"mtop.taobao.seed.rate.entrance\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
 
 [Header Rewrite]
-http-request ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.newface\.awesome\.|taobao\.homepage\.miniapp\.getnewsubchannels) header-replace Accept-Encoding gzip
+http-request ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.newface\.awesome\.|taobao\.homepage\.miniapp\.getnewsubchannels|fliggy\.traveldetail\.ultron\.detail\.firstscreen\.get|relationrecommend\.wirelessrecommend\.recommend\/1\.0\/) header-replace Accept-Encoding gzip
 
 [Body Rewrite]
 http-response-jq ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.cloudvideo\.video\.query 'if type == "object" and (.data | type) == "object" then .data.duration = "0" | .data.resources = [] | .data.caches = [] | .data.respTimeInMs = "3818332800000" else . end'
@@ -92,6 +100,8 @@ http-response-jq ^https?:\/\/poplayer\.template\.alibaba\.com\/\w+\.json 'if typ
 [Script]
 淘宝_视频页精简 = type=http-response,pattern=^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(cogman\.container\.(nologin|center\.login)|guge\.guangguang\.redpoint)\/,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 淘宝_首页精简与防劫持 = type=http-response,pattern=^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.newface\.awesome\.(get|newget)|taobao\.homepage\.miniapp\.getnewsubchannels)\/,requires-body=true,max-size=4194304,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+飞猪_商详去直播浮窗 = type=http-response,pattern=^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.traveldetail\.ultron\.detail\.firstscreen\.get\/,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
+淘宝_商详去看了又看 = type=http-response,pattern=^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.relationrecommend\.wirelessrecommend\.recommend\/1\.0\/,requires-body=true,max-size=2097152,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/app-adblock-custom.js
 
 [MITM]
 hostname = %APPEND% acs.m.taobao.com, guide-acs.m.taobao.com, market.m.taobao.com, poplayer.template.alibaba.com

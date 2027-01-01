@@ -1453,7 +1453,9 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         '天猫超市', '88VIP', '盒马', '淘票票',
                         '闲鱼', '天猫国际', '淘宝闪购', '飞猪旅行', '分类', '充值中心', '全部频道'
                     ]);
-                    let prunedIcons = 0, removedAds = 0, rewrittenUrls = 0;
+                    const keepTopTabIds = new Set(['subscribe', 'recommend', 'eleme', 'zhengfubutie', 'fliggy']);
+                    const keepTopTabTexts = new Set(['关注', '推荐', '闪购', '国补', '飞猪']);
+                    let prunedIcons = 0, prunedTabs = 0, removedAds = 0, rewrittenUrls = 0;
                     for (const ck of Object.keys(containers)) {
                         const cv = containers[ck];
                         if (!cv || typeof cv !== 'object') continue;
@@ -1489,26 +1491,70 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                     modified = true;
                                     continue;
                                 }
+                                if (sec.sectionBizCode === 'categoryTab' && sec.content?.tabs && typeof sec.content.tabs === 'object' && !Array.isArray(sec.content.tabs)) {
+                                    const tabKeys = Object.keys(sec.content.tabs).sort((a, b) => Number(a) - Number(b));
+                                    const keptTabs = [];
+                                    for (const tk of tabKeys) {
+                                        const tv = sec.content.tabs[tk];
+                                        if (!tv || typeof tv !== 'object') continue;
+                                        const tid = String(tv.tabId || '').trim();
+                                        const txt = String(tv.text || '').trim();
+                                        const isCoreRec = tv.isRecommendTab === 'true' || tv.isDefaultSelected === 'true' || tid === 'recommend';
+                                        if (isCoreRec || keepTopTabIds.has(tid) || keepTopTabTexts.has(txt)) {
+                                            keptTabs.push(tv);
+                                        } else {
+                                            prunedTabs++;
+                                            modified = true;
+                                        }
+                                    }
+                                    if (prunedTabs > 0 && keptTabs.length > 0) {
+                                        const rebuiltTabs = {};
+                                        keptTabs.forEach((t, idx) => { rebuiltTabs[String(idx)] = t; });
+                                        sec.content.tabs = rebuiltTabs;
+                                    }
+                                }
                                 if (sec.sectionBizCode === 'icon_and_miniapp_nomore_2019_v1' && sec.subSection && typeof sec.subSection === 'object') {
-                                    for (const pk of Object.keys(sec.subSection)) {
-                                        const pageObj = sec.subSection[pk];
-                                        if (!pageObj?.subSection || typeof pageObj.subSection !== 'object') continue;
-                                        const entries = Object.keys(pageObj.subSection)
-                                            .sort((a, b) => Number(a) - Number(b))
-                                            .map(k => pageObj.subSection[k]);
-                                        const kept = [];
-                                        for (const entry of entries) {
-                                            const title = String(entry?.item?.['0']?.content?.title || '').trim();
-                                            if (!title || keepIconTitles.has(title)) {
-                                                kept.push(entry);
-                                            } else {
-                                                prunedIcons++;
-                                                modified = true;
+                                    const pageKeys = Object.keys(sec.subSection)
+                                        .filter(k => sec.subSection[k]?.subSection && typeof sec.subSection[k].subSection === 'object')
+                                        .sort((a, b) => Number(a) - Number(b));
+                                    if (pageKeys.length > 0) {
+                                        const allKept = [];
+                                        let localPruned = 0;
+                                        for (const pk of pageKeys) {
+                                            const sub = sec.subSection[pk].subSection;
+                                            for (const ik of Object.keys(sub).sort((a, b) => Number(a) - Number(b))) {
+                                                const entry = sub[ik];
+                                                const title = String(entry?.item?.['0']?.content?.title || '').trim();
+                                                if (!title || keepIconTitles.has(title)) {
+                                                    allKept.push(entry);
+                                                } else {
+                                                    localPruned++;
+                                                    prunedIcons++;
+                                                    modified = true;
+                                                }
                                             }
                                         }
-                                        const rebuilt = {};
-                                        kept.forEach((e, idx) => { rebuilt[String(idx)] = e; });
-                                        pageObj.subSection = rebuilt;
+                                        const page0Count = Object.keys(sec.subSection[pageKeys[0]].subSection).length;
+                                        if (localPruned > 0 || (pageKeys.length > 1 && page0Count < 5 && allKept.length >= 5)) {
+                                            const PAGE0_SIZE = 5;
+                                            const pages = allKept.length > PAGE0_SIZE
+                                                ? [allKept.slice(0, PAGE0_SIZE), allKept.slice(PAGE0_SIZE)]
+                                                : [allKept];
+                                            pageKeys.forEach((pk, idx) => {
+                                                if (idx < pages.length) {
+                                                    const rebuilt = {};
+                                                    pages[idx].forEach((e, i) => { rebuilt[String(i)] = e; });
+                                                    sec.subSection[pk].subSection = rebuilt;
+                                                } else {
+                                                    delete sec.subSection[pk];
+                                                }
+                                            });
+                                            if (sec.ext && typeof sec.ext === 'object') {
+                                                if (pages.length <= 1) sec.ext.enableIndicator = 'false';
+                                                if (sec.ext.firstScreenCntEqual6 === 'true') sec.ext.firstScreenCntEqual6 = 'false';
+                                            }
+                                            modified = true;
+                                        }
                                     }
                                 }
                                 if (sec.item && typeof sec.item === 'object') {
@@ -1546,9 +1592,35 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                             }
                         }
                     }
-                    if (prunedIcons || removedAds || rewrittenUrls) {
-                        console.log(`[淘宝] 首页精简 金刚区:-${prunedIcons} 广告卡:-${removedAds} 防劫持:${rewrittenUrls}`);
+                    if (prunedIcons || prunedTabs || removedAds || rewrittenUrls) {
+                        console.log(`[淘宝] 首页精简 顶栏:-${prunedTabs} 金刚区:-${prunedIcons} 广告卡:-${removedAds} 防劫持:${rewrittenUrls}`);
                     }
+                }
+            } else if (url.includes('mtop.fliggy.traveldetail.ultron.detail.firstscreen.get')) {
+                const stack = body?.data?.apiStack;
+                if (Array.isArray(stack)) {
+                    for (const item of stack) {
+                        if (typeof item?.value !== 'string' || !item.value.includes('liveTransparentBroadcast')) continue;
+                        try {
+                            const parsed = JSON.parse(item.value);
+                            if (parsed?.global?.data?.live?.liveTransparentBroadcast) {
+                                delete parsed.global.data.live.liveTransparentBroadcast;
+                                item.value = JSON.stringify(parsed);
+                                modified = true;
+                                console.log('[飞猪] 已移除商详页直播浮窗（保留主图直播中入口）');
+                            }
+                        } catch (_) {}
+                    }
+                }
+            } else if (url.includes('mtop.relationrecommend.wirelessrecommend.recommend/1.0/')) {
+                if (Array.isArray(body?.data?.data?.DetailItemPit) && body.data.data.DetailItemPit.length > 0) {
+                    body.data.data.DetailItemPit = [];
+                    if (Array.isArray(body.data.result) && body.data.result[0]) {
+                        body.data.result[0].hasNextPage = 'false';
+                        body.data.result[0].totalCount = '0';
+                    }
+                    modified = true;
+                    console.log('[淘宝] 已清空商详底部「看了又看」');
                 }
             } else if (url.includes('mtop.taobao.homepage.miniapp.getnewsubchannels')) {
                 const res = body?.data?.result;
