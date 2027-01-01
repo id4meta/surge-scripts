@@ -1644,6 +1644,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                 ershouxianzhi: new Set(['闲鱼'])
                             };
                             const dropBySecond = {
+                                chefangjiaju: new Set(['我的萌宠']),
                                 kuaidishangchao: new Set(['淘宝农场']),
                                 chuxingwanle: new Set(['借钱'])
                             };
@@ -1674,6 +1675,20 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             }
                                         }
                                         if (!Array.isArray(sg.groupData) || sg.groupData.length > 0) nextSg.push(sg);
+                                    }
+                                    // 将单卡「二手闲置（闲鱼）」并入「车房家居」（补齐删掉「我的萌宠」后的第 4 格，成 2×2 满排）
+                                    const cfIdx = nextSg.findIndex(sg => sg?.secondGroupName === 'chefangjiaju' && Array.isArray(sg.groupData));
+                                    const esIdx = nextSg.findIndex(sg => sg?.secondGroupName === 'ershouxianzhi' && Array.isArray(sg.groupData));
+                                    if (cfIdx !== -1 && esIdx !== -1 && nextSg[esIdx].groupData.length > 0) {
+                                        for (const item of nextSg[esIdx].groupData) {
+                                            if (item?.data && typeof item.data === 'object') {
+                                                item.data.secondGroupName = 'chefangjiaju';
+                                                item.data.secondGroupCode = 'chefangjiaju';
+                                            }
+                                            nextSg[cfIdx].groupData.push(item);
+                                        }
+                                        nextSg.splice(esIdx, 1);
+                                        changed = true;
                                     }
                                     sm.data.secondGroup = nextSg;
                                 }
