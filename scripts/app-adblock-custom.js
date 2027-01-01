@@ -1458,7 +1458,17 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         const cv = containers[ck];
                         if (!cv || typeof cv !== 'object') continue;
                         for (const part of ['base', 'delta']) {
-                            const secs = cv[part]?.sections;
+                            const partObj = cv[part];
+                            if (!partObj || typeof partObj !== 'object') continue;
+                            if (Array.isArray(partObj.topViewSplashSection?.sections) && partObj.topViewSplashSection.sections.length > 0) {
+                                partObj.topViewSplashSection.sections = [];
+                                modified = true;
+                            }
+                            if (partObj.ext?.homeGlobalABTest && partObj.ext.homeGlobalABTest.enablePreLoadNewDetail !== 'false') {
+                                partObj.ext.homeGlobalABTest.enablePreLoadNewDetail = 'false';
+                                modified = true;
+                            }
+                            const secs = partObj.sections;
                             if (!Array.isArray(secs)) continue;
                             const nextSecs = [];
                             for (const sec of secs) {
@@ -1469,7 +1479,12 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                     continue;
                                 }
                                 const item0Url = String(sec.item?.['0']?.targetUrl || '');
-                                if (item0Url.includes('newdetail.taobao.com') && /[?&]newType=ad(&|$)/.test(item0Url)) {
+                                const isQztAd =
+                                    sec.bizData?.itemPassParam?.x_object_type === 'quanzhantui_item' ||
+                                    sec.args?.brandAd === '1' ||
+                                    (typeof sec.args?.ifs === 'string' && sec.args.ifs.includes('ifs.tanx.com')) ||
+                                    (item0Url.includes('newdetail.taobao.com') && /[?&](?:newType|item_type)=ad(&|$)/i.test(item0Url));
+                                if (isQztAd) {
                                     removedAds++;
                                     modified = true;
                                     continue;
@@ -1501,10 +1516,17 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                         const iv = sec.item[ik];
                                         if (!iv || typeof iv !== 'object' || typeof iv.targetUrl !== 'string') continue;
                                         if (iv.targetUrl.includes('newdetail.taobao.com')) {
-                                            const idMatch = iv.targetUrl.match(/[?&](?:id|itemid|item_id)=(\d+)/);
+                                            const idMatch = iv.targetUrl.match(/[?&](?:id|itemid|item_id)=(\d+)/i);
                                             if (idMatch) {
-                                                const skuMatch = iv.targetUrl.match(/[?&]skuId=(\d+)/);
+                                                const skuMatch = iv.targetUrl.match(/[?&]skuId=(\d+)/i);
                                                 iv.targetUrl = `https://item.taobao.com/item.htm?id=${idMatch[1]}${skuMatch ? '&skuId=' + skuMatch[1] : ''}`;
+                                                if (iv.ext && typeof iv.ext === 'object') {
+                                                    delete iv.ext.targetType;
+                                                    delete iv.ext.targetContainer;
+                                                    delete iv.ext.targetParams;
+                                                    if ('enableTransition' in iv.ext) iv.ext.enableTransition = 'false';
+                                                    if ('enableSimpleDeliver' in iv.ext) iv.ext.enableSimpleDeliver = 'false';
+                                                }
                                                 rewrittenUrls++;
                                                 modified = true;
                                             }
@@ -1513,7 +1535,15 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                 }
                                 nextSecs.push(sec);
                             }
-                            cv[part].sections = nextSecs;
+                            partObj.sections = nextSecs;
+                            if (Array.isArray(partObj.ext?.homePageScrollPosition?.positions)) {
+                                const alive = new Set(nextSecs.map(s => s?.sectionBizCode));
+                                const posBefore = partObj.ext.homePageScrollPosition.positions.length;
+                                partObj.ext.homePageScrollPosition.positions = partObj.ext.homePageScrollPosition.positions.filter(
+                                    p => !p?.sectionBizCode || alive.has(p.sectionBizCode)
+                                );
+                                if (partObj.ext.homePageScrollPosition.positions.length !== posBefore) modified = true;
+                            }
                         }
                     }
                     if (prunedIcons || removedAds || rewrittenUrls) {
