@@ -77,7 +77,7 @@ if (typeof $response === 'undefined' && url.includes('mtop.relationrecommend.wir
         if (rawBody) {
             let decBody = rawBody;
             try { decBody = decodeURIComponent(rawBody); } catch (_) {}
-            if (/"appId"\s*:\s*"?3175"?/.test(decBody) && /ndPreLoad/i.test(decBody)) {
+            if (/"appId"\s*:\s*"?3175"?/.test(decBody) && /ndPreLoad/i.test(decBody) && /\\?"newDetailChannel\\?"\s*:\s*\\?"search\\?"/i.test(decBody)) {
                 $done({
                     response: {
                         status: 200,
@@ -1492,10 +1492,6 @@ if (typeof $response === 'undefined' && url.includes('mtop.relationrecommend.wir
                             if (!partObj || typeof partObj !== 'object') continue;
                             if (Array.isArray(partObj.topViewSplashSection?.sections) && partObj.topViewSplashSection.sections.length > 0) {
                                 partObj.topViewSplashSection.sections = [];
-                                modified = true;
-                            }
-                            if (partObj.ext?.homeGlobalABTest && partObj.ext.homeGlobalABTest.enablePreLoadNewDetail !== 'false') {
-                                partObj.ext.homeGlobalABTest.enablePreLoadNewDetail = 'false';
                                 modified = true;
                             }
                             const secs = partObj.sections;
