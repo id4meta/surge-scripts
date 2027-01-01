@@ -1535,37 +1535,76 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                             }
                                         }
                                         const page0Count = Object.keys(sec.subSection[pageKeys[0]].subSection).length;
-                                        // 注入「各种充值」至「充值中心」后，使第 2 页同步满排 5 槽（替换原全部频道中的线上充值分类）
-                                        if (!allKept.some(e => String(e?.item?.['0']?.content?.title || '').trim() === '各种充值')) {
-                                            const czIdx = allKept.findIndex(e => String(e?.item?.['0']?.content?.title || '').trim() === '充值中心');
-                                            if (czIdx !== -1) {
+                                        // 注入「各种充值 / 领券中心 / 电影票务 / 火车机票」至「全部频道」之前（替换原全部频道中的线上充值/福利中心/出行玩乐）
+                                        const extraIcons = [
+                                            {
+                                                title: '各种充值',
+                                                bizCode: 'gezhongcz',
+                                                miniAppId: '3000000028555582',
+                                                icon: 'https://img.alicdn.com/imgextra/i3/O1CN01v9AbGA1rSanH0JcDe_!!6000000005630-2-tps-120-120.png',
+                                                url: 'https://pages-fast.m.taobao.com/wow/tessera/s/pages/virtual-charge-ssr/home?x-ssr=true&disableNav=YES&status_bar_transparent=true&x-preload=true&skeleton=true&uniapp_id=1013010&uniapp_page=hp&subSource=st_erlou'
+                                            },
+                                            {
+                                                title: '领券中心',
+                                                bizCode: 'lingquanzx',
+                                                miniAppId: '19905101',
+                                                icon: 'https://gw.alicdn.com/tfs/TB1Slm1wBr0gK0jSZFnXXbRRXXa-96-96.png',
+                                                url: 'https://pages-fast.m.taobao.com/wow/a/act/tmall/dailygroup/23288/24084/wupr?wh_pid=daily-544479&disableNav=YES&status_bar_transparent=true&x-ssr=true&x-preload=true&no_mtop_prefetch=true&disableProgress=true&forceThemis=true&uniapp_id=1100037&uniapp_page=coupon-center-uniapp'
+                                            },
+                                            {
+                                                title: '电影票务',
+                                                bizCode: 'dianyingpw',
+                                                miniAppId: '3000000105138882',
+                                                icon: 'https://img.alicdn.com/imgextra/i2/O1CN01CMLj381wZ4TrAHviP_!!6000000006321-2-tps-120-120.png',
+                                                url: 'https://m.duanqu.com?_ariver_appid=3000000105138882&_mp_code=tb'
+                                            },
+                                            {
+                                                title: '火车机票',
+                                                bizCode: 'huochejp',
+                                                miniAppId: '3000000025655492',
+                                                icon: 'https://gw.alicdn.com/tfs/TB1wrNMQVP7gK0jSZFjXXc5aXXa-120-120.png',
+                                                url: 'https://m.duanqu.com?_ariver_appid=3000000025655492&page=pages%2Fhome%2Findex%3Fttid%3D122mtb000002374'
+                                            }
+                                        ];
+                                        const tmplEntry = allKept.find(e => String(e?.item?.['0']?.content?.title || '').trim() === '充值中心') || allKept[0];
+                                        if (tmplEntry) {
+                                            const existingTitles = new Set(allKept.map(e => String(e?.item?.['0']?.content?.title || '').trim()));
+                                            const toInsert = [];
+                                            for (const spec of extraIcons) {
+                                                if (existingTitles.has(spec.title)) continue;
                                                 try {
-                                                    const gz = JSON.parse(JSON.stringify(allKept[czIdx]));
-                                                    const gzIcon = 'https://img.alicdn.com/imgextra/i3/O1CN01v9AbGA1rSanH0JcDe_!!6000000005630-2-tps-120-120.png';
-                                                    const gzUrl = 'https://pages-fast.m.taobao.com/wow/tessera/s/pages/virtual-charge-ssr/home?x-ssr=true&disableNav=YES&status_bar_transparent=true&x-preload=true&skeleton=true&uniapp_id=1013010&uniapp_page=hp&subSource=st_erlou';
-                                                    gz.sectionBizCode = 'icon_and_miniapp_nomore_2019_v1_gezhongcz';
-                                                    const it0 = gz.item && gz.item['0'];
+                                                    const node = JSON.parse(JSON.stringify(tmplEntry));
+                                                    node.sectionBizCode = 'icon_and_miniapp_nomore_2019_v1_' + spec.bizCode;
+                                                    const it0 = node.item && node.item['0'];
                                                     if (it0) {
-                                                        it0.itemBizCode = 'gezhongcz';
-                                                        it0.voiceText = '各种充值';
-                                                        it0.targetUrl = gzUrl;
+                                                        it0.itemBizCode = spec.bizCode;
+                                                        it0.voiceText = spec.title;
+                                                        it0.targetUrl = spec.url;
                                                         delete it0.smartContent;
                                                         if (it0.content && typeof it0.content === 'object') {
-                                                            it0.content.title = '各种充值';
-                                                            it0.content.voiceText = '各种充值';
-                                                            it0.content.itemBizCode = 'gezhongcz';
-                                                            it0.content.miniAppId = '3000000028555582';
-                                                            it0.content.img = gzIcon;
-                                                            it0.content.imgForBubble = gzIcon;
-                                                            it0.content.popDialogImg = gzIcon;
-                                                            it0.content.ucpStaticImg = gzIcon;
-                                                            it0.content.ucpGifImg = gzIcon;
-                                                            it0.content.iconBannerImg = gzIcon;
+                                                            it0.content.title = spec.title;
+                                                            it0.content.voiceText = spec.title;
+                                                            it0.content.itemBizCode = spec.bizCode;
+                                                            it0.content.miniAppId = spec.miniAppId;
+                                                            it0.content.img = spec.icon;
+                                                            it0.content.imgForBubble = spec.icon;
+                                                            it0.content.popDialogImg = spec.icon;
+                                                            it0.content.ucpStaticImg = spec.icon;
+                                                            it0.content.ucpGifImg = spec.icon;
+                                                            it0.content.iconBannerImg = spec.icon;
                                                         }
                                                     }
-                                                    allKept.splice(czIdx + 1, 0, gz);
-                                                    modified = true;
+                                                    toInsert.push(node);
                                                 } catch (_) {}
+                                            }
+                                            if (toInsert.length > 0) {
+                                                const allChIdx = allKept.findIndex(e => String(e?.item?.['0']?.content?.title || '').trim() === '全部频道');
+                                                if (allChIdx !== -1) {
+                                                    allKept.splice(allChIdx, 0, ...toInsert);
+                                                } else {
+                                                    allKept.push(...toInsert);
+                                                }
+                                                modified = true;
                                             }
                                         }
                                         if (localPruned > 0 || modified || (pageKeys.length > 1 && page0Count < 5 && allKept.length >= 5)) {
@@ -1670,21 +1709,23 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         const classify = rdata.classifyPages;
                         if (classify && Array.isArray(classify.subModules)) {
                             const dropFirst = new Set(['xiuxianyule']);
-                            const dropSecond = new Set(['xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin', 'ershouxianzhi', 'xianshangchongzhi']);
+                            const dropSecond = new Set([
+                                'xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin',
+                                'ershouxianzhi', 'xianshangchongzhi', 'fulizhongxin', 'chuxingwanle'
+                            ]);
                             // 全部频道全局去掉与首页金刚区/顶栏重复的入口（会员中心即 blackvip/88VIP）
                             const dropDupWithHome = new Set([
                                 '天猫超市', '88VIP', '会员中心', '盒马', '淘票票',
                                 '闲鱼', '天猫国际', '分类', '充值中心', '各种充值', '全部频道',
+                                '领券中心', '电影票务', '火车机票',
                                 '国家补贴', '淘宝闪购', '飞猪旅行'
                             ]);
                             const keepBySecond = {
-                                fulizhongxin: new Set(['领券中心']),
                                 dijiazhekou: new Set(['百亿补贴', '聚划算', '淘工厂'])
                             };
                             const dropBySecond = {
                                 chefangjiaju: new Set(['我的萌宠']),
-                                kuaidishangchao: new Set(['淘宝农场']),
-                                chuxingwanle: new Set(['借钱'])
+                                kuaidishangchao: new Set(['淘宝农场'])
                             };
                             const nextFirst = [];
                             for (const sm of classify.subModules) {
