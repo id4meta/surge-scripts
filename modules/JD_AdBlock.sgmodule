@@ -128,11 +128,6 @@ DOMAIN,vod.300hu.com,REJECT-NO-DROP
 # 统一为所有 Body Rewrite / Script 目标接口移除共享字典压缩头并强制 gzip，防止 dcb/Brotli 导致 jq 与脚本静默失效
 http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=(basicConfig|msgConfig|queryMessagesV1326|queryPagePopWindow|babelGetGuideTips|weGameIcon|studio_queryStudioInfo|txProduct_getResourceBi|browseHistory|focusFieldHome|welcomeHome|uniformRecommend9[a-z0-9]*|wareBusiness|wareDetailAsyncFloors|hotWords|search|newAppCenterChannel|personinfoBusiness|myOrderInfo|delivery_component|getShopHomeExtendInfo|getShopHomeActivityInfo|queryUpgradeMultiTab|qryAppBabelFloors|qryH5BabelFloors|queryMultiTabFloors|getStaticResource|qryCompositeMaterials|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|asyncWare)(&|$) header-del Available-Dictionary
 http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/(?:(?:api\/)?client\.action|api)?\?(?:[^&]*&)*functionId=(basicConfig|msgConfig|queryMessagesV1326|queryPagePopWindow|babelGetGuideTips|weGameIcon|studio_queryStudioInfo|txProduct_getResourceBi|browseHistory|focusFieldHome|welcomeHome|uniformRecommend9[a-z0-9]*|wareBusiness|wareDetailAsyncFloors|hotWords|search|newAppCenterChannel|personinfoBusiness|myOrderInfo|delivery_component|getShopHomeExtendInfo|getShopHomeActivityInfo|queryUpgradeMultiTab|qryAppBabelFloors|qryH5BabelFloors|queryMultiTabFloors|getStaticResource|qryCompositeMaterials|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|asyncWare)(&|$) header-replace Accept-Encoding gzip
-# 剥离京东 16.2+ 响应体加密协商头，防止服务端下发密文导致 jq 与脚本静默失效
-http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/ header-del j-e-c
-http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/ header-del J-E-C
-http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/ header-del j-e-h
-http-request ^https?:\/\/(?:squnit-)?api\.m\.jd\.com\/ header-del J-E-H
 
 [Body Rewrite]
 # 云控总配置精简：关消息页底部推荐流/折叠条、源头关 dcb 共享字典压缩与 SSE 预热、关搜索 AI 弹窗与媒体 QUIC，并关闭 searchX 流式通道回落明文 search
