@@ -1663,7 +1663,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                 '天猫超市', '88VIP', '会员中心', '盒马', '淘票票',
                                 '闲鱼', '聚划算', '天猫国际', '分类', '充值中心', '全部频道',
                                 '国家补贴', '淘宝闪购', '飞猪旅行',
-                                '我的萌宠', '淘宝农场', '借钱'
+                                '我的萌宠', '淘宝农场', '借钱', '新疆包邮'
                             ]);
                             const setGroupMeta = (item, code) => {
                                 if (item?.data && typeof item.data === 'object') {
@@ -1731,12 +1731,12 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                         const cz = filteredByCode.get('xianshangchongzhi');
                                         const rebuiltLife = [];
                                         if (kd && Array.isArray(kd.groupData)) {
-                                            const expressNames = new Set(['菜鸟', '菜鸟驿站', '丰巢', '圆通速递', '中通快递']);
+                                            const expressRe = /菜鸟|丰巢|快递|速递|速运|物流|驿站|寄件|顺丰|邮政|EMS|德邦|极兔|韵达|申通|圆通|中通/i;
                                             const expressItems = [];
                                             const marketItems = [];
                                             for (const it of kd.groupData) {
                                                 const name = String(it?.data?.appName || it?.data?.title || '').trim();
-                                                if (expressNames.has(name)) {
+                                                if (expressRe.test(name)) {
                                                     expressItems.push(setGroupMeta(it, 'kuaidishangchao'));
                                                 } else {
                                                     marketItems.push(setGroupMeta(it, 'shangchaoyaofang'));
