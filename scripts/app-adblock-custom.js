@@ -1304,6 +1304,7 @@ if (typeof $response === 'undefined' && url.includes('mtop.relationrecommend.wir
                 const result = body?.result;
                 if (result && typeof result === 'object') {
                     del(result.dy_module, 'irregular_banner_dy');
+                    del(result.selected_bottom_skin, '14');
                     for (const key of ['bottom_tabs', 'buffer_bottom_tabs']) {
                         if (Array.isArray(result[key])) {
                             const before = result[key].length;
