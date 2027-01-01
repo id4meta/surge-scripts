@@ -1504,17 +1504,6 @@ if (typeof $response === 'undefined' && url.includes('mtop.relationrecommend.wir
                                     modified = true;
                                     continue;
                                 }
-                                const item0Url = String(sec.item?.['0']?.targetUrl || '');
-                                const isQztAd =
-                                    sec.bizData?.itemPassParam?.x_object_type === 'quanzhantui_item' ||
-                                    sec.args?.brandAd === '1' ||
-                                    (typeof sec.args?.ifs === 'string' && sec.args.ifs.includes('ifs.tanx.com')) ||
-                                    (item0Url.includes('newdetail.taobao.com') && /[?&](?:newType|item_type)=ad(&|$)/i.test(item0Url));
-                                if (isQztAd) {
-                                    removedAds++;
-                                    modified = true;
-                                    continue;
-                                }
                                 if (sec.sectionBizCode === 'categoryTab' && sec.content?.tabs && typeof sec.content.tabs === 'object' && !Array.isArray(sec.content.tabs)) {
                                     const tabKeys = Object.keys(sec.content.tabs).sort((a, b) => Number(a) - Number(b));
                                     const keptTabs = [];
