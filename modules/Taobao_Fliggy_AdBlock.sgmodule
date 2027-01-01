@@ -1,12 +1,23 @@
 #!name=淘宝与飞猪去广告
-#!desc=淘宝首页防劫持/开屏/视频页/我的淘宝猜你喜欢与社区广场精简、飞猪 CRM 弹窗去广告、私有二进制 TCP 隧道阻断与专属遥测拦截
+#!desc=淘宝首页防劫持/开屏/视频页/我的淘宝猜你喜欢与社区广场精简、风控白名单、预加载与截屏溯源压制、AMDC/私有 TCP 隧道阻断与遥测拦截
 #!category=App 去广告
 
 [Rule]
+# 风控与设备指纹白名单（防止外层广告规则误杀导致滑块/领券火爆/下单风控）
+DOMAIN-SUFFIX,alibabachengdun.com,DIRECT
+DOMAIN-SUFFIX,alibabachengdun.net,DIRECT
+DOMAIN,cdn.ynuf.aliapp.org,DIRECT
+# AMDC HTTPDNS 调度阻断（改 REJECT-DROP + 6 个内置容灾 IP，收敛级联重试；置于 /24 规则之前）
+DOMAIN,amdc.m.taobao.com,REJECT-DROP,extended-matching
+IP-CIDR,59.82.113.10/32,REJECT-DROP,no-resolve
+IP-CIDR,59.82.113.219/32,REJECT-DROP,no-resolve
+IP-CIDR,47.246.103.9/32,REJECT-DROP,no-resolve
+IP-CIDR,47.246.103.10/32,REJECT-DROP,no-resolve
+IP-CIDR,106.11.25.34/32,REJECT-DROP,no-resolve
+IP-CIDR,106.11.25.169/32,REJECT-DROP,no-resolve
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,acs.m.taobao.com,extended-matching), (DOMAIN,guide-acs.m.taobao.com,extended-matching), (DOMAIN,market.m.taobao.com,extended-matching)))),REJECT-NO-DROP
 AND,((PROTOCOL,TCP), (NOT,((PROTOCOL,HTTP))), (NOT,((PROTOCOL,HTTPS))), (OR,((DOMAIN,guide-acs.m.taobao.com), (DOMAIN,acs.m.taobao.com), (IP-CIDR,203.119.204.0/24,no-resolve), (IP-CIDR,203.119.213.0/24,no-resolve), (IP-CIDR,59.82.113.0/24,no-resolve), (IP-CIDR,59.82.133.0/24,no-resolve)))),REJECT-NO-DROP
 DOMAIN,tbexpand.alicdn.com,REJECT-DROP,extended-matching
-DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,alimama.cloudvideocdn.taobao.com,REJECT-NO-DROP,extended-matching
 DOMAIN,guangguang.cloudvideocdn.taobao.com,REJECT-DROP,extended-matching
 DOMAIN,adashxgc.ut.taobao.com,广告拦截,extended-matching
@@ -62,6 +73,14 @@ DOMAIN,temai.taobao.com,REJECT-NO-DROP,extended-matching
 ^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.recommend\.intent\.route\.trigger\.stream\/ data-type=text data="{\"api\":\"mtop.taobao.recommend.intent.route.trigger.stream\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.miniapp\.fusion\.appinfo\.preload\.get\/ data-type=text data="{\"api\":\"mtop.taobao.miniapp.fusion.appinfo.preload.get\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"result\":[]}}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.edgecomputer\.query\/ data-type=text data="{\"api\":\"mtop.taobao.edgecomputer.query\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
+# 截屏溯源/TLog 远程上传规则、新版首页下拉二楼、逛逛沉浸视频流及低风险无用预加载压制
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.alibaba\.emas\.publish\.update\.resource\.get\/ data-type=text data="{\"api\":\"mtop.alibaba.emas.publish.update.resource.get\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"hasUpdate\":\"false\",\"updateInfo\":[]}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.homepage\.miniapp\.secondfloor\.getconfig\/ data-type=text data="{\"api\":\"mtop.taobao.homepage.miniapp.secondfloor.getconfig\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"failure\":\"false\",\"result\":{\"ext\":{},\"refreshConfig\":{},\"sections\":[]}}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.homepage\.secondfloor\.iconpage\.query\/ data-type=text data="{\"api\":\"mtop.taobao.homepage.secondfloor.iconpage.query\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"failure\":false,\"result\":{\"data\":{},\"orderModuleList\":[],\"notice\":{}}}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.kosmos\.immersive\.login\/ data-type=text data="{\"api\":\"mtop.taobao.kosmos.immersive.login\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"config\":{\"aliveComponents\":[]},\"currentDataVersion\":\"1\",\"nextDataVersion\":\"1\",\"noMoreData\":\"true\",\"sectionList\":[]}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.wireless\.skin\.atmosphere\.info\/ data-type=text data="{\"api\":\"mtop.wireless.skin.atmosphere.info\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.shot\.resources\.load\/ data-type=text data="{\"api\":\"mtop.taobao.shot.resources.load\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"resources\":[]}}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.mediaplatform\.live\.videolist\.template\.list\/ data-type=text data="{\"api\":\"mtop.mediaplatform.live.videolist.template.list\",\"v\":\"1.0\",\"ret\":[\"SUCCESS::调用成功\"],\"data\":{\"result\":[]}}" status-code=200 header="Content-Type: application/json"
 
 [Header Rewrite]
 http-request ^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.(taobao\.wireless\.home\.newface\.awesome\.|taobao\.homepage\.miniapp\.getnewsubchannels) header-replace Accept-Encoding gzip
