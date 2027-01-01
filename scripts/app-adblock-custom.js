@@ -1451,7 +1451,7 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                 if (containers && typeof containers === 'object') {
                     const keepIconTitles = new Set([
                         '天猫超市', '88VIP', '盒马', '淘票票',
-                        '闲鱼', '天猫国际', '淘宝闪购', '飞猪旅行', '分类', '充值中心', '全部频道'
+                        '闲鱼', '天猫国际', '分类', '充值中心', '全部频道'
                     ]);
                     const keepTopTabIds = new Set(['subscribe', 'recommend', 'eleme', 'zhengfubutie', 'fliggy']);
                     const keepTopTabTexts = new Set(['关注', '推荐', '闪购', '国补', '飞猪']);
@@ -1637,11 +1637,15 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                         const classify = rdata.classifyPages;
                         if (classify && Array.isArray(classify.subModules)) {
                             const dropFirst = new Set(['xiuxianyule']);
-                            const dropSecond = new Set(['xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin']);
+                            const dropSecond = new Set(['xinpinjianhuo', 'chaoliufushi', 'meishiguangchang', 'gongyijuanzeng', 'gongzuozhaopin', 'ershouxianzhi']);
+                            // 全部频道全局去掉与首页金刚区重复的入口（会员中心即 blackvip/88VIP）
+                            const dropDupWithIcons = new Set([
+                                '天猫超市', '88VIP', '会员中心', '盒马', '淘票票',
+                                '闲鱼', '天猫国际', '分类', '充值中心', '全部频道'
+                            ]);
                             const keepBySecond = {
-                                fulizhongxin: new Set(['会员中心', '领券中心']),
-                                dijiazhekou: new Set(['百亿补贴', '国家补贴', '聚划算', '淘工厂']),
-                                ershouxianzhi: new Set(['闲鱼'])
+                                fulizhongxin: new Set(['领券中心']),
+                                dijiazhekou: new Set(['百亿补贴', '国家补贴', '聚划算', '淘工厂'])
                             };
                             const dropBySecond = {
                                 chefangjiaju: new Set(['我的萌宠']),
@@ -1662,33 +1666,18 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                                         if (Array.isArray(sg.groupData)) {
                                             const keepSet = keepBySecond[scode];
                                             const dropSet = dropBySecond[scode];
-                                            if (keepSet || dropSet) {
-                                                const before = sg.groupData.length;
-                                                sg.groupData = sg.groupData.filter(item => {
-                                                    const name = String(item?.data?.appName || item?.data?.title || '').trim();
-                                                    if (!name) return true;
-                                                    if (keepSet) return keepSet.has(name);
-                                                    if (dropSet) return !dropSet.has(name);
-                                                    return true;
-                                                });
-                                                if (sg.groupData.length !== before) changed = true;
-                                            }
+                                            const before = sg.groupData.length;
+                                            sg.groupData = sg.groupData.filter(item => {
+                                                const name = String(item?.data?.appName || item?.data?.title || '').trim();
+                                                if (!name) return true;
+                                                if (dropDupWithIcons.has(name)) return false;
+                                                if (keepSet) return keepSet.has(name);
+                                                if (dropSet) return !dropSet.has(name);
+                                                return true;
+                                            });
+                                            if (sg.groupData.length !== before) changed = true;
                                         }
                                         if (!Array.isArray(sg.groupData) || sg.groupData.length > 0) nextSg.push(sg);
-                                    }
-                                    // 将单卡「二手闲置（闲鱼）」并入「车房家居」（补齐删掉「我的萌宠」后的第 4 格，成 2×2 满排）
-                                    const cfIdx = nextSg.findIndex(sg => sg?.secondGroupName === 'chefangjiaju' && Array.isArray(sg.groupData));
-                                    const esIdx = nextSg.findIndex(sg => sg?.secondGroupName === 'ershouxianzhi' && Array.isArray(sg.groupData));
-                                    if (cfIdx !== -1 && esIdx !== -1 && nextSg[esIdx].groupData.length > 0) {
-                                        for (const item of nextSg[esIdx].groupData) {
-                                            if (item?.data && typeof item.data === 'object') {
-                                                item.data.secondGroupName = 'chefangjiaju';
-                                                item.data.secondGroupCode = 'chefangjiaju';
-                                            }
-                                            nextSg[cfIdx].groupData.push(item);
-                                        }
-                                        nextSg.splice(esIdx, 1);
-                                        changed = true;
                                     }
                                     sm.data.secondGroup = nextSg;
                                 }
