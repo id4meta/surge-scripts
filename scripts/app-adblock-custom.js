@@ -1635,6 +1635,17 @@ if (typeof $response === 'undefined' && url.includes('/ad/ser/getAdList')) {
                     modified = true;
                     console.log('[淘宝] 已清空商详底部「看了又看」');
                 }
+                if (Array.isArray(body?.data?.result) && Array.isArray(body.data.result[0]?.searchdoor)) {
+                    const before = body.data.result[0].searchdoor.length;
+                    body.data.result[0].searchdoor = body.data.result[0].searchdoor.filter(item => {
+                        const t = String(item?.tItemType || '');
+                        return !/guess_discovery|trending_nine_square|hot_search|hotsearch/i.test(t);
+                    });
+                    if (body.data.result[0].searchdoor.length !== before) {
+                        modified = true;
+                        console.log('[淘宝] 已清空搜索页猜你想搜与热榜，保留历史搜索');
+                    }
+                }
             } else if (url.includes('mtop.taobao.homepage.miniapp.getnewsubchannels')) {
                 const res = body?.data?.result;
                 if (res && typeof res === 'object') {
