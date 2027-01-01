@@ -8,7 +8,8 @@ DOMAIN,metrics-picture.d.meituan.net,REJECT-NO-DROP
 DOMAIN,csc-native-call-log.d.meituan.net,广告拦截
 DOMAIN,data-sdk-uuid-log.d.meituan.net,广告拦截
 DOMAIN-SUFFIX,d.meituan.net,DIRECT
-AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.dianping.com,extended-matching), (DOMAIN,feedguess.meituan.com,extended-matching), (DOMAIN,wmapi-mt.meituan.com,extended-matching), (DOMAIN,w-quic.meituan.net,extended-matching), (DOMAIN,ddplus.meituan.net,extended-matching), (DOMAIN,gaea.meituan.com,extended-matching)))),REJECT-NO-DROP
+AND,((PROTOCOL,UDP), (DEST-PORT,443), (OR,((DOMAIN,mapi.dianping.com,extended-matching), (DOMAIN,feedguess.meituan.com,extended-matching), (DOMAIN,wmapi-mt.meituan.com,extended-matching), (DOMAIN,w-quic.meituan.net,extended-matching), (DOMAIN,s3plus-quic.meituan.net,extended-matching), (DOMAIN,ddplus.meituan.net,extended-matching), (DOMAIN,gaea.meituan.com,extended-matching)))),REJECT-NO-DROP
+AND,((DOMAIN,mapi.dianping.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 DOMAIN,httpdns.meituan.com,REJECT-NO-DROP,extended-matching
 DOMAIN,httpdnsmultiapi.meituan.com,REJECT-NO-DROP,extended-matching
 DOMAIN,httpdnsmultiapivip.meituan.com,REJECT-NO-DROP,extended-matching
@@ -68,6 +69,17 @@ IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:3::1e/128,REJECT-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:4::15/128,REJECT-DROP,no-resolve
 IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT-DROP,no-resolve
+IP-CIDR,101.236.69.43/32,REJECT-DROP,no-resolve
+IP-CIDR,101.50.8.36/32,REJECT-DROP,no-resolve
+IP-CIDR,103.37.152.92/32,REJECT-DROP,no-resolve
+IP-CIDR,103.63.160.27/32,REJECT-DROP,no-resolve
+IP-CIDR,103.63.160.63/32,REJECT-DROP,no-resolve
+IP-CIDR6,2405:1480:2000:3::5/128,REJECT-DROP,no-resolve
+IP-CIDR6,2405:1480:3000:300f::300f/128,REJECT-DROP,no-resolve
+IP-CIDR6,2405:1480:3000:303d::303d/128,REJECT-DROP,no-resolve
+IP-CIDR6,2405:1480:3000:303f::303f/128,REJECT-DROP,no-resolve
+IP-CIDR6,2405:1480:3000:3044::3044/128,REJECT-DROP,no-resolve
+IP-CIDR6,2405:1480:3000:400c::400c/128,REJECT-DROP,no-resolve
 IP-CIDR,203.76.217.195/32,REJECT-DROP,no-resolve
 IP-CIDR,103.63.160.60/32,REJECT-DROP,no-resolve
 IP-CIDR,103.202.146.43/32,REJECT-DROP,no-resolve
@@ -103,7 +115,7 @@ DOMAIN,1251413404.vod2.myqcloud.com,REJECT-NO-DROP
 ^https?:\/\/mapi\.dianping\.com\/dzchannel\/floatinglayer\/v1\/floatinglayer\.bin - reject
 ^https?:\/\/mapi\.dianping\.com\/dzchannel\/popup\/v1\/popup\.bin - reject
 ^https?:\/\/mapi\.dianping\.com\/dzchannel\/custom\/common\/operations\.bin - reject
-^http:\/\/s3plus\.meituan\.net\/v1\/[^\/]+\/decorationvideo\/ - reject
+^https?:\/\/mapi\.dianping\.com\/mapi\/useroperation\/activity\/visualpage\/ - reject
 ^https?:\/\/www\.dpfile\.com\/picasso\/.*PreloadTask-bundle\.[0-9a-f]+\.js - reject
 ^https?:\/\/www\.dpfile\.com\/picasso\/HomeGrowthHacking\/PeanutBubble-bundle\.[0-9a-f]+\.js - reject
 
