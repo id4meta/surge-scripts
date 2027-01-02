@@ -10,7 +10,7 @@ DOMAIN,duotk.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,titan.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,xg.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,cd-1.pddpic.com,REJECT-NO-DROP,extended-matching
-DOMAIN,apm.pinduoduo.com,REJECT-NO-DROP,extended-matching
+DOMAIN,apm.pinduoduo.com,广告拦截,extended-matching
 DOMAIN,th-b.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,th-a.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,ta-a.pinduoduo.com,REJECT-NO-DROP,extended-matching
