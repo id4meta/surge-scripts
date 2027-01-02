@@ -53,6 +53,7 @@ DOMAIN,abtk.pinduoduo.com,REJECT-NO-DROP,extended-matching
 ^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/dunkirk\/in\/app\/notification\/window\/query(?:\?|$) data-type=text data="{\"result\":{\"has_qualification\":false},\"success\":true,\"error_code\":1000000}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/api\.pinduoduo\.com\/video\/config\/ data-type=text data="{\"scres\":\"[]\"}" status-code=200 header="Content-Type: application/json"
 ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:aristotle\/unrated_order_for_unreceived_tab|caterham\/v\d+\/query\/(?:new_chat_group|personal|my_order_group|likes|goods_detail_with_tags)(?:_elder)?|alexa\/goods\/back_up|brand-olay\/goods_detail\/bybt_guide|engels\/(?:reviews\/require\/append|wait\/receive\/review)|buffon\/nasus\/recommend)(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
+^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:redbull\/live\/|peacevideo\/live\/|live_lego_ssr\/|pdd_live_moore_main_lego_v\d+\/get_config) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 # ^http:\/\/(?:\[?[0-9a-fA-F:.]+\]?)(?::\d+)?\/d[0-9]+(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 # ^http:\/\/(?:\[?[0-9a-fA-F:.]+\]?)(?::\d+)?\/v3\/d\?(?:.*&)?(?:type=addrs|dn=) data-type=text data="{}" status-code=200 header="Content-Type: application/json"
 
