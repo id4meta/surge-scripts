@@ -1,22 +1,22 @@
 #!name=Bilibili Global AdBlock
-#!desc=B 站品牌开屏、冷启动信息流、推荐服务栏目与广告/STUN 埋点拦截
+#!desc=B 站品牌开屏、冷启动信息流、推荐服务栏目清理与广告/STUN 拦截
 #!category=App 去广告
 
 [Rule]
 AND,((PROTOCOL,UDP), (DEST-PORT,443), (DOMAIN,app.bilibili.com,extended-matching)),REJECT-NO-DROP
 DOMAIN,cm.bilibili.com,REJECT-NO-DROP,extended-matching
-DOMAIN,dataflow.biliapi.com,REJECT-NO-DROP,extended-matching
 DOMAIN,live-trace.bilibili.com,广告拦截,extended-matching
 AND,((DEST-PORT,3478), (OR,((IP-CIDR,106.12.251.31/32,no-resolve),(IP-CIDR,106.12.251.52/32,no-resolve),(IP-CIDR,106.12.251.193/32,no-resolve),(IP-CIDR,106.12.71.140/32,no-resolve),(IP-CIDR,106.13.248.6/32,no-resolve),(IP-CIDR,106.13.249.54/32,no-resolve),(IP-CIDR,180.76.162.88/32,no-resolve)))),REJECT-NO-DROP
 
 [URL Rewrite]
 ^https?:\/\/app\.bilibili\.com\/x\/v2\/splash\/brand\/list - reject
 ^https?:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\?([^#]*&)?open_event=cold(&|$) - reject
-^https?:\/\/api\.bilibili\.com\/x\/vip\/ads\/material\/report\? - reject
-^https?:\/\/api\.bilibili\.com\/x\/push\/report\? - reject
 
-[Body Rewrite]
-http-response-jq ^https?:\/\/app\.bilibili\.com\/x\/v2\/account\/mine\? 'if (.data.sections_v2 | type) == "array" then .data.sections_v2 |= map(select(.title != "推荐服务")) else . end'
+[Map Local]
+^https?:\/\/api\.bilibili\.com\/x\/vip\/ads\/material\/report\? header="content-type: application/json" data-type=text data="{\"code\":0,\"message\":\"0\",\"ttl\":1}"
+
+[Script]
+bilibili-mine-clean = type=http-response,pattern=^https?:\/\/app\.bilibili\.com\/x\/v2\/account\/mine\?,requires-body=true,max-size=5242880,script-path=https://raw.githubusercontent.com/id4meta/surge-scripts/main/scripts/bilibili-mine.js
 
 [MITM]
 hostname = %APPEND% app.bilibili.com, api.bilibili.com
