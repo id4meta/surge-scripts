@@ -9,7 +9,7 @@ DOMAIN,live-trace.bilibili.com,广告拦截,extended-matching
 
 [URL Rewrite]
 ^https?:\/\/app\.bilibili\.com\/x\/v2\/splash\/brand\/list - reject
-"^https?:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\?([^#]*&)?open_event=cold(&|$)" - reject
+^https?:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\?([^#]*&)?open_event=cold(&|$) - reject
 
 [MITM]
 hostname = %APPEND% app.bilibili.com
