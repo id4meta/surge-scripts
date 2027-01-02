@@ -11,5 +11,8 @@ DOMAIN,live-trace.bilibili.com,广告拦截,extended-matching
 ^https?:\/\/app\.bilibili\.com\/x\/v2\/splash\/brand\/list - reject
 ^https?:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\?([^#]*&)?open_event=cold(&|$) - reject
 
+[Body Rewrite]
+http-response-jq ^https?:\/\/app\.bilibili\.com\/x\/v2\/account\/mine\? 'if (.data.sections_v2 | type) == "array" then .data.sections_v2 |= map(select(.title != "推荐服务")) else . end'
+
 [MITM]
 hostname = %APPEND% app.bilibili.com
